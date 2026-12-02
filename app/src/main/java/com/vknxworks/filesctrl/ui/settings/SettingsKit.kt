@@ -2,6 +2,7 @@
 
 package com.vknxworks.filesctrl.ui.settings
 
+import com.vknxworks.filesctrl.ui.theme.PulseColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -118,7 +119,9 @@ fun GroupRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            Icon(icon, null, Modifier.size(22.dp), tint = iconTint.copy(alpha = alpha * if (iconTint == CtrlColors.Text) 0.85f else 1f))
+            Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PulseColors.Tile), contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(18.dp), tint = iconTint.copy(alpha = alpha * if (iconTint == CtrlColors.Text) 0.85f else 1f))
+            }
             Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

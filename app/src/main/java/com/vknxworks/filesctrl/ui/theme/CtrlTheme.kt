@@ -238,13 +238,3 @@ val CtrlTypography = Typography(
     labelSmall = g(FontWeight.Medium, 11, 16),
 )
 
-/**
- * Instrument Sans at [weight], from the one variable font file (300 to 700): one file covers every weight the
- * app uses, instead of a separate file for each.
- */
-@OptIn(ExperimentalTextApi::class)
-private fun instrumentSansFont(weight: Int) = Font(
-    R.font.instrument_sans,
-    FontWeight(weight),
-    variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
-)

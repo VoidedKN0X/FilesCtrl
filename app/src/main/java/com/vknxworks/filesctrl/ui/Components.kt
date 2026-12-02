@@ -65,7 +65,7 @@ fun TabTitle(title: String, subtitle: String? = null, showProfile: Boolean = tru
         )
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 6.dp)) {
             if (subtitle != null) Text(subtitle.uppercase(), style = CtrlType.Label, color = CtrlColors.Muted)
-            Text(title, style = CtrlType.Headline, color = CtrlColors.Text)
+            Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, color = CtrlColors.Text)
         }
     }
 }

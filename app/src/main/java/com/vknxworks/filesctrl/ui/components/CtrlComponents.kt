@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui.components
 
+import androidx.compose.ui.draw.shadow
 import com.vknxworks.filesctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
@@ -222,7 +223,7 @@ fun CtrlTopBar(
     }
 }
 
-/** Sub screen top bar: a 44dp square back button, the title in Instrument Sans, and [actions]. */
+/** Sub screen top bar: a 44dp square back button, the title in the system font, and [actions]. */
 @Composable
 fun CtrlBackBar(
     title: String,
@@ -573,15 +574,14 @@ fun CtrlBottomBar(
     ) {
         Row(
             Modifier
-                .widthIn(max = 480.dp)
-                .fillMaxWidth()
-                .height(64.dp)
-                .clip(CtrlShapes.Card)
-                .background(CtrlColors.Surface.copy(alpha = 0.92f))
-                .border(1.dp, CtrlColors.ControlBorder, CtrlShapes.Card)
+                // Pulse: a floating pill only as wide as its tabs, translucent, with a soft shadow.
+                .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
+                .height(60.dp)
+                .clip(RoundedCornerShape(percent = 50))
+                .background(PulseColors.Bar)
                 .selectableGroup()
-                .padding(horizontal = 8.dp),
-            horizontalArrangement = if (tabs.size > 3) Arrangement.SpaceBetween else Arrangement.SpaceEvenly,
+                .padding(horizontal = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             tabs.forEach { t ->
@@ -592,7 +592,7 @@ fun CtrlBottomBar(
                 Row(
                     Modifier
                         .height(48.dp)
-                        .widthIn(min = 48.dp)
+                        .then(if (isSel) Modifier else Modifier.width(48.dp))
                         .pressScale(src, 0.92f)
                         .clip(RoundedCornerShape(percent = 50))
                         .background(bg)
@@ -607,7 +607,7 @@ fun CtrlBottomBar(
                             },
                         )
                         .animateContentSize()
-                        .padding(horizontal = if (isSel) 18.dp else 14.dp),
+                        .padding(horizontal = if (isSel) 18.dp else 0.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
