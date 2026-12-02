@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.viewer
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
@@ -131,7 +132,7 @@ private fun rememberEntry(loc: Location): Pair<FileEntry?, String?> {
 
 @Composable
 private fun ViewerFrame(title: String, subtitle: String?, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(CtrlColors.Background)) {
+    Column(Modifier.fillMaxSize().pulseBackground()) {
         CtrlBackBar(title, onBack = onBack, backDescription = stringResource(R.string.back), subtitle = subtitle)
         Box(Modifier.weight(1f).fillMaxWidth(), content = content)
     }

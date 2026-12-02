@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import com.vknxworks.filesctrl.ui.theme.PulseStatusBarHost
 import com.vknxworks.filesctrl.ui.theme.LocalCtrlColors
 import android.Manifest
@@ -105,7 +106,7 @@ internal val SIGNAL_BAR_DARK: Int = Color.rgb(0x08, 0x08, 0x0A)
 internal val SIGNAL_BAR_LIGHT: Int = Color.rgb(0xF5, 0xF5, 0xF1)
 
 internal fun signalBarStyle(dark: Boolean): SystemBarStyle =
-    if (dark) SystemBarStyle.dark(SIGNAL_BAR_DARK) else SystemBarStyle.light(SIGNAL_BAR_LIGHT, SIGNAL_BAR_DARK)
+    if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
 
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -135,7 +136,7 @@ class MainActivity : FragmentActivity() {
                         if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
-                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(this) }
+                    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) { Root(this) }
                 }
             }
         }
@@ -399,7 +400,7 @@ private fun MainShell() {
 
         if (rail) {
             Row(Modifier.fillMaxSize()) {
-                NavigationRail(Modifier.statusBarsPadding(), containerColor = CtrlColors.Background, contentColor = CtrlColors.Muted) {
+                NavigationRail(Modifier.statusBarsPadding(), containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = CtrlColors.Muted) {
                     Spacer(Modifier.height(8.dp))
                     tabs.forEach { t ->
                         NavigationRailItem(

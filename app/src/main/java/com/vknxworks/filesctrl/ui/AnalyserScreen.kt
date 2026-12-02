@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -166,7 +167,7 @@ fun AnalyserScreen(loc: Location, onBack: () -> Unit) {
         MainTab.selected = MainTab.FILES
     }
 
-    Column(Modifier.fillMaxSize().background(CtrlColors.Background)) {
+    Column(Modifier.fillMaxSize().pulseBackground()) {
         CtrlBackBar(
             stringResource(R.string.analyser_title),
             onBack = { if (stack.size > 1) stack.removeAt(stack.lastIndex) else onBack() },

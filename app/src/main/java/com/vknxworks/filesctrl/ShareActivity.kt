@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -95,7 +96,7 @@ class ShareActivity : FragmentActivity() {
                 val focus = LocalFocusManager.current
                 val keyboard = LocalSoftwareKeyboardController.current
                 LaunchedEffect(locked) { if (locked) { focus.clearFocus(force = true); keyboard?.hide() } }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
                     Box(Modifier.fillMaxSize()) {
                         // Nothing is listed until unlocked: the server passwords aren't available while locked.
                         Box(Modifier.fillMaxSize().then(if (locked) Modifier.clearAndSetSemantics { } else Modifier)) {

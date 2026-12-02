@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,7 @@ fun SyncScreen(source: Location, onBack: () -> Unit) {
     }
 
     val current = plan?.takeIf { planFor == (to to mirror) }
-    Column(Modifier.fillMaxSize().background(CtrlColors.Background)) {
+    Column(Modifier.fillMaxSize().pulseBackground()) {
         CtrlBackBar(stringResource(R.string.sync_title), onBack = onBack, backDescription = stringResource(R.string.back))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             CtrlCard(Modifier.fillMaxWidth()) {

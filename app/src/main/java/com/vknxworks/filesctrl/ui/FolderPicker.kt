@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -135,7 +136,7 @@ fun FolderPicker(
 
     BackHandler { if (current != null) up() else onCancel() }
 
-    Column(Modifier.fillMaxSize().background(CtrlColors.Background)) {
+    Column(Modifier.fillMaxSize().pulseBackground()) {
         CtrlBackBar(
             title = title,
             onBack = { if (current != null) up() else onCancel() },

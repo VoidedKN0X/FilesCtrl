@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -305,6 +306,8 @@ fun BrowserScreen(vm: BrowserViewModel, islandSpace: Dp, pane: Pane? = null, dua
     androidx.compose.runtime.CompositionLocalProvider(LocalListPadding provides PaddingValues(bottom = floatSpace + 96.dp)) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             Column {
                 if (vm.selecting) {
@@ -470,7 +473,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
 
     if (vm.searchOpen) {
         Row(
-            Modifier.fillMaxWidth().background(CtrlColors.Background).statusBarsPadding()
+            Modifier.fillMaxWidth().pulseBackground().statusBarsPadding()
                 .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -492,7 +495,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
         }
         return
     }
-    Column(Modifier.fillMaxWidth().background(CtrlColors.Background)) {
+    Column(Modifier.fillMaxWidth().pulseBackground()) {
     CtrlTopBar(
         stringResource(R.string.wordmark_name),
         // In dual pane the right pane leaves the wordmark and profile button to the left one, so both bars fit.
@@ -688,7 +691,7 @@ private fun SelectionBar(vm: BrowserViewModel, readOnly: Boolean, onDialog: (Dlg
     val sel = vm.selected()
     val single = sel.singleOrNull()
     // Selection mode: an accent bar in place of the top bar, with the count in mono.
-    Box(Modifier.fillMaxWidth().background(CtrlColors.Background).statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)) {
+    Box(Modifier.fillMaxWidth().pulseBackground().statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp)) {
     Row(
         Modifier.fillMaxWidth().height(60.dp).clip(CtrlShapes.Card).background(CtrlColors.Accent).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

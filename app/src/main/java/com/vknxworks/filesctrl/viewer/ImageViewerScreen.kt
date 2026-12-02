@@ -154,7 +154,7 @@ fun ImageViewerScreen(start: Location, onBack: () -> Unit) {
     val dark = isAppInDarkTheme()
     DisposableEffect(Unit) {
         val act = ctx as? ComponentActivity
-        act?.enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.BLACK), SystemBarStyle.dark(android.graphics.Color.BLACK))
+        act?.enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         onDispose { act?.enableEdgeToEdge(signalBarStyle(dark), signalBarStyle(dark)) }
     }
 

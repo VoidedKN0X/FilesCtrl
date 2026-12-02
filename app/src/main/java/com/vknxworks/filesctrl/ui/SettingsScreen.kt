@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import com.vknxworks.filesctrl.ui.theme.PulseAccent
 import android.widget.Toast
 import android.content.Intent
@@ -121,7 +122,7 @@ fun SettingsScreen() {
         unrestricted = pm.isIgnoringBatteryOptimizations(ctx.packageName)
     }
 
-    Scaffold(topBar = { BackBar(stringResource(R.string.settings), onBack = { nav.back() }) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { BackBar(stringResource(R.string.settings), onBack = { nav.back() }) }) { pad ->
     LazyColumn(
         Modifier.fillMaxSize().padding(pad),
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),

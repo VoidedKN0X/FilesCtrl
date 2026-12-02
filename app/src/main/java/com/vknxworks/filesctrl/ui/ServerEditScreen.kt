@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -291,6 +292,8 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     } }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             CtrlBackBar(
                 title = if (existing == null) stringResource(R.string.add_network) else stringResource(R.string.edit, existing.type.label),

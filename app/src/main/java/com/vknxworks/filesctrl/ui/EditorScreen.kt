@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -239,6 +240,8 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     DisposableEffect(source) { onDispose { source.closed() } }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        modifier = Modifier.pulseBackground(),
         topBar = {
             CtrlBackBar(
                 title = (if (dirty) "• " else "") + source.name,

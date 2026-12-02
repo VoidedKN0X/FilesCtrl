@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -86,7 +87,7 @@ class EditorActivity : FragmentActivity() {
                 val focus = LocalFocusManager.current
                 val keyboard = LocalSoftwareKeyboardController.current
                 LaunchedEffect(locked) { if (locked) { focus.clearFocus(force = true); keyboard?.hide() } }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
                     // The editor stays underneath the lock screen, so unsaved text isn't lost.
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         androidx.compose.foundation.layout.Box(

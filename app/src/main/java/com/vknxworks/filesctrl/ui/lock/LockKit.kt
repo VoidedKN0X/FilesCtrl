@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui.lock
 
+import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -288,7 +289,7 @@ fun PinPadScreen(
     // The PIN pad is never in screenshots, screen recordings or casting, whatever the app's setting says:
     // a recording would show which keys were pressed.
     KeepOutOfScreenshots()
-    Surface(Modifier.fillMaxSize(), color = CtrlColors.Background) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val minH = maxHeight
             Column(
