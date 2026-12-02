@@ -4,6 +4,14 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.18.0 (2026-12-02)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### Changed
+
+- **The status bar follows the theme.** The strip behind the clock and icons now shows the app's soft accent glow over its background instead of plain black (or white), and lists scroll softly under it instead of stopping at a hard edge.
+
 ## 1.17.0 (2026-12-02)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

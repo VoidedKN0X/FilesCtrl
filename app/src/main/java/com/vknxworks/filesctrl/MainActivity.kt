@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl
 
+import com.vknxworks.filesctrl.ui.theme.PulseStatusBarHost
+import com.vknxworks.filesctrl.ui.theme.LocalCtrlColors
 import android.Manifest
 import android.graphics.Color
 import android.os.Bundle
@@ -119,20 +121,22 @@ class MainActivity : FragmentActivity() {
         enableEdgeToEdge(signalBarStyle(nightNow), signalBarStyle(nightNow))
         setContent {
             FilesTheme {
-                // Follows the phone's dark theme: light bar icons in dark, dark icons in light, bars in the background colour.
-                val dark = isAppInDarkTheme()
-                LaunchedEffect(dark) {
-                    enableEdgeToEdge(statusBarStyle = signalBarStyle(dark), navigationBarStyle = signalBarStyle(dark))
+                PulseStatusBarHost(LocalCtrlColors.current.isDark) {
+                    // Follows the phone's dark theme: light bar icons in dark, dark icons in light, bars in the background colour.
+                    val dark = isAppInDarkTheme()
+                    LaunchedEffect(dark) {
+                        enableEdgeToEdge(statusBarStyle = signalBarStyle(dark), navigationBarStyle = signalBarStyle(dark))
+                    }
+                    val secure = App.lock.hideScreenshots || com.vknxworks.filesctrl.ui.lock.SecureScreens.active > 0
+                    // "Hide in recent apps", and always with the app lock on: a blank card instead of a snapshot.
+                    val blankRecents = App.lock.hideRecents || AppLockState.enabled
+                    LaunchedEffect(blankRecents) { setRecentsScreenshotEnabled(!blankRecents) }
+                    LaunchedEffect(secure) {
+                        if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                        else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                    }
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(this) }
                 }
-                val secure = App.lock.hideScreenshots || com.vknxworks.filesctrl.ui.lock.SecureScreens.active > 0
-                // "Hide in recent apps", and always with the app lock on: a blank card instead of a snapshot.
-                val blankRecents = App.lock.hideRecents || AppLockState.enabled
-                LaunchedEffect(blankRecents) { setRecentsScreenshotEnabled(!blankRecents) }
-                LaunchedEffect(secure) {
-                    if (secure) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                }
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Root(this) }
             }
         }
     }
