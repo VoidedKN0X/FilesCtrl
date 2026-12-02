@@ -289,7 +289,7 @@ fun PinPadScreen(
     // The PIN pad is never in screenshots, screen recordings or casting, whatever the app's setting says:
     // a recording would show which keys were pressed.
     KeepOutOfScreenshots()
-    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
             val minH = maxHeight
             Column(

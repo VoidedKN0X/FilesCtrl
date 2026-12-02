@@ -306,7 +306,7 @@ fun BrowserScreen(vm: BrowserViewModel, islandSpace: Dp, pane: Pane? = null, dua
     androidx.compose.runtime.CompositionLocalProvider(LocalListPadding provides PaddingValues(bottom = floatSpace + 96.dp)) {
     Box(Modifier.fillMaxSize()) {
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         topBar = {
             Column {

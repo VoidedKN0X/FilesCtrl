@@ -291,7 +291,6 @@ fun CtrlHeroCard(
     Column(
         modifier
             .pressScale(src, 0.98f)
-            .clip(CtrlShapes.Hero)
             .then(if (onClick != null) Modifier.clickable(src, indication = androidx.compose.material3.ripple(color = CtrlColors.Text), onClick = onClick) else Modifier)
             .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),

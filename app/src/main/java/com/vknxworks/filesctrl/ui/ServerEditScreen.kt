@@ -292,7 +292,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     } }
 
     Scaffold(
-        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         topBar = {
             CtrlBackBar(

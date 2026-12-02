@@ -122,7 +122,7 @@ fun SettingsScreen() {
         unrestricted = pm.isIgnoringBatteryOptimizations(ctx.packageName)
     }
 
-    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, modifier = Modifier.pulseBackground(), topBar = { BackBar(stringResource(R.string.settings), onBack = { nav.back() }) }) { pad ->
+    Scaffold(containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground, modifier = Modifier.pulseBackground(), topBar = { BackBar(stringResource(R.string.settings), onBack = { nav.back() }) }) { pad ->
     LazyColumn(
         Modifier.fillMaxSize().padding(pad),
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),

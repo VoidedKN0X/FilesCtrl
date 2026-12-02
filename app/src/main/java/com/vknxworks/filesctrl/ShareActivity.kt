@@ -96,7 +96,7 @@ class ShareActivity : FragmentActivity() {
                 val focus = LocalFocusManager.current
                 val keyboard = LocalSoftwareKeyboardController.current
                 LaunchedEffect(locked) { if (locked) { focus.clearFocus(force = true); keyboard?.hide() } }
-                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
                     Box(Modifier.fillMaxSize()) {
                         // Nothing is listed until unlocked: the server passwords aren't available while locked.
                         Box(Modifier.fillMaxSize().then(if (locked) Modifier.clearAndSetSemantics { } else Modifier)) {

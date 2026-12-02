@@ -87,7 +87,7 @@ class EditorActivity : FragmentActivity() {
                 val focus = LocalFocusManager.current
                 val keyboard = LocalSoftwareKeyboardController.current
                 LaunchedEffect(locked) { if (locked) { focus.clearFocus(force = true); keyboard?.hide() } }
-                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+                Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
                     // The editor stays underneath the lock screen, so unsaved text isn't lost.
                     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
                         androidx.compose.foundation.layout.Box(
