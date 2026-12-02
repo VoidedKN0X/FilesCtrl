@@ -1062,9 +1062,9 @@ private fun DialItem(label: String, icon: ImageVector, onClick: () -> Unit) {
 private fun PasteBar(readOnly: Boolean, modifier: Modifier = Modifier, onPaste: () -> Unit) {
     val n = FileClipboard.items.size
     Surface(
-        color = Color.Transparent,
+        color = CtrlColors.Surface,
         shape = CtrlShapes.Card,
-        border = null,
+        border = BorderStroke(1.dp, CtrlColors.ControlBorder),
         modifier = modifier.padding(horizontal = 20.dp).widthIn(max = 480.dp).fillMaxWidth(),
     ) {
         Row(
