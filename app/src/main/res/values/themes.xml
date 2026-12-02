@@ -2,10 +2,10 @@
 <resources>
     <!-- Signal light (the phone's dark theme is off): window and system bars use the light background, dark bar icons. -->
     <style name="Theme.FilesCtrl" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">#F5F5F1</item>
-        <item name="android:colorBackground">#F5F5F1</item>
-        <item name="android:statusBarColor">#F5F5F1</item>
-        <item name="android:navigationBarColor">#F5F5F1</item>
+        <item name="android:windowBackground">#F3F4F7</item>
+        <item name="android:colorBackground">#F3F4F7</item>
+        <item name="android:statusBarColor">#F3F4F7</item>
+        <item name="android:navigationBarColor">#F3F4F7</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar">true</item>
     </style>

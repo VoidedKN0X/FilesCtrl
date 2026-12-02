@@ -52,48 +52,48 @@ val LocalCtrlColors = staticCompositionLocalOf { CtrlColors.Dark }
 
 object CtrlColors {
     /** The series accent (fills: hero cards, primary buttons, active tab, switch track, PIN cells). One place. */
-    val Accent = Color(0xFFB48CFF)
+    val Accent = Color(0xFF38BDF8)
     /** Content on the accent fill, in both palettes. */
-    val Ink = Color(0xFF08080A)
+    val Ink = Color(0xFF000000)
 
     val Dark = CtrlPalette(
         isDark = true,
         accentText = Accent,
-        background = Color(0xFF08080A),
-        surface = Color(0xFF141417),
-        raised = Color(0xFF1C1C21),
-        cardBorder = Color(0xFF232328),
-        controlBorder = Color(0xFF2A2A2F),
-        divider = Color(0xFF1E1E23),
-        text = Color(0xFFF4F4F2),
-        muted = Color(0xFFA3A3AB),
-        inactive = Color(0xFF8C8C94),
-        error = Color(0xFFFF6B6B),
-        onError = Color(0xFF08080A),
-        switchTrackOff = Color(0xFF2A2A30),
-        switchKnobOff = Color(0xFF8C8C94),
-        progressTrack = Color(0xFF26262C),
-        pinEmpty = Color(0xFF3A3A41),
+        background = Color(0xFF000000),
+        surface = Color(0xFF111215),
+        raised = Color(0xFF1A1B1F),
+        cardBorder = Color(0xFF111215),
+        controlBorder = Color(0xFF1F2025),
+        divider = Color(0xFF1C1D22),
+        text = Color(0xFFF4F5F7),
+        muted = Color(0xFF8E929B),
+        inactive = Color(0xFF7A7E87),
+        error = Color(0xFFFB7185),
+        onError = Color(0xFF000000),
+        switchTrackOff = Color(0xFF26272D),
+        switchKnobOff = Color(0xFF7A7E87),
+        progressTrack = Color(0xFF1F2025),
+        pinEmpty = Color(0xFF2E2F35),
     )
 
     val Light = CtrlPalette(
         isDark = false,
-        accentText = Color(0xFF6A3BDB),
-        background = Color(0xFFF5F5F1),
+        accentText = Color(0xFF0369A1),
+        background = Color(0xFFF3F4F7),
         surface = Color(0xFFFFFFFF),
-        raised = Color(0xFFECECE7),
-        cardBorder = Color(0xFFDEDED7),
-        controlBorder = Color(0xFFD2D2CA),
-        divider = Color(0xFFE6E6E0),
-        text = Color(0xFF0B0B0D),
-        muted = Color(0xFF5C5C64),
-        inactive = Color(0xFF74747C),
-        error = Color(0xFFD93636),
+        raised = Color(0xFFE9EBEF),
+        cardBorder = Color(0xFFFFFFFF),
+        controlBorder = Color(0xFFD9DCE2),
+        divider = Color(0xFFECEEF1),
+        text = Color(0xFF111216),
+        muted = Color(0xFF5E626C),
+        inactive = Color(0xFF747882),
+        error = Color(0xFFD12B4A),
         onError = Color(0xFFFFFFFF),
-        switchTrackOff = Color(0xFFDCDCD5),
-        switchKnobOff = Color(0xFF74747C),
-        progressTrack = Color(0xFFE2E2DC),
-        pinEmpty = Color(0xFFC9C9C1),
+        switchTrackOff = Color(0xFFDADDE3),
+        switchKnobOff = Color(0xFF747882),
+        progressTrack = Color(0xFFE3E6EA),
+        pinEmpty = Color(0xFFCDD1D8),
     )
 
     val current: CtrlPalette @Composable @ReadOnlyComposable get() = LocalCtrlColors.current
@@ -118,10 +118,10 @@ object CtrlColors {
 
 object CtrlFonts {
     val Grotesk = FontFamily(
-        groteskFont(400),
-        groteskFont(500),
-        groteskFont(600),
-        groteskFont(700),
+        instrumentSansFont(400),
+        instrumentSansFont(500),
+        instrumentSansFont(600),
+        instrumentSansFont(700),
     )
     val Mono = FontFamily(
         Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
@@ -138,24 +138,24 @@ object CtrlType {
     val PageTitle = TextStyle(fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 32.sp, letterSpacing = (-0.03).em)
     val Title = TextStyle(fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.SemiBold, fontSize = 18.sp, lineHeight = 24.sp)
     /** Section labels: mono, upper case, wide. */
-    val Label = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.16.em)
+    val Label = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.Normal, fontSize = 11.sp, lineHeight = 16.sp, letterSpacing = 0.em)
     val LabelStrong = Label.copy(fontWeight = FontWeight.SemiBold)
     /** Sizes, dates, addresses and other data. */
     val Meta = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp)
-    val Wordmark = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 0.14.em)
+    val Wordmark = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, letterSpacing = 0.em)
     val BigNumber = TextStyle(fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.Bold, fontSize = 64.sp, lineHeight = 58.sp, letterSpacing = (-0.05).em)
     val Key = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.Medium, fontSize = 26.sp)
 }
 
 object CtrlShapes {
     val Card = RoundedCornerShape(22.dp)
-    val Hero = RoundedCornerShape(26.dp)
+    val Hero = RoundedCornerShape(30.dp)
     val Control = RoundedCornerShape(14.dp)
-    val Button = RoundedCornerShape(16.dp)
+    val Button = RoundedCornerShape(percent = 50)
     val Field = RoundedCornerShape(16.dp)
     val Badge = RoundedCornerShape(10.dp)
-    val Dot = RoundedCornerShape(2.dp)
-    val Dialog = RoundedCornerShape(26.dp)
+    val Dot = RoundedCornerShape(percent = 50)
+    val Dialog = RoundedCornerShape(30.dp)
     val Menu = RoundedCornerShape(16.dp)
 }
 
@@ -239,12 +239,12 @@ val CtrlTypography = Typography(
 )
 
 /**
- * Space Grotesk at [weight], from the one variable font file (300 to 700): one file covers every weight the
+ * Instrument Sans at [weight], from the one variable font file (300 to 700): one file covers every weight the
  * app uses, instead of a separate file for each.
  */
 @OptIn(ExperimentalTextApi::class)
-private fun groteskFont(weight: Int) = Font(
-    R.font.space_grotesk,
+private fun instrumentSansFont(weight: Int) = Font(
+    R.font.instrument_sans,
     FontWeight(weight),
     variationSettings = FontVariation.Settings(FontVariation.weight(weight)),
 )

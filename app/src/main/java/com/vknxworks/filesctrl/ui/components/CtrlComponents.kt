@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui.components
 
+import com.vknxworks.filesctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -231,7 +232,7 @@ fun CtrlTopBar(
     }
 }
 
-/** Sub screen top bar: a 44dp square back button, the title in Space Grotesk, and [actions]. */
+/** Sub screen top bar: a 44dp square back button, the title in Instrument Sans, and [actions]. */
 @Composable
 fun CtrlBackBar(
     title: String,
@@ -341,10 +342,10 @@ fun CtrlChip(text: String, modifier: Modifier = Modifier, filled: Boolean = fals
         modifier
             .heightIn(min = 28.dp)
             .widthIn(min = 44.dp)
-            .clip(RoundedCornerShape(9.dp))
+            .clip(RoundedCornerShape(percent = 50))
             .then(
-                if (filled) Modifier.background(CtrlColors.Accent)
-                else Modifier.border(1.dp, CtrlColors.PinEmpty, RoundedCornerShape(9.dp))
+                if (filled) Modifier.background(PulseColors.Strong)
+                else Modifier.border(1.dp, CtrlColors.PinEmpty, RoundedCornerShape(percent = 50))
             )
             .padding(horizontal = 8.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
@@ -352,7 +353,7 @@ fun CtrlChip(text: String, modifier: Modifier = Modifier, filled: Boolean = fals
         Text(
             text,
             style = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
-            color = if (filled) CtrlColors.Ink else CtrlColors.Text,
+            color = if (filled) PulseColors.OnStrong else CtrlColors.Text,
             maxLines = 1,
         )
     }
@@ -367,7 +368,7 @@ fun CtrlProgress(
     trackColor: Color = CtrlColors.ProgressTrack,
 ) {
     val f = fraction.coerceIn(0f, 1f)
-    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(trackColor)) {
+    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(percent = 50)).background(trackColor)) {
         Box(Modifier.fillMaxWidth(f).height(6.dp).background(color))
     }
 }
@@ -387,7 +388,7 @@ fun CtrlSwitch(
         modifier
             .size(width = 52.dp, height = 32.dp)
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(percent = 50))
             .background(track)
             .then(
                 if (onCheckedChange != null) Modifier.toggleable(
@@ -396,7 +397,7 @@ fun CtrlSwitch(
             )
             .padding(4.dp),
     ) {
-        Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(7.dp)).background(knob))
+        Box(Modifier.offset(x = x).size(24.dp).clip(RoundedCornerShape(percent = 50)).background(knob))
     }
 }
 
@@ -413,10 +414,10 @@ fun CtrlButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.heightIn(min = height),
-        shape = CtrlShapes.Button,
+        shape = RoundedCornerShape(percent = 50),
         colors = ButtonDefaults.buttonColors(
-            containerColor = CtrlColors.Accent,
-            contentColor = CtrlColors.Ink,
+            containerColor = PulseColors.Strong,
+            contentColor = PulseColors.OnStrong,
             disabledContainerColor = CtrlColors.Raised,
             disabledContentColor = CtrlColors.Inactive,
         ),
@@ -599,14 +600,14 @@ fun CtrlBottomBar(
             tabs.forEach { t ->
                 val isSel = t.index == selected
                 val src = remember { MutableInteractionSource() }
-                val bg by animateColorAsState(if (isSel) CtrlColors.Accent else Color.Transparent, label = "tabBg")
-                val tint by animateColorAsState(if (isSel) CtrlColors.Ink else CtrlColors.Muted, label = "tabTint")
+                val bg by animateColorAsState(if (isSel) PulseColors.Strong else Color.Transparent, label = "tabBg")
+                val tint by animateColorAsState(if (isSel) PulseColors.OnStrong else CtrlColors.Muted, label = "tabTint")
                 Row(
                     Modifier
                         .height(48.dp)
                         .widthIn(min = 48.dp)
                         .pressScale(src, 0.92f)
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(RoundedCornerShape(percent = 50))
                         .background(bg)
                         .selectable(
                             selected = isSel,

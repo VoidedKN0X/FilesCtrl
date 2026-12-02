@@ -40,7 +40,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Back up and restore settings** to a file, optionally with servers and bookmarks (never passwords, keys or trusted host keys and certificates)
 - Passwords and keys are stored encrypted; **app lock** with its own PIN and optional fingerprint unlock, which keeps saved passwords and keys encrypted while the app is locked
 - **English, Dutch, French and German**, following your phone's language (French uses the formal "vous" like Android itself, German the informal "du"); you can also pick one for FilesCtrl alone under Android's Settings > Apps > FilesCtrl > Language
-- The Ctrl / Signal look shared by every Ctrl app: dark and light modes that follow your phone's dark theme, one violet accent, Space Grotesk and JetBrains Mono, and a tablet layout
+- The Ctrl / Pulse look shared by every Ctrl app: dark and light modes that follow your phone's dark theme, one violet accent, Instrument Sans and JetBrains Mono, and a tablet layout
 
 ## Requirements
 
@@ -240,7 +240,7 @@ Native Android apps for self-hosted services and everyday tools, all with the sa
 
 FilesCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © VKNXWorks
 
-The interface uses the Space Grotesk and JetBrains Mono fonts, both under the [SIL Open Font License 1.1](https://openfontlicense.org) (their licence texts are bundled in the app under `assets/licenses/`).
+The interface uses the Instrument Sans and JetBrains Mono fonts, both under the [SIL Open Font License 1.1](https://openfontlicense.org) (their licence texts are bundled in the app under `assets/licenses/`).
 
 Archive support uses Apache Commons Compress, zip4j and zstd-jni's Java parts under their own licences (Apache-2.0, Apache-2.0, BSD-2-Clause), XZ for Java (public domain / 0BSD), Brotli (MIT) and junrar (unRAR licence: it may only be used to extract RAR archives, not to create them).
 
