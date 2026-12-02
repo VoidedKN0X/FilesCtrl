@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.PulseAccent
 import android.widget.Toast
 import android.content.Intent
 import android.net.Uri
@@ -189,6 +190,10 @@ fun SettingsScreen() {
                     Icons.Outlined.Layers, stringResource(R.string.hide_recents),
                     stringResource(R.string.hide_recents_subtitle), lock.hideRecents,
                 ) { lock.hideRecents = it }
+                ToggleItem(
+                    Icons.Outlined.Palette, stringResource(R.string.pulse_wallpaper),
+                    stringResource(R.string.pulse_wallpaper_subtitle), PulseAccent.enabled,
+                ) { PulseAccent.set(it) }
             }
         }
 

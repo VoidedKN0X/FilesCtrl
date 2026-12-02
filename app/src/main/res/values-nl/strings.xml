@@ -832,4 +832,7 @@
     <string name="sort_by_size">Grootte</string>
     <string name="sort_by_modified">Gewijzigd</string>
     <string name="sort_by_type">Type</string>
+    <string name="pulse_appearance">Weergave</string>
+    <string name="pulse_wallpaper">Kleur uit je achtergrond</string>
+    <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.theme.CtrlHeroRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -101,18 +102,22 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
             ) {
                 val free = sp?.let { Fmt.size(ctx, it.free) }
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(free?.substringBeforeLast(' ') ?: "—", style = CtrlType.BigNumber, color = CtrlColors.Ink, maxLines = 1)
-                    if (free != null && free.contains(' ')) {
-                        Text(" " + free.substringAfterLast(' '), style = CtrlType.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = CtrlColors.Ink, modifier = Modifier.padding(bottom = 6.dp))
+                // Pulse: the used share of the phone's storage as one glowing ring, the free space inside.
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CtrlHeroRing(sp?.let { 1f - it.free.toFloat() / it.total } ?: 0f) {
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text(free?.substringBeforeLast(' ') ?: "—", style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1)
+                            if (free != null && free.contains(' ')) {
+                                Text(" " + free.substringAfterLast(' '), style = CtrlType.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = CtrlColors.Text, modifier = Modifier.padding(bottom = 6.dp))
+                            }
+                        }
                     }
-                }
-                if (sp != null) {
-                    Text(
-                        stringResource(R.string.free_of, Fmt.size(ctx, sp.free), Fmt.size(ctx, sp.total)),
-                        style = CtrlType.Meta, color = CtrlColors.Ink.copy(alpha = 0.75f),
-                    )
-                    CtrlProgress(1f - sp.free.toFloat() / sp.total, color = CtrlColors.Ink, trackColor = CtrlColors.Ink.copy(alpha = 0.18f))
+                    if (sp != null) {
+                        Text(
+                            stringResource(R.string.free_of, Fmt.size(ctx, sp.free), Fmt.size(ctx, sp.total)),
+                            style = CtrlType.Meta, color = CtrlColors.Muted, modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
                 }
             }
         }

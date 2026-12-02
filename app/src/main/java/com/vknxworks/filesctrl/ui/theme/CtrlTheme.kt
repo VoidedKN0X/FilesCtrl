@@ -52,11 +52,11 @@ val LocalCtrlColors = staticCompositionLocalOf { CtrlColors.Dark }
 
 object CtrlColors {
     /** The series accent (fills: hero cards, primary buttons, active tab, switch track, PIN cells). One place. */
-    val Accent = Color(0xFF38BDF8)
+    val Accent get() = PulseAccent.fill(Color(0xFF38BDF8))
     /** Content on the accent fill, in both palettes. */
     val Ink = Color(0xFF000000)
 
-    val Dark = CtrlPalette(
+    val Dark get() = CtrlPalette(
         isDark = true,
         accentText = Accent,
         background = Color(0xFF000000),
@@ -76,9 +76,9 @@ object CtrlColors {
         pinEmpty = Color(0xFF2E2F35),
     )
 
-    val Light = CtrlPalette(
+    val Light get() = CtrlPalette(
         isDark = false,
-        accentText = Color(0xFF0369A1),
+        accentText = PulseAccent.ink(Color(0xFF0369A1)),
         background = Color(0xFFF3F4F7),
         surface = Color(0xFFFFFFFF),
         raised = Color(0xFFE9EBEF),

@@ -98,17 +98,7 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 /** "FILES/CTRL" with the slash in the accent. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString {
-            append(name.uppercase())
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        maxLines = 1,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** Mono, upper case section label ("PRIVACY", "NETWORK"). */
@@ -275,14 +265,12 @@ fun CtrlCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     borderColor: Color = CtrlColors.CardBorder,
-    contentPadding: PaddingValues = PaddingValues(16.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 16.dp),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
-            .border(1.dp, borderColor, CtrlShapes.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(contentPadding),
         content = content,
@@ -303,16 +291,15 @@ fun CtrlHeroCard(
         modifier
             .pressScale(src, 0.98f)
             .clip(CtrlShapes.Hero)
-            .background(CtrlColors.Accent)
-            .then(if (onClick != null) Modifier.clickable(src, indication = androidx.compose.material3.ripple(color = CtrlColors.Ink), onClick = onClick) else Modifier)
-            .padding(18.dp),
+            .then(if (onClick != null) Modifier.clickable(src, indication = androidx.compose.material3.ripple(color = CtrlColors.Text), onClick = onClick) else Modifier)
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label.uppercase(), style = CtrlType.LabelStrong, color = CtrlColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (trailingLabel != null) Text(trailingLabel.uppercase(), style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Ink, maxLines = 1)
+            Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1)
         }
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Ink) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Text) {
             content()
         }
     }
