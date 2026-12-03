@@ -195,6 +195,10 @@ fun SettingsScreen() {
                     Icons.Outlined.Palette, stringResource(R.string.pulse_wallpaper),
                     stringResource(R.string.pulse_wallpaper_subtitle), PulseAccent.enabled,
                 ) { PulseAccent.set(it) }
+                ToggleItem(
+                    Icons.Outlined.Layers, stringResource(R.string.island_reduce_transparency),
+                    stringResource(R.string.island_reduce_transparency_subtitle), PulseAccent.reduceTransparency,
+                ) { PulseAccent.changeReduceTransparency(it) }
             }
         }
 

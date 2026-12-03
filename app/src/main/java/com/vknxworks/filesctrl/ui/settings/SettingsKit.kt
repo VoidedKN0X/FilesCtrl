@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.vknxworks.filesctrl.ui.settings
+import com.vknxworks.filesctrl.ui.theme.glass
 
 import com.vknxworks.filesctrl.ui.theme.PulseColors
 import androidx.compose.foundation.background
@@ -78,7 +79,7 @@ fun Group(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(CtrlShapes.Card),
+                .glass(),
         ) {
             content()
         }
