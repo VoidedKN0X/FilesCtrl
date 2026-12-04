@@ -1,4 +1,7 @@
 package com.vknxworks.filesctrl.ui
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.animation.core.animateFloat
 
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -184,7 +187,19 @@ fun FileIcon(e: FileEntry, size: Dp, modifier: Modifier = Modifier, selected: Bo
         if (selected) {
             Icon(Icons.Filled.Check, null, tint = com.vknxworks.filesctrl.ui.theme.CtrlColors.Ink, modifier = Modifier.size(size * 0.55f))
         } else {
-            Icon(kindIcon(kind), null, tint = tint, modifier = Modifier.size(size * 0.55f))
+            // Easter egg: a folder called "secret" gets a lock that wiggles now and then.
+            if (kind == Mime.Kind.Folder && e.name.equals("secret", ignoreCase = true)) {
+                val wiggle by androidx.compose.animation.core.rememberInfiniteTransition(label = "secret").animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(2400)),
+                    label = "secret-wiggle",
+                )
+                val angle = if (wiggle > 0.8f) kotlin.math.sin((wiggle - 0.8f) * 5f * 2f * Math.PI.toFloat() * 3f) * 14f else 0f
+                Icon(Icons.Filled.Lock, null, tint = tint, modifier = Modifier.size(size * 0.5f).graphicsLayer { rotationZ = angle })
+            } else {
+                Icon(kindIcon(kind), null, tint = tint, modifier = Modifier.size(size * 0.55f))
+            }
             if (hasThumbnail(e) && !failed) {
                 AsyncImage(
                     model = thumbnailModel(e),

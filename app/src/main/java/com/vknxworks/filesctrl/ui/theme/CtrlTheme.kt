@@ -127,11 +127,8 @@ object CtrlColors {
 object CtrlFonts {
     /** The phone's own system font (Roboto, or the manufacturer's): all UI text and headings. */
     val Grotesk: FontFamily = FontFamily.Default
-    val Mono = FontFamily(
-        Font(R.font.jetbrains_mono_regular, FontWeight.Normal),
-        Font(R.font.jetbrains_mono_medium, FontWeight.Medium),
-        Font(R.font.jetbrains_mono_semibold, FontWeight.SemiBold),
-    )
+    /** The phone's own monospace font; no fonts are bundled. */
+    val Mono: FontFamily = FontFamily.Monospace
 }
 
 /** Styles outside Material's type scale. */
