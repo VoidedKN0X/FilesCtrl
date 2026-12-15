@@ -393,7 +393,7 @@ private fun MainShell() {
                             onEditServer = { nav.go("server/$it") },
                         )
                     }
-                    else -> BrowserPanes(dual, islandSpace = if (rail) 0.dp else 96.dp)
+                    else -> BrowserPanes(dual, islandSpace = if (rail) 0.dp else 80.dp)
                 }
             }
         }

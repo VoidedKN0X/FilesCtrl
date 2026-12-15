@@ -561,7 +561,7 @@ fun Modifier.topDivider(inset: Dp = 0.dp, color: Color = CtrlColors.Divider): Mo
 data class CtrlTab(val index: Int, val icon: ImageVector, val label: String, val badge: Int = 0)
 
 /**
- * Floating bottom bar: 64dp tall, 22dp corners, 20dp from the sides and 28dp above the navigation bar.
+ * Floating bottom bar: 64dp tall, 22dp corners, 20dp from the sides and 12dp above the navigation bar.
  * The selected tab is an accent block with its icon and label; the others are icons only.
  */
 @Composable
@@ -573,7 +573,7 @@ fun CtrlBottomBar(
 ) {
     val haptics = LocalHapticFeedback.current
     Box(
-        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+        modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(

@@ -41,7 +41,7 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 // Shared building blocks, kept the same as in the other VKNXWorks Ctrl apps.
 
 /** Room below lists so their last rows can scroll clear of the floating bottom bar. */
-val ListBottom = PaddingValues(bottom = 136.dp)
+val ListBottom = PaddingValues(bottom = 120.dp)
 
 /** Sub screen top bar: square back button and title (the Ctrl / Signal look). */
 @Composable
