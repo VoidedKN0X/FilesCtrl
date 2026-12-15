@@ -47,6 +47,9 @@ import com.vknxworks.filesctrl.ops.Ops
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.autofill.ContentDataType
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.semantics.semantics
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
 import com.vknxworks.filesctrl.ui.components.CtrlTextField
@@ -65,7 +68,8 @@ internal fun PasswordField(value: String, label: String, onChange: (String) -> U
                 Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (show) stringResource(R.string.hide_password) else stringResource(R.string.show_password))
             }
         },
-        modifier = modifier.fillMaxWidth(),
+        // An archive's or a vault's password, not a login: other apps' autofill services shouldn't offer to save it.
+        modifier = modifier.fillMaxWidth().semantics { contentDataType = ContentDataType.None },
     )
 }
 

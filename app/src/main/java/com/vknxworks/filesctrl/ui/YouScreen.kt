@@ -27,7 +27,6 @@ import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.TextFields
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,7 +59,6 @@ private const val SPONSOR_URL = "https://github.com/sponsors/VoidedKN0X"
 private const val REPO_URL = "https://github.com/VoidedKN0X/FilesCtrl"
 private const val ISSUES_URL = "https://github.com/VoidedKN0X/FilesCtrl/issues"
 private const val LICENCE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
-private const val OFL_URL = "https://openfontlicense.org"
 
 /** Initials for this phone's name ("OPPO Find X9 Pro" → "OF"), the stand-in for a profile picture. */
 @Composable
@@ -162,7 +160,6 @@ fun YouScreen() {
                 GroupRow(stringResource(R.string.bugs_title), stringResource(R.string.bugs_subtitle), Icons.Outlined.BugReport, showChevron = true, onClick = { open(ISSUES_URL) })
                 GroupRow(stringResource(R.string.source_title), stringResource(R.string.source_subtitle), Icons.Outlined.Code, showChevron = true, onClick = { open(REPO_URL) })
                 GroupRow(stringResource(R.string.licence_title), stringResource(R.string.licence_subtitle), Icons.Outlined.Gavel, showChevron = true, onClick = { open(LICENCE_URL) })
-                GroupRow(stringResource(R.string.fonts_title), stringResource(R.string.fonts_subtitle), Icons.Outlined.TextFields, showChevron = true, onClick = { open(OFL_URL) })
             }
 
             Spacer(Modifier.height(16.dp))

@@ -154,7 +154,7 @@
         <!-- Network locations, for other apps and Android's file picker. -->
         <provider
             android:name=".provider.NetDocumentsProvider"
-            android:authorities="com.vknxworks.filesctrl.documents"
+            android:authorities="${applicationId}.documents"
             android:exported="true"
             android:grantUriPermissions="true"
             android:permission="android.permission.MANAGE_DOCUMENTS">

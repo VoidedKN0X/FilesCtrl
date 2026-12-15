@@ -593,8 +593,11 @@ fun CtrlBottomBar(
                 val src = remember { MutableInteractionSource() }
                 val bg by animateColorAsState(if (isSel) PulseColors.TabFill else Color.Transparent, label = "tabBg")
                 val tint by animateColorAsState(if (isSel) PulseColors.TabInk else CtrlColors.Muted, label = "tabTint")
+                // The selected tab's label gives way first (big fonts, display size, long translations): the other
+                // tabs keep their 48 dp and are never squeezed out of the bar.
+                var labelFits by remember(t.label) { mutableStateOf(true) }
                 Row(
-                    Modifier
+                    (if (isSel) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
                         .then(if (isSel) Modifier else Modifier.width(48.dp))
                         .pressScale(src, 0.92f)
@@ -616,11 +619,15 @@ fun CtrlBottomBar(
                     horizontalArrangement = Arrangement.Center,
                 ) {
                     BadgedBox(badge = { if (t.badge > 0) Badge { Text(if (t.badge > 99) "99+" else "${t.badge}") } }) {
-                        Icon(t.icon, if (isSel) null else t.label, Modifier.size(if (isSel) 18.dp else 20.dp), tint = tint)
+                        Icon(t.icon, if (isSel && labelFits) null else t.label, Modifier.size(if (isSel) 18.dp else 20.dp), tint = tint)
                     }
-                    if (isSel) {
+                    // The label only when it fits whole (a cut-off "Pl…" helps nobody); the icon keeps the name for TalkBack.
+                    if (isSel && labelFits) {
                         Spacer(Modifier.width(8.dp))
-                        Text(t.label, fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = tint, maxLines = 1)
+                        Text(
+                            t.label, fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = tint, maxLines = 1,
+                            softWrap = false, overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                        )
                     }
                 }
             }

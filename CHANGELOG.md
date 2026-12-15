@@ -4,6 +4,17 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.2 (2026-12-15)
+
+Checked on a phone (Android 17): the tab bar at large text and display size, landscape, and opening the transfers list from its notification.
+
+### Fixed
+- **A home screen shortcut or the transfers notification works after Android closed the app in the background.** Opening FilesCtrl that way after Android had ended it to free memory could show the app without the folder or the transfers list it was asked for. An intent the app already handled is never taken twice.
+- **Large text and display size: both tabs always fit.** The selected tab's label now gives way (it is left out when it doesn't fit whole) instead of pushing the other tab out of the bar. The tab keeps its name for TalkBack.
+- **Landscape: nothing sits under the navigation buttons or the camera cutout.** Screens now keep clear of the side the phone's navigation bar and cutout are on; the background still runs edge to edge.
+- **No "save password?" prompts for archive and vault passwords.** Other apps' autofill services are no longer offered an archive's or a Cryptomator vault's password to save as if it were a login.
+- **No stale font credit.** The About list no longer names fonts the app stopped bundling in 1.21.0 (it uses your phone's fonts); the README says the same.
+
 ## 1.21.1 (2026-12-15)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

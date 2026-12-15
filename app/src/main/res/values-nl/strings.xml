@@ -17,8 +17,6 @@
     <string name="label_used_percent">%1$d%% gebruikt</string>
     <string name="label_open">Openen</string>
     <string name="app_group">App</string>
-    <string name="fonts_title">Lettertypen</string>
-    <string name="fonts_subtitle">Space Grotesk en JetBrains Mono, SIL Open Font License 1.1</string>
     <string name="you_title">Jij</string>
     <string name="you_and_settings">Jij en instellingen</string>
     <string name="you_this_phone">Deze telefoon</string>

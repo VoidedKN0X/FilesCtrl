@@ -12,8 +12,6 @@
     <string name="label_used_percent">%1$d%% belegt</string>
     <string name="label_open">Öffnen</string>
     <string name="app_group">App</string>
-    <string name="fonts_title">Schriftarten</string>
-    <string name="fonts_subtitle">Space Grotesk und JetBrains Mono, SIL Open Font License 1.1</string>
 
     <!-- You page (tap the profile picture) -->
     <string name="you_and_settings">Du und Einstellungen</string>

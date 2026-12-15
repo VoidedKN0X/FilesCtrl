@@ -22,6 +22,11 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -108,16 +113,19 @@ internal val SIGNAL_BAR_LIGHT: Int = Color.rgb(0xF5, 0xF5, 0xF1)
 internal fun signalBarStyle(dark: Boolean): SystemBarStyle =
     if (dark) SystemBarStyle.dark(android.graphics.Color.TRANSPARENT) else SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
 
+private const val KEY_HANDLED_INTENTS = "handled_intents"
+
 class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         App.init(this)
         // Opened anew after being closed: start on the phone's storage, not on a server (a shortcut below still opens its folder).
         if (savedInstanceState == null) BrowserTabs.startFresh()
-        // Started from a home screen shortcut: open that folder (behind the app lock, like any start).
-        if (savedInstanceState == null) com.vknxworks.filesctrl.shortcuts.Shortcuts.locationFrom(intent)?.let { PendingOpen.location = it }
-        // The progress notification opens the transfers list.
-        if (savedInstanceState == null && intent?.getBooleanExtra(EXTRA_SHOW_TRANSFERS, false) == true) TransfersUi.open = true
+        handledIntents = savedInstanceState?.getStringArrayList(KEY_HANDLED_INTENTS).orEmpty()
+        if (savedInstanceState == null || isNewIntent(intent)) {
+            markHandled(intent)
+            takeIntent(intent)
+        }
         val nightNow = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         enableEdgeToEdge(signalBarStyle(nightNow), signalBarStyle(nightNow))
         setContent {
@@ -144,8 +152,37 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        markHandled(intent)
+        takeIntent(intent)
+    }
+
+    /** A home screen shortcut opens its folder (behind the app lock, like any start); the progress notification opens the transfers list. */
+    private fun takeIntent(intent: android.content.Intent?) {
+        if (intent == null) return
         com.vknxworks.filesctrl.shortcuts.Shortcuts.locationFrom(intent)?.let { PendingOpen.location = it }
         if (intent.getBooleanExtra(EXTRA_SHOW_TRANSFERS, false)) TransfersUi.open = true
+    }
+
+    // Intents already taken, kept across process death: a task whose process Android ended in the background comes
+    // back with the intent that reopened it (a shortcut, the transfers notification) as its own, and that one must be
+    // taken; one taken before the process ended must not be taken twice.
+    private var handledIntents: List<String> = emptyList()
+
+    private fun intentKey(i: android.content.Intent): String =
+        listOf(i.action, i.dataString, i.type, i.extras?.keySet()?.sorted()?.joinToString(",") { k -> "$k=${i.extras?.get(k)}" })
+            .joinToString("|")
+
+    private fun isNewIntent(i: android.content.Intent?): Boolean =
+        i != null && ((i.action != null && i.action != android.content.Intent.ACTION_MAIN) || i.getBooleanExtra(EXTRA_SHOW_TRANSFERS, false)) &&
+            intentKey(i) !in handledIntents
+
+    private fun markHandled(i: android.content.Intent?) {
+        if (i != null) handledIntents = (handledIntents - intentKey(i) + intentKey(i)).takeLast(10)
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(KEY_HANDLED_INTENTS, ArrayList(handledIntents))
     }
 
     override fun onStart() { super.onStart(); inForeground = true }
@@ -293,6 +330,12 @@ private fun AppContent(nav: androidx.navigation.NavHostController) {
     CompositionLocalProvider(LocalNav provides nav) {
         NavHost(
             nav, startDestination = "main",
+            // Sideways, the navigation buttons and the camera cutout sit at the left or right edge: the screens keep
+            // clear of them (the background still runs edge to edge).
+            modifier = Modifier.windowInsetsPadding(
+                androidx.compose.foundation.layout.WindowInsets.navigationBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+                    .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal),
+            ),
             enterTransition = { slideInHorizontally(tween(300)) { it / 5 } + fadeIn(tween(220)) },
             exitTransition = { slideOutHorizontally(tween(300)) { -it / 8 } + fadeOut(tween(160)) },
             popEnterTransition = { slideInHorizontally(tween(300)) { -it / 5 } + fadeIn(tween(220)) },

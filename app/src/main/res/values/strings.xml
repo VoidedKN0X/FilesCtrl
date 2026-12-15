@@ -23,8 +23,6 @@
     <string name="label_used_percent">%1$d%% used</string>
     <string name="label_open">Open</string>
     <string name="app_group">App</string>
-    <string name="fonts_title">Fonts</string>
-    <string name="fonts_subtitle">Space Grotesk and JetBrains Mono, SIL Open Font License 1.1</string>
 
     <!-- You page (tap the profile picture) -->
     <string name="you_title">You</string>

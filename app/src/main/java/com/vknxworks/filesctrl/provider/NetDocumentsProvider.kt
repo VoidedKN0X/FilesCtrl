@@ -376,7 +376,7 @@ class NetDocumentsProvider : DocumentsProvider() {
     }
 
     companion object {
-        const val AUTHORITY = "com.vknxworks.filesctrl.documents"
+        const val AUTHORITY = com.vknxworks.filesctrl.BuildConfig.APPLICATION_ID + ".documents"
 
         fun docId(serverId: String, path: String) = "$serverId:$path"
 
