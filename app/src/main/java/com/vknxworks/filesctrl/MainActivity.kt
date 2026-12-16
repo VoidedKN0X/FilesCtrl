@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import com.vknxworks.filesctrl.ui.theme.PulseStatusBarHost
 import com.vknxworks.filesctrl.ui.theme.LocalCtrlColors
@@ -452,7 +453,7 @@ private fun MainShell() {
                             icon = {
                                 BadgedBox(badge = { if (t.badge > 0) Badge { Text("${t.badge}") } }) { Icon(t.icon, null) }
                             },
-                            label = { Text(t.label, maxLines = 1) },
+                            label = { Text(t.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             colors = NavigationRailItemDefaults.colors(
                                 selectedIconColor = CtrlColors.Ink,
                                 selectedTextColor = CtrlColors.Text,

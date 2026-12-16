@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui.lock
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.content.Context
@@ -353,7 +354,7 @@ fun PinPadScreen(
                                 showConfirm -> PadKey(
                                     corner, enabled = enabled, onClick = onConfirm,
                                     fill = CtrlColors.Accent, border = null,
-                                ) { Text(confirmLabel, style = MaterialTheme.typography.titleSmall, color = CtrlColors.Ink, maxLines = 1) }
+                                ) { Text(confirmLabel, style = MaterialTheme.typography.titleSmall, color = CtrlColors.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = MaterialTheme.typography.titleSmall.fontSize * 0.6f, maxFontSize = MaterialTheme.typography.titleSmall.fontSize, stepSize = 1.sp)) }
                                 onFingerprint != null -> PadKey(
                                     corner, enabled = true, onClick = onFingerprint,
                                     fill = Color.Transparent, border = CtrlColors.AccentText,

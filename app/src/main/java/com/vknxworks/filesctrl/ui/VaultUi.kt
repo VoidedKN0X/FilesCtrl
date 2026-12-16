@@ -44,7 +44,7 @@ fun VaultBanner(onUnlock: () -> Unit) {
             Icon(Icons.Outlined.Lock, null, tint = CtrlColors.AccentText, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.vault_label).uppercase(), style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 1)
+                Text(stringResource(R.string.vault_label).uppercase(), style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(R.string.vault_banner_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }

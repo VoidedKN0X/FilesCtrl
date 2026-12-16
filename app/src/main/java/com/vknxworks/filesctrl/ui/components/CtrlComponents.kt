@@ -104,7 +104,7 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 /** "FILES/CTRL" with the slash in the accent. */
 @Composable
 fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
-    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Mono, upper case section label ("PRIVACY", "NETWORK"). */
@@ -302,7 +302,7 @@ fun CtrlHeroCard(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1)
+            if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Text) {
             content()
@@ -321,7 +321,7 @@ fun CtrlDot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
 fun CtrlStatus(text: String, active: Boolean, modifier: Modifier = Modifier) {
     val color = if (active) CtrlColors.AccentText else CtrlColors.Inactive
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = CtrlType.Label.copy(letterSpacing = 0.1.em), color = color, maxLines = 1)
+        Text(text.uppercase(), style = CtrlType.Label.copy(letterSpacing = 0.1.em), color = color, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(8.dp))
         CtrlDot(color)
     }
@@ -346,7 +346,7 @@ fun CtrlChip(text: String, modifier: Modifier = Modifier, filled: Boolean = fals
             text,
             style = TextStyle(fontFamily = CtrlFonts.Mono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp),
             color = if (filled) PulseColors.OnStrong else CtrlColors.Text,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

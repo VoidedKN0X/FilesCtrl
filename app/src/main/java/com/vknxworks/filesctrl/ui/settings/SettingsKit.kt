@@ -175,7 +175,7 @@ fun <T> GroupChoice(
     val current = options.firstOrNull { it.first == selected }?.second.orEmpty()
     GroupRow(title, null, icon, onClick = { open = true }, trailing = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(current, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 1)
+            Text(current, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = CtrlColors.Muted)
         }
     })

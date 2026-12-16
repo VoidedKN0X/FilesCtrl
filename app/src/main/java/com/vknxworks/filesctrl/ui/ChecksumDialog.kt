@@ -75,7 +75,7 @@ fun ChecksumDialog(e: FileEntry, onDismiss: () -> Unit) {
 
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.checksums), maxLines = 1) },
+        title = { Text(stringResource(R.string.checksums), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(e.name, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)

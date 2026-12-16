@@ -483,7 +483,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
             CtrlTextField(
                 value = vm.filter,
                 onValueChange = { vm.filter = it },
-                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = 1) },
+                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.deepSearch(vm.filter) }),
@@ -865,7 +865,7 @@ private fun Breadcrumbs(vm: BrowserViewModel, onClick: (Location) -> Unit) {
                     label,
                     style = CtrlType.Meta.copy(fontWeight = if (last) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (last) CtrlColors.Text else CtrlColors.Muted,
-                    maxLines = 1,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
                         .combinedClickable(onClick = { if (!last) onClick(loc) })
@@ -981,7 +981,7 @@ private fun FileGrid(items: List<FileEntry>, vm: BrowserViewModel, state: LazyGr
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (!e.isDir) Text(
-                    Fmt.size(LocalContext.current, e.size), maxLines = 1, style = CtrlType.Meta.copy(fontSize = 10.sp), color = CtrlColors.Muted,
+                    Fmt.size(LocalContext.current, e.size), maxLines = 1, overflow = TextOverflow.Ellipsis, style = CtrlType.Meta.copy(fontSize = 10.sp), color = CtrlColors.Muted,
                 )
             }
         }
