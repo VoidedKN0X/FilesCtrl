@@ -10,6 +10,15 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/FilesCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-files.png" width="200" alt="Files">
+<img src=".github/assets/screenshots/2-documents.png" width="200" alt="Documents">
+<img src=".github/assets/screenshots/3-pictures.png" width="200" alt="Pictures">
+<img src=".github/assets/screenshots/4-files-light.png" width="200" alt="Files light">
+</p>
+
 ## Features
 
 - **Local storage**: internal storage, SD cards and USB drives
