@@ -61,15 +61,26 @@ object App {
     fun plural(@PluralsRes id: Int, count: Int, vararg args: Any?): String =
         if (::context.isInitialized) context.resources.getQuantityString(id, count, *args) else JvmStrings.plural(id, count, *args)
 
+    @Volatile private var cryptoSetup: Thread? = null
+
+    /** Returns once the full BouncyCastle provider is in place (right away, except in the first moments after the start). */
+    fun awaitCrypto() {
+        cryptoSetup?.let { t -> try { t.join() } catch (_: InterruptedException) { Thread.currentThread().interrupt() } }
+    }
+
     @Synchronized
     fun init(ctx: Context) {
         if (::context.isInitialized) return
         context = ctx.applicationContext
-        // SFTP needs the full BouncyCastle provider; Android ships a cut-down one under the same name.
-        try {
-            java.security.Security.removeProvider("BC")
-            java.security.Security.insertProviderAt(org.bouncycastle.jce.provider.BouncyCastleProvider(), 1)
-        } catch (_: Throwable) {}
+        // SFTP needs the full BouncyCastle provider; Android ships a cut-down one under the same name. Building it
+        // takes a while, so it happens beside the start of the app; whatever needs it waits in [awaitCrypto].
+        cryptoSetup = Thread {
+            try {
+                val bc = org.bouncycastle.jce.provider.BouncyCastleProvider()
+                java.security.Security.removeProvider("BC")
+                java.security.Security.insertProviderAt(bc, 1)
+            } catch (_: Throwable) {}
+        }.also { it.start() }
         // The data key for encryption at rest. Nothing is read or asked of the Keystore here: that happens on
         // the background threads that load the saved servers and the bookmarks.
         sealer = com.vknxworks.filesctrl.data.crypto.SealedPrefs(

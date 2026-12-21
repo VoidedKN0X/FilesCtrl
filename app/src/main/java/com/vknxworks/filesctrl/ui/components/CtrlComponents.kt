@@ -302,7 +302,7 @@ fun CtrlHeroCard(
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 12.dp))
         }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Text) {
             content()
@@ -572,10 +572,14 @@ fun CtrlBottomBar(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalHapticFeedback.current
-    Box(
+    androidx.compose.foundation.layout.BoxWithConstraints(
         modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        // What is left for the selected tab's name: the bar's width less its padding, the other tabs and this tab's icon.
+        val labelStyle = androidx.compose.ui.text.TextStyle(fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val labelRoom = constraints.maxWidth - with(androidx.compose.ui.platform.LocalDensity.current) { (12 + (tabs.size - 1) * 50 + 36 + 18 + 8).dp.roundToPx() }
         Row(
             Modifier
                 // Pulse: a floating pill only as wide as its tabs, translucent, with a soft shadow.
@@ -595,7 +599,8 @@ fun CtrlBottomBar(
                 val tint by animateColorAsState(if (isSel) PulseColors.TabInk else CtrlColors.Muted, label = "tabTint")
                 // The selected tab's label gives way first (big fonts, display size, long translations): the other
                 // tabs keep their 48 dp and are never squeezed out of the bar.
-                var labelFits by remember(t.label) { mutableStateOf(true) }
+                // Measured each time, never remembered: a name that didn't fit once (while the bar was still settling) isn't lost.
+                val labelFits = !isSel || measurer.measure(t.label, labelStyle, maxLines = 1, softWrap = false).size.width <= labelRoom
                 Row(
                     (if (isSel) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
@@ -626,7 +631,7 @@ fun CtrlBottomBar(
                         Spacer(Modifier.width(8.dp))
                         Text(
                             t.label, fontFamily = CtrlFonts.Grotesk, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, color = tint, maxLines = 1,
-                            softWrap = false, overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                            softWrap = false, overflow = TextOverflow.Clip,
                         )
                     }
                 }

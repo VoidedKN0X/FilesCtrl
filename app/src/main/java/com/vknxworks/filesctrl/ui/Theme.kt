@@ -27,6 +27,6 @@ fun FilesTheme(content: @Composable () -> Unit) {
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     val scheme = remember(palette) { ctrlColorScheme(palette) }
     CompositionLocalProvider(LocalCtrlColors provides palette) {
-        MaterialTheme(colorScheme = scheme, typography = CtrlTypography, shapes = CtrlMaterialShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = CtrlTypography, shapes = CtrlMaterialShapes, content = { NoKeyboardLearning(content) })
     }
 }

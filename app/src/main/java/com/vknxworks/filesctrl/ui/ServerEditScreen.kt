@@ -212,11 +212,24 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
         if (u.encodedPath != "/" && path.isBlank()) path = u.encodedPath.trimEnd('/')
     }
 
+    /**
+     * Plain HTTP only to an address on your own network (or VPN): over the internet the password and every file
+     * would be readable on the way. True (with the reason shown) when this address is refused. A server that was
+     * accepted before this rule keeps working.
+     */
+    fun refusePublicHttp(): Boolean {
+        val h = host.trim()
+        if (com.vknxworks.filesctrl.fs.PrivateHosts.isPrivateHost(h)) return false
+        message = App.str(R.string.error_http_public, h)
+        return true
+    }
+
     /** Runs [then] with the built server, after the one-time "unencrypted connection" question if it's plain HTTP. */
     fun withHttpOk(then: (NetServer) -> Unit) {
         normalizeAddress()
         val s = build()
         if (!s.isPlainHttp || s.httpAccepted) { then(s); return }
+        if (refusePublicHttp()) return
         askHttp = {
             httpOkHost = host.trim()
             then(build())
@@ -442,7 +455,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 ) { on ->
                     // WebDAV: turning HTTPS off asks once for this address (again at Save / Test if it changes).
                     if (!on && type == Proto.WEBDAV && host.isNotBlank() && !httpOkHost.trim().equals(host.trim(), ignoreCase = true)) {
-                        askHttp = {
+                        if (!refusePublicHttp()) askHttp = {
                             httpOkHost = host.trim()
                             secure = false
                             test = null

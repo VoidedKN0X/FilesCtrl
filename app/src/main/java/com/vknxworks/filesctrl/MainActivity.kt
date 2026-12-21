@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl
 
 import androidx.compose.ui.text.style.TextOverflow
+import com.vknxworks.filesctrl.ui.theme.islandSource
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import com.vknxworks.filesctrl.ui.theme.PulseStatusBarHost
 import com.vknxworks.filesctrl.ui.theme.LocalCtrlColors
@@ -469,7 +470,8 @@ private fun MainShell() {
         } else {
             // Content runs edge to edge under the floating bottom bar.
             Box(Modifier.fillMaxSize()) {
-                Box(Modifier.fillMaxSize()) { content() }
+                // The content is what the floating bar blurs.
+                Box(Modifier.fillMaxSize().islandSource()) { content() }
                 CtrlBottomBar(
                     tabs = tabs,
                     selected = MainTab.selected,

@@ -1,0 +1,13 @@
+# The permissions FilesCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.FOREGROUND_SERVICE  # keeps copies, moves and extractions running when you leave the app
+android.permission.FOREGROUND_SERVICE_DATA_SYNC  # the kind of foreground service those transfers are
+android.permission.HIDE_OVERLAY_WINDOWS  # no other app can draw over the PIN screen, server passwords and delete confirmations
+android.permission.INTERNET  # the NFS, SMB, SFTP, FTP and WebDAV servers you add
+android.permission.MANAGE_EXTERNAL_STORAGE  # browsing the phone's own storage, SD cards and USB drives
+android.permission.POST_NOTIFICATIONS  # progress of copies and moves
+android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS  # only when you tap the battery option in Settings
+android.permission.REQUEST_INSTALL_PACKAGES  # handing a tapped APK to Android's installer
+android.permission.USE_BIOMETRIC  # optional fingerprint unlock
+android.permission.WAKE_LOCK  # keeps the phone and Wi-Fi awake during a long transfer
+moe.shizuku.manager.permission.API_V23  # Shizuku, only if you turn it on, for Android/data and Android/obb

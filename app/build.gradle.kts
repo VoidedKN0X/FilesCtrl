@@ -13,8 +13,8 @@ android {
         targetSdk = 36
         // CI passes the run number so every build installs over the previous one.
         // Bump both to publish a new release (see CHANGELOG.md).
-        versionCode = 80
-        versionName = "1.21.2"
+        versionCode = 81
+        versionName = "1.21.3"
 
         // 64-bit ARM phones only (arm64-v8a), like every Ctrl app. The NFS client (libnfs) is native.
         ndk { abiFilters += listOf("arm64-v8a") }
@@ -54,6 +54,11 @@ android {
                 keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
             }
         }
+    }
+
+    // Only the app's own four languages: the libraries' strings in 80 other languages are left out.
+    androidResources {
+        localeFilters += listOf("en", "nl", "fr", "de")
     }
 
     buildTypes {
@@ -113,6 +118,12 @@ kotlin {
 }
 
 dependencies {
+    constraints {
+        // Libraries pulled in by the SMB share list (dcerpc) and the archive readers, raised to the first releases
+        // without known flaws: Guava (GHSA-xxph-c9ww-hj94) and Commons Lang (GHSA-j288-q9x7-2f5v).
+        implementation("com.google.guava:guava:33.7.2-android")
+        implementation("org.apache.commons:commons-lang3:3.18.0")
+    }
     val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -136,7 +147,7 @@ dependencies {
     // Network file systems (NFS is native, via libnfs).
     implementation("com.hierynomus:smbj:0.13.0")
     implementation("com.rapid7.client:dcerpc:0.12.13") // SMB share listing
-    implementation("com.hierynomus:sshj:0.38.0")
+    implementation("com.hierynomus:sshj:0.40.0")
     implementation("commons-net:commons-net:3.11.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("org.bouncycastle:bcprov-jdk18on:1.86")
@@ -148,7 +159,7 @@ dependencies {
     implementation("com.github.luben:zstd-jni:1.5.6-9@aar") // Zstandard (.zst)
     implementation("org.brotli:dec:0.1.2") // Brotli (.br)
     implementation("net.lingala.zip4j:zip4j:2.11.5") // zip with ZipCrypto/AES passwords
-    implementation("com.github.junrar:junrar:7.5.5") // RAR (RAR4)
+    implementation("com.github.junrar:junrar:7.6.1") // RAR (RAR4)
 
     // Optional Shizuku support: Android/data and Android/obb.
     val shizuku = "13.1.5"

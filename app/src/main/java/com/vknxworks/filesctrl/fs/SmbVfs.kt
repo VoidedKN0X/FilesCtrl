@@ -281,9 +281,13 @@ class SmbVfs(override val server: NetServer) : RemoteVfs {
     } catch (_: Exception) { null }
 
     private fun friendly(e: Exception, what: String, path: String? = null): IOException {
-        if (e is SMBApiException) {
-            val name = path?.let { " (${Paths.name(it)})" } ?: ""
-            return when (e.status) {
+        // The server's answer, also when it comes wrapped (the share list is asked over a pipe, whose errors
+        // carry the status only as a number in their text).
+        val status = generateSequence<Throwable>(e) { it.cause }.take(6).firstNotNullOfOrNull { (it as? SMBApiException)?.status }
+            ?: statusInText(e.message)
+        if (status != null) {
+            val name = path?.takeIf { it.trim('/').isNotEmpty() }?.let { " (${Paths.name(it)})" } ?: ""
+            return when (status) {
                 NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND, NtStatus.STATUS_NO_SUCH_FILE ->
                     FileNotFoundException(path?.let { App.str(R.string.not_found, it) } ?: App.str(R.string.not_found_2))
                 NtStatus.STATUS_BAD_NETWORK_NAME -> IOException(App.str(R.string.the_share_doesn_t_exist_on_this))
@@ -294,7 +298,7 @@ class SmbVfs(override val server: NetServer) : RemoteVfs {
                 NtStatus.STATUS_DIRECTORY_NOT_EMPTY -> IOException(App.str(R.string.failed_folder_isn_t_empty, what, name))
                 NtStatus.STATUS_DISK_FULL -> IOException(App.str(R.string.failed_the_share_is_full, what))
                 NtStatus.STATUS_SHARING_VIOLATION -> IOException(App.str(R.string.failed_the_file_is_open_in_another, what, name))
-                else -> IOException(App.str(R.string.failed_4, what, e.status, name))
+                else -> IOException(App.str(R.string.failed_4, what, status, name))
             }
         }
         if (e is IOException && e.message?.isNotBlank() == true && e !is java.net.SocketTimeoutException) return e
@@ -305,5 +309,13 @@ class SmbVfs(override val server: NetServer) : RemoteVfs {
             else -> e.message ?: e.javaClass.simpleName
         }
         return IOException(App.str(R.string.failed_3, what, msg))
+    }
+
+    companion object {
+        /** The status in "SMB2_CREATE returned 3221225506 (…)", the text of an error from the share list's pipe. */
+        internal fun statusInText(message: String?): NtStatus? {
+            val n = Regex("returned (\\d{6,10}) \\(").find(message ?: return null)?.groupValues?.get(1)?.toLongOrNull() ?: return null
+            return NtStatus.valueOf(n).takeIf { it != NtStatus.STATUS_OTHER && it != NtStatus.STATUS_SUCCESS }
+        }
     }
 }

@@ -51,12 +51,16 @@ interface RemoteVfs : Vfs {
         const val PREFIX = "net:"
         fun idFor(serverId: String) = PREFIX + serverId
 
-        fun create(server: NetServer, onLearned: (NetServer) -> Unit = {}): RemoteVfs = when (server.type) {
-            Proto.NFS -> NfsVfs(server)
-            Proto.SMB -> SmbVfs(server)
-            Proto.SFTP -> SftpVfs(server, onLearned)
-            Proto.FTP -> FtpVfs(server)
-            Proto.WEBDAV -> WebDavVfs(server)
+        fun create(server: NetServer, onLearned: (NetServer) -> Unit = {}): RemoteVfs {
+            // SFTP and SMB take their ciphers and hashes from the provider set up at the start of the app.
+            App.awaitCrypto()
+            return when (server.type) {
+                Proto.NFS -> NfsVfs(server)
+                Proto.SMB -> SmbVfs(server)
+                Proto.SFTP -> SftpVfs(server, onLearned)
+                Proto.FTP -> FtpVfs(server)
+                Proto.WEBDAV -> WebDavVfs(server)
+            }
         }
 
         /** True if [e] (or what caused it) is a network/connection failure rather than a "no" from the server. */

@@ -4,6 +4,32 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.3 (2026-12-21)
+
+Checked on a test phone (Galaxy S9, Android 16) against local test servers (WebDAV, SFTP, FTP, SMB), updating from 1.21.2 with servers saved.
+
+### Faster
+- **FilesCtrl starts quicker.** Setting up the encryption library for SFTP and SMB no longer holds up the first screen; it is ready before any connection is made. On the test phone a cold start went from about 640 ms to about 540 ms.
+
+### Fixed
+- **The floating tab bar blurs what is behind it**, as in the other Ctrl apps. Before, file names showed straight through it.
+- **Places with large text or in German, French and Dutch:** the free space in the ring keeps its unit ("55,49 Go" instead of "55,49 …"), the label and "Open" above it no longer run into each other, and the line under the ring stays centred when it needs two lines.
+- **"WEBDAV" is written in full** in the list of servers (it was cut to "WEBD…" and touched the server's name), every server's name starts at the same place, and "Not encrypted (HTTP)" may take a second line instead of being cut off.
+- **SMB: a refused share list says "permission denied"** instead of "SMB2_CREATE returned 3221225506".
+- **FTP: "permission denied" and "folder not empty" are no longer reported as "not found".** The server's own words are shown unless the file really is gone.
+- French: small files read "218 o" instead of "218 octet(s)".
+- The current tab always shows its name when there is room for it.
+
+### Security
+- **Plain HTTP for WebDAV is only accepted for a server on your own network or VPN.** For an address on the internet FilesCtrl now refuses to switch HTTPS off and says why. A server you accepted earlier keeps working and stays marked "Not encrypted (HTTP)".
+- The keyboard is asked not to learn from what you type in FilesCtrl. Words it already knows are still suggested.
+- Releases are signed with APK Signature Scheme v3 as well as v2, with the same key: updates install as before.
+- Every release build is checked for new permissions, for libraries with known vulnerabilities, and for leftover logging.
+- **Four libraries with known flaws were updated:** the RAR reader (junrar 7.6.1), the SFTP library (sshj 0.40.0, which also drops an Ed25519 library with a known weakness), Guava 33.7.2 and Commons Lang 3.18.0. Opening a RAR archive, SFTP with a saved host key and the SMB share list were checked again on the phone.
+
+### Smaller
+- Only the app's four languages are packed for the libraries' own texts.
+
 ## 1.21.2 (2026-12-15)
 
 Checked on a phone (Android 17): the tab bar at large text and display size, landscape, and opening the transfers list from its notification.

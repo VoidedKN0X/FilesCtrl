@@ -209,7 +209,12 @@ class FtpVfs(override val server: NetServer) : RemoteVfs {
     private fun check(c: FTPClient, ok: Boolean, what: String, path: String) {
         if (ok) return
         val msg = c.replyString.trim()
-        if (c.replyCode == 550 && what != App.str(R.string.creating_folder)) throw FileNotFoundException(App.str(R.string.not_found, path))
+        if (c.replyCode == 550 && what != App.str(R.string.creating_folder)) {
+            // 550 is also the server's "permission denied" and "directory not empty": only what really isn't there
+            // any more is "not found"; everything else keeps the server's own words.
+            val there = try { stat(path); true } catch (_: FileNotFoundException) { false } catch (_: Exception) { true }
+            if (!there) throw FileNotFoundException(App.str(R.string.not_found, path))
+        }
         throw FtpReplyException(App.str(R.string.failed, what, Paths.name(path), msg))
     }
 

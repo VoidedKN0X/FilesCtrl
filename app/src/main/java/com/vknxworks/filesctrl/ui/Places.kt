@@ -105,17 +105,23 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
                 // Pulse: the used share of the phone's storage as one glowing ring, the free space inside.
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                     CtrlHeroRing(sp?.let { 1f - it.free.toFloat() / it.total } ?: 0f) {
+                        // The ring has a fixed size, so what's inside it doesn't grow with the text size setting (the
+                        // line under the ring says the same and does grow).
+                        val d = androidx.compose.ui.platform.LocalDensity.current
+                        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, minOf(d.fontScale, 1f))) {
                         Row(verticalAlignment = Alignment.Bottom) {
-                            Text(free?.substringBeforeLast(' ') ?: "—", style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1)
+                            // The unit is measured first (it has no weight) and stays on one line; the number takes what's left and shrinks to fit.
+                            Text(free?.substringBeforeLast(' ') ?: "—", modifier = Modifier.weight(1f, fill = false), style = CtrlType.BigNumber, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.BigNumber.fontSize * 0.6f, maxFontSize = CtrlType.BigNumber.fontSize, stepSize = 1.sp))
                             if (free != null && free.contains(' ')) {
-                                Text(" " + free.substringAfterLast(' '), style = CtrlType.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = CtrlColors.Text, modifier = Modifier.padding(bottom = 6.dp))
+                                Text(" " + free.substringAfterLast(' '), style = CtrlType.Title.copy(fontSize = 24.sp, fontWeight = FontWeight.Bold), color = CtrlColors.Text, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(bottom = 6.dp))
                             }
+                        }
                         }
                     }
                     if (sp != null) {
                         Text(
                             stringResource(R.string.free_of, Fmt.size(ctx, sp.free), Fmt.size(ctx, sp.total)),
-                            style = CtrlType.Meta, color = CtrlColors.Muted, modifier = Modifier.padding(top = 8.dp),
+                            style = CtrlType.Meta, color = CtrlColors.Muted, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(top = 8.dp),
                         )
                     }
                 }
@@ -152,6 +158,15 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
         items(App.servers.all.size) { i ->
             val s = App.servers.all[i]
             val id = RemoteVfs.idFor(s.id)
+            // Room for the widest protocol name among the saved servers ("WEBDAV" at the text size in use), so no
+            // name is cut and every server's title starts at the same place.
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val chipStyle = androidx.compose.ui.text.TextStyle(fontFamily = com.vknxworks.filesctrl.ui.theme.CtrlFonts.Mono, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
+            val labels = App.servers.all.map { it.type.label.uppercase() }.distinct()
+            val leadWidth = remember(labels, density) {
+                with(density) { labels.maxOf { measurer.measure(it, chipStyle, maxLines = 1, softWrap = false).size.width }.toDp() }.coerceAtLeast(28.dp) + 16.dp + 12.dp
+            }
             // Storage use for servers that are connected; just the address otherwise (the list never connects).
             var space by remember(s) { mutableStateOf<Space?>(null) }
             val connected = App.vfs.connected(s.id) != null
@@ -162,7 +177,8 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
             val sp = space?.takeIf { it.total > 0 }
             val isOpen = current.vfsId == id
             PlaceRow(
-                lead = { CtrlChip(s.type.label.uppercase().take(6)) },
+                lead = { CtrlChip(s.type.label.uppercase()) },
+                leadWidth = leadWidth,
                 title = s.title,
                 meta = (sp?.let { App.str(R.string.of_used, Fmt.size(ctx, it.total - it.free), Fmt.size(ctx, it.total)) } ?: s.host)
                     .let { m -> if (s.isPlainHttp) App.str(R.string.server_meta_not_encrypted, m, App.str(R.string.server_not_encrypted)) else m },
@@ -280,6 +296,7 @@ private fun PlaceRow(
     lead: @Composable () -> Unit,
     title: String,
     meta: String?,
+    leadWidth: androidx.compose.ui.unit.Dp = 52.dp,
     usage: Space? = null,
     status: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
@@ -295,10 +312,10 @@ private fun PlaceRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterStart) { lead() }
+        Box(Modifier.width(leadWidth), contentAlignment = Alignment.CenterStart) { lead() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (usage != null) {
                 Spacer(Modifier.height(3.dp))
                 CtrlProgress(1f - usage.free.toFloat() / usage.total)

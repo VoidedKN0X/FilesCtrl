@@ -45,7 +45,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Read-only servers**: switch it on and FilesCtrl hides every option that would change something there, and refuses writes from other apps
 - **SFTP jump hosts:** reach an SFTP server through another saved one (like ssh -J), with both host keys checked
 - **Checked connections**: SFTP host keys and self-signed WebDAV/FTPS certificates are only trusted after you confirm their fingerprint; SMB signing is on by default, with optional encryption
-- **WebDAV over HTTPS by default**; plain HTTP only for your own server, after a one-time warning, and marked *Not encrypted (HTTP)* in Places
+- **WebDAV over HTTPS by default**; plain HTTP only for a server on your own network or VPN, after a one-time warning, and marked *Not encrypted (HTTP)* in Places
 - **Back up and restore settings** to a file, optionally with servers and bookmarks (never passwords, keys or trusted host keys and certificates)
 - Passwords and keys are stored encrypted; **app lock** with its own PIN and optional fingerprint unlock, which keeps saved passwords and keys encrypted while the app is locked
 - **English, Dutch, French and German**, following your phone's language (French uses the formal "vous" like Android itself, German the informal "du"); you can also pick one for FilesCtrl alone under Android's Settings > Apps > FilesCtrl > Language
@@ -157,7 +157,7 @@ Turn it on under **Settings > Privacy and security > App lock** (tap your profil
 **Telemetry-free.** FilesCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It only talks to the servers you add: your NFS, SMB, SFTP, FTP/FTPS and WebDAV servers.
 
 - Files on your phone never leave it unless you copy, move or share them yourself.
-- WebDAV uses HTTPS by default. Plain HTTP is only used for your own server after you accept a warning that your password and files then travel unencrypted, and FilesCtrl never switches a server from HTTPS to HTTP or follows a redirect to HTTP.
+- WebDAV uses HTTPS by default. Plain HTTP is only accepted for a server on your own network or VPN (never for an address on the internet), after you accept a warning that your password and files then travel unencrypted, and FilesCtrl never switches a server from HTTPS to HTTP or follows a redirect to HTTP.
 - Credentials only go to the server they belong to: WebDAV never follows a redirect, and SFTP host keys and self-signed HTTPS/FTPS certificates are checked against the ones you confirmed.
 - **Shizuku** is optional and off by default. When you turn it on, FilesCtrl's helper runs through the Shizuku app on your phone, only for Android/data and Android/obb; nothing goes online.
 - Other apps can hand FilesCtrl files to save ("Save to FilesCtrl") or to open in the text editor. Both are behind the app lock, and neither accepts a link that points into FilesCtrl's own private files, or a link to FilesCtrl's own files and servers unless it came from FilesCtrl itself (for example *Open with* in FilesCtrl), so another app can't use FilesCtrl to reach files it has no access to.

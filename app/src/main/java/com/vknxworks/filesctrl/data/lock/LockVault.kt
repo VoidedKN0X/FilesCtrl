@@ -41,7 +41,8 @@ import javax.crypto.spec.SecretKeySpec
 class LockVault(context: Context, private val aliasPrefix: String) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("app_lock_vault", Context.MODE_PRIVATE)
-    private val random = SecureRandom()
+    // Made when first needed (setting a PIN, sealing): creating it is not free and the start of the app doesn't use it.
+    private val random by lazy { SecureRandom() }
 
     private var _enabled by mutableStateOf(prefs.contains(K_PIN_WRAPPED))
     /** A PIN is set, so the app lock is on. */

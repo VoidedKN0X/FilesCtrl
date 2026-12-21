@@ -835,4 +835,5 @@
     <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
     <string name="island_reduce_transparency">Minder transparantie</string>
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
+    <string name="error_http_public">Gewone HTTP is alleen voor servers op je eigen netwerk of VPN. %1$s staat op het internet: zet HTTPS aan.</string>
 </resources>

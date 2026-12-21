@@ -888,4 +888,5 @@
     <string name="pulse_wallpaper_subtitle">Use your wallpaper\'s colour as the accent instead of this app\'s own</string>
     <string name="island_reduce_transparency">Reduce transparency</string>
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
+    <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: turn on HTTPS instead.</string>
 </resources>
