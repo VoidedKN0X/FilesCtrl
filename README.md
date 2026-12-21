@@ -73,14 +73,6 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 If the Obtainium button doesn't open the app, add `https://github.com/VoidedKN0X/FilesCtrl` in Obtainium by hand.
 
-## Getting started
-
-1. Open the **Places** tab and tap **Add network**.
-2. Choose the type (NFS, SMB, SFTP, FTP or WebDAV) and enter your server's address and login.
-3. Your server now appears next to your phone's storage.
-
-Settings and About are behind your profile picture at the top right of the Files and Places tabs: tap it to open the You page, then **Settings**.
-
 ## Is it safe to install?
 
 - **Open source.** All the code is in this repo, under the GPL-3.0 licence.
@@ -113,6 +105,14 @@ Settings and About are behind your profile picture at the top right of the Files
 Android also lists a "dynamic receiver" permission (`DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`) that AndroidX adds to every app so only FilesCtrl itself can send it internal broadcasts; it gives the app no access to anything. FilesCtrl has no location, camera, microphone, contacts or phone permissions, and doesn't ask Android about your network or Wi-Fi.
 
 See [Privacy](#privacy) for what FilesCtrl sends and to whom.
+
+## Getting started
+
+1. Open the **Places** tab and tap **Add network**.
+2. Choose the type (NFS, SMB, SFTP, FTP or WebDAV) and enter your server's address and login.
+3. Your server now appears next to your phone's storage.
+
+Settings and About are behind your profile picture at the top right of the Files and Places tabs: tap it to open the You page, then **Settings**.
 
 ## Tips and troubleshooting
 
@@ -166,6 +166,10 @@ Turn it on under **Settings > Privacy and security > App lock** (tap your profil
 - What FilesCtrl remembers is stored encrypted on the phone, on top of Android's own storage encryption: your saved servers (addresses, folders, user names, confirmed host keys and certificates), your bookmarks, the open tabs and the last "Save to" folder are encrypted with AES-256-GCM, with a key protected by the phone's secure hardware; saved passwords and SSH keys are additionally encrypted one by one, and with the app lock's key while it's on. Temporary copies in the app's cache and the plain switches in Settings are not encrypted, and bookmarks you let the launcher show as shortcuts are readable by the launcher.
 - FilesCtrl is left out of Android's cloud backup and its phone-to-phone transfer.
 - The Support, Report a bug, Source code and Licence links on the You page (tap your profile picture), and the Shizuku download link in Settings (GitHub), open in your browser, only when you tap them.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/FilesCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
 
 ## How FilesCtrl is made
 
