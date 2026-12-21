@@ -34,7 +34,7 @@ jobs:
       tag: ${{ steps.v.outputs.tag }}
       release: ${{ steps.v.outputs.release }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0   # tags, to see whether this version is already released
@@ -59,7 +59,7 @@ jobs:
       version: ${{ steps.apk.outputs.version }}
       apk: ${{ steps.apk.outputs.apk }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -75,16 +75,16 @@ jobs:
           done
           echo "build.yml, SECURITY.md and README.md agree on $colons"
 
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       - name: Validate Gradle wrapper
         # Refuses a gradle-wrapper.jar that isn't an official Gradle release.
-        uses: gradle/actions/wrapper-validation@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           # No Gradle cache: every build downloads its dependencies fresh and checks them against
           # gradle/verification-metadata.xml. A cache saved by one run (also by a failed one) was
@@ -165,14 +165,14 @@ jobs:
           echo "Unsigned APK SHA-256: $sum"
           ls -la out
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # Not installable: Android refuses an unsigned APK. The signed one is FilesCtrl-apk.
           name: FilesCtrl-unsigned-apk
           path: out/*.apk
           if-no-files-found: error
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           # R8's name mapping for this build, to read a stack trace from the release APK.
           name: FilesCtrl-mapping
@@ -187,7 +187,7 @@ jobs:
     outputs:
       release_signed: ${{ steps.sign.outputs.release_signed }}
     steps:
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: FilesCtrl-unsigned-apk
           path: unsigned
@@ -275,7 +275,7 @@ jobs:
           echo "::notice title=Signed::APK signed with the FilesCtrl release key ($actual)"
           sha256sum "$apk"
 
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: FilesCtrl-apk
           path: out/*.apk
@@ -291,12 +291,12 @@ jobs:
       id-token: write      # sign the build provenance attestation
       attestations: write  # store the attestation
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0   # full history and tags, for the release notes
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: FilesCtrl-apk
 
@@ -319,7 +319,7 @@ jobs:
 
       - name: Publish release
         # zizmor: ignore[superfluous-actions] softprops/action-gh-release is on the owner's allow-list and pinned to a SHA.
-        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: ${{ needs.build.outputs.tag }}
           name: FilesCtrl ${{ needs.build.outputs.version }}
