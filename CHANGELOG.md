@@ -4,6 +4,11 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.4 (2026-12-23)
+
+### Changed
+- FilesCtrl no longer holds up its first screen while it reads the saved servers and bookmarks. Only a list that shows them waits for them. On our test phone the opening time stayed the same.
+
 ## 1.21.3 (2026-12-21)
 
 Checked on a test phone (Galaxy S9, Android 16) against local test servers (WebDAV, SFTP, FTP, SMB), updating from 1.21.2 with servers saved.

@@ -72,15 +72,6 @@ object App {
     fun init(ctx: Context) {
         if (::context.isInitialized) return
         context = ctx.applicationContext
-        // SFTP needs the full BouncyCastle provider; Android ships a cut-down one under the same name. Building it
-        // takes a while, so it happens beside the start of the app; whatever needs it waits in [awaitCrypto].
-        cryptoSetup = Thread {
-            try {
-                val bc = org.bouncycastle.jce.provider.BouncyCastleProvider()
-                java.security.Security.removeProvider("BC")
-                java.security.Security.insertProviderAt(bc, 1)
-            } catch (_: Throwable) {}
-        }.also { it.start() }
         // The data key for encryption at rest. Nothing is read or asked of the Keystore here: that happens on
         // the background threads that load the saved servers and the bookmarks.
         sealer = com.vknxworks.filesctrl.data.crypto.SealedPrefs(
@@ -92,6 +83,17 @@ object App {
         settings = Settings(context, sealer)
         vault = LockVault(context, "filesctrl")
         servers = ServerStore(context, vault, sealer)
+        // SFTP needs the full BouncyCastle provider; Android ships a cut-down one under the same name. Building it
+        // takes a while, so it happens beside the start of the app, after the saved servers are read (the first screen
+        // waits for those, not for this); whatever needs it waits in [awaitCrypto].
+        cryptoSetup = Thread {
+            servers.awaitLoaded()
+            try {
+                val bc = org.bouncycastle.jce.provider.BouncyCastleProvider()
+                java.security.Security.removeProvider("BC")
+                java.security.Security.insertProviderAt(bc, 1)
+            } catch (_: Throwable) {}
+        }.also { it.start() }
         vaultPasswords = com.vknxworks.filesctrl.data.VaultPasswords(context, vault)
         bookmarks = Bookmarks(context, sealer)
         vfs = VfsRegistry(context, servers)
@@ -248,13 +250,9 @@ class FilesApplication : Application(), SingletonImageLoader.Factory {
                 started = (started - 1).coerceAtLeast(0)
                 if (started == 0 && !activity.isChangingConfigurations) AppLockState.onBackground()
             }
-            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-                // Saved servers are read in the background while the app starts. Wait for them here, before the
-                // screen is first drawn, so no screen ever shows the list half loaded.
-                App.servers.awaitLoaded()
-                // The bookmarks are read the same way.
-                App.bookmarks.awaitLoaded()
-            }
+            // The saved servers and bookmarks are read in the background while the app starts. The start doesn't wait
+            // for them here: whatever shows them does ([ServerStore.all], [Bookmarks.all]), so nothing is half loaded.
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
             override fun onActivityResumed(activity: Activity) {}
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
