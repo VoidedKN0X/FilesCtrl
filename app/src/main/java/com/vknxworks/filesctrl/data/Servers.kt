@@ -415,21 +415,6 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
     }
 
-    /** Forgets every saved password and key (servers stay). Used when the app lock PIN is forgotten. */
-    fun forgetSecrets() {
-        awaitLoaded()
-        forgetSecretsNow()
-    }
-
-    @Synchronized
-    private fun forgetSecretsNow() {
-        sealed.clear()
-        lockedNow = false
-        for (i in items.indices) items[i] = items[i].copy(password = "", privateKey = "")
-        write(serialize(items, plain = true))
-        items.forEach { s -> listeners.forEach { it(s.id) } }
-    }
-
     fun remove(id: String) {
         all.removeAll { it.id == id }
         try { persist() } catch (_: java.io.IOException) {}

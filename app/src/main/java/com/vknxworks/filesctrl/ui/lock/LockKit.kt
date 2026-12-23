@@ -125,17 +125,21 @@ fun LockScreenButtons(onForgot: () -> Unit) {
     }
 }
 
-/** Asks before "Forgot PIN?" resets the app. [body] says what's removed. */
+/** Asks twice before "Forgot PIN?" erases what the app keeps. [body] says what goes and what stays. */
 @Composable
 fun ForgotPinDialog(body: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    // The second question: for good?
+    var sure by remember { mutableStateOf(false) }
     CtrlAlertDialog(
         sensitive = true,
         lockDialog = true,
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.lock_forgot_title)) },
-        text = { Text(body) },
+        title = { Text(stringResource(if (sure) R.string.lock_erase_sure_title else R.string.lock_forgot_title)) },
+        text = { Text(if (sure) stringResource(R.string.lock_erase_sure_body) else body, Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(confirm, color = CtrlColors.Error) }
+            TextButton(onClick = { if (sure) onConfirm() else sure = true }) {
+                Text(if (sure) confirm else stringResource(R.string.lock_erase_continue), color = CtrlColors.Error)
+            }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lock_cancel)) } },
     )

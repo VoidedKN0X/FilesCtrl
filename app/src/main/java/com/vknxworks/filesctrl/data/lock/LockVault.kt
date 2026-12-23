@@ -38,7 +38,7 @@ import javax.crypto.spec.SecretKeySpec
  *
  * Nothing here ever stores the PIN itself.
  */
-class LockVault(context: Context, private val aliasPrefix: String) {
+class LockVault(context: Context, private val aliasPrefix: String) : ResetNote {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences("app_lock_vault", Context.MODE_PRIVATE)
     // Made when first needed (setting a PIN, sealing): creating it is not free and the start of the app doesn't use it.
@@ -51,6 +51,20 @@ class LockVault(context: Context, private val aliasPrefix: String) {
     private var _bio by mutableStateOf(prefs.contains(K_BIO_WRAPPED))
     /** Fingerprint unlock is set up. */
     val biometricEnabled: Boolean get() = _enabled && _bio
+
+    private var _reset by mutableStateOf(prefs.getString(K_RESET, null))
+    /** A reset ("Forgot PIN?") that started and didn't finish yet: nothing is shown until it has. */
+    override val unfinishedReset: String? get() = _reset
+
+    override fun startReset(what: String) {
+        prefs.edit().putString(K_RESET, what).commit()
+        _reset = what
+    }
+
+    override fun cancelReset() {
+        prefs.edit().remove(K_RESET).commit()
+        _reset = null
+    }
 
     /** Number of digits in the PIN, so the lock screen can check it as soon as it's complete. */
     val pinLength: Int get() = prefs.getInt(K_PIN_LENGTH, 0)
@@ -242,13 +256,14 @@ class LockVault(context: Context, private val aliasPrefix: String) {
     }
 
     /** Turns the lock off and forgets every key. Decrypt what you need with [open] first. */
-    fun disable() {
+    override fun disable() {
         close()
         deleteKey(bioAlias)
         deleteKey(pepperAlias)
         prefs.edit().clear().commit()
         _enabled = false
         _bio = false
+        _reset = null
     }
 
     /** Encrypts [plain] with the vault key. Only while unlocked. */
@@ -343,6 +358,7 @@ class LockVault(context: Context, private val aliasPrefix: String) {
         private const val K_BIO_WRAPPED = "bio_wrapped_key"
         private const val K_PIN_AT = "pin_used_elapsed"
         private const val K_PIN_BOOT = "pin_used_boot"
+        private const val K_RESET = "reset"
         private const val K_FAILED = "pin_failed"
         private const val K_LOCKOUT_REMAINING = "lockout_remaining"
         private const val K_LOCKOUT_BASE = "lockout_base_elapsed"

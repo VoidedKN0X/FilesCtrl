@@ -4,6 +4,13 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.5 (2026-12-23)
+
+Checked before this release was published: test builds of this version on a Samsung Galaxy S9 without a screen lock, with made-up data. Updating from 1.21.4 with the app lock on kept a network location with its password. A reset with the app closed right after confirming left nothing of FilesCtrl behind, and files in the phone's own storage were untouched. Not tried: confirming with a phone's screen lock, and unlocked vaults.
+
+### Changed
+- **"Forgot PIN?" erases everything FilesCtrl keeps on the phone:** your network locations with their addresses and user names, saved passwords and keys, bookmarks and settings. Until now the locations stayed, so one without a password could still be opened. Your own files are never touched: not on the phone, not in your vaults and not on your servers. The page lists what goes and asks twice. The reset is written down first, and one that was cut off is finished at the next start.
+
 ## 1.21.4 (2026-12-23)
 
 ### Changed

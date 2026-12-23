@@ -240,6 +240,7 @@ class FilesApplication : Application(), SingletonImageLoader.Factory {
     override fun onCreate() {
         super.onCreate()
         App.init(this)
+        com.vknxworks.filesctrl.ui.lock.finishReset()
         // The lock follows the whole app (the file browser and the text editor), not one screen.
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             private var started = 0

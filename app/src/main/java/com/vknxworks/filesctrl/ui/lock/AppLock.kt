@@ -13,6 +13,7 @@ import androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG
 import android.os.Handler
 import android.os.Looper
 import androidx.compose.runtime.mutableIntStateOf
+import com.vknxworks.filesctrl.data.lock.LockReset
 import com.vknxworks.filesctrl.data.lock.LockVault
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
@@ -438,16 +439,24 @@ fun disableLock() {
     clearLegacyBiometricKey()
 }
 
-/** "Forgot PIN?": the saved passwords and keys can't be decrypted any more, so they're forgotten with the PIN. */
+/**
+ * "Forgot PIN?": the PIN can't be recovered, and skipping it would make the lock pointless, so everything FilesCtrl keeps
+ * in its own storage (network locations, passwords, keys, bookmarks, settings) is erased with it: Android does that in
+ * one go and closes the app. Files on the phone, in vaults and on servers are never touched.
+ * Written down first and finished at the next start when it is cut off ([LockReset]).
+ */
 fun resetLock() {
-    App.servers.forgetSecrets()
-    App.vaultPasswords.forgetAll()
-    App.vault.disable()
-    if (App.lock.pinSet) App.lock.clearPin()
-    clearLegacyBiometricKey()
-    AppLockState.mustChoosePin = false
-    AppLockState.markUnlocked()
-    App.notifyRoots()
+    App.scope.launch {
+        App.vault.startReset(LockReset.ERASE)
+        runCatching { App.vfs.closeAll() }
+        val ok = LockReset.run(App.vault, LockReset.ERASE, eraseAll = { LockReset.eraseApp(App.context) }) { error("FilesCtrl erases everything") }
+        if (!ok) LockReset.tellFailed(App.context)
+    }
+}
+
+/** At the start, before anything is shown: finishes a reset that was cut off. */
+fun finishReset() {
+    if (App.vault.unfinishedReset != null) resetLock()
 }
 
 /** The lock screen: PIN pad, fingerprint, and "Forgot PIN?" (the same look and flow as every Ctrl app). */
