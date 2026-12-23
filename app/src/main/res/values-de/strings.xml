@@ -400,7 +400,7 @@
     <string name="ftp_servers_optionally_encrypted">FTP-Server, optional mit TLS verschlüsselt (FTPS).</string>
     <string name="nextcloud_owncloud_and_other_webdav">Nextcloud, ownCloud und andere WebDAV-Server.</string>
     <string name="server_address">Serveradresse</string>
-    <string name="n_192_168_1_10_or_nas_local">192.168.1.10 oder nas.local</string>
+    <string name="n_192_168_0_10_or_nas_local">192.168.0.10 oder nas.local</string>
     <string name="port">Port</string>
     <string name="export_path">Exportpfad</string>
     <string name="share_optional">Freigabe (optional)</string>

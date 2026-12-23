@@ -120,7 +120,7 @@ Settings and About are behind your profile picture at the top right of the Files
 
 **NFS server setup.** Android apps can't use privileged ports, so your NFS export must allow them:
 
-- **Linux:** add `insecure` to the export, e.g. `/srv/share 192.168.1.0/24(rw,insecure,no_subtree_check)`
+- **Linux:** add `insecure` to the export, e.g. `/srv/share 192.168.0.0/24(rw,insecure,no_subtree_check)`
 - **Synology:** *Shared Folder → Edit → NFS Permissions →* allow connections from non-privileged ports
 - **TrueNAS:** turn on *Allow non-root mount* for the share
 

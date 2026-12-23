@@ -378,7 +378,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     CtrlTextField(
                         value = host, onValueChange = { host = it; exports = null },
                         label = { Text(stringResource(R.string.server_address)) },
-                        placeholder = { Text(stringResource(R.string.n_192_168_1_10_or_nas_local)) },
+                        placeholder = { Text(stringResource(R.string.n_192_168_0_10_or_nas_local)) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                         trailingIcon = hostTrailing,

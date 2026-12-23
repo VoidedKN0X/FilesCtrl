@@ -439,7 +439,7 @@
     <string name="ftp_servers_optionally_encrypted">FTP-servers, eventueel versleuteld met TLS (FTPS).</string>
     <string name="nextcloud_owncloud_and_other_webdav">Nextcloud, ownCloud en andere WebDAV-servers.</string>
     <string name="server_address">Serveradres</string>
-    <string name="n_192_168_1_10_or_nas_local">192.168.1.10 of nas.local</string>
+    <string name="n_192_168_0_10_or_nas_local">192.168.0.10 of nas.local</string>
     <string name="port">Poort</string>
     <string name="export_path">Exportpad</string>
     <string name="share_optional">Share (optioneel)</string>
