@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.MainTab
 import com.vknxworks.filesctrl.ui.theme.CtrlHeroRing
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,7 +87,7 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
     val primary = volumes.firstOrNull { it.primary } ?: volumes.firstOrNull()
     val others = volumes.filter { it != primary }
 
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = ListBottom) {
+    LazyColumn(state = rememberTabListState(MainTab.PLACES), modifier = Modifier.fillMaxSize(), contentPadding = ListBottom) {
         item { TabTitle(stringResource(R.string.places), subtitle = stringResource(R.string.you_this_phone)) }
 
         // The hero: this phone's main storage, free space as the big number.

@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl
 
 import androidx.compose.ui.text.style.TextOverflow
+import com.vknxworks.filesctrl.ui.TabReselect
 import com.vknxworks.filesctrl.ui.theme.islandSource
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import com.vknxworks.filesctrl.ui.theme.PulseStatusBarHost
@@ -211,6 +212,11 @@ object MainTab {
     const val FILES = 0
     const val PLACES = 1
     var selected by mutableIntStateOf(FILES)
+
+    /** A tap in the bar or the rail; on the tab you're already on it takes the page back to the top. */
+    fun tap(tab: Int) {
+        if (tab == selected) TabReselect.fire(tab) else selected = tab
+    }
 }
 
 @Composable
@@ -450,7 +456,7 @@ private fun MainShell() {
                     tabs.forEach { t ->
                         NavigationRailItem(
                             selected = MainTab.selected == t.index,
-                            onClick = { MainTab.selected = t.index },
+                            onClick = { MainTab.tap(t.index) },
                             icon = {
                                 BadgedBox(badge = { if (t.badge > 0) Badge { Text("${t.badge}") } }) { Icon(t.icon, null) }
                             },
@@ -475,7 +481,7 @@ private fun MainShell() {
                 CtrlBottomBar(
                     tabs = tabs,
                     selected = MainTab.selected,
-                    onSelect = { MainTab.selected = it },
+                    onSelect = MainTab::tap,
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
             }

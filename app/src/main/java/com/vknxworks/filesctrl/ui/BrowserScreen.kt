@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.MainTab
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
 import android.content.Intent
@@ -229,6 +230,11 @@ fun BrowserScreen(vm: BrowserViewModel, islandSpace: Dp, pane: Pane? = null, dua
 
     val listState = remember(vm.location) { LazyListState() }
     val gridState = remember(vm.location) { LazyGridState() }
+    // Tapping the Files tab again: the pane you used last goes back to the top.
+    if (focused) {
+        ScrollToTopOnReselect(MainTab.FILES, listState)
+        ScrollToTopOnReselect(MainTab.FILES, gridState)
+    }
     var restored by remember(vm.location) { mutableStateOf(false) }
     LaunchedEffect(vm.location, vm.loadCount) {
         if (!restored && vm.loadCount > 0 && !vm.loading) {
@@ -1002,7 +1008,7 @@ private fun SearchResults(vm: BrowserViewModel, onOpen: (FileEntry) -> Unit, onM
             color = CtrlColors.Muted,
             modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
         )
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = LocalListPadding.current) {
+        LazyColumn(state = rememberTabListState(MainTab.FILES), modifier = Modifier.fillMaxSize(), contentPadding = LocalListPadding.current) {
             items(vm.deepResults, key = { it.path }) { e ->
                 val rel = Paths.parent(e.path).removePrefix(vm.location.path).trimStart('/')
                 FileRow(
