@@ -4,6 +4,13 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.6 (2026-12-23)
+
+Checked before this release was published, with test builds on a Samsung Galaxy S9 and made-up folders: updating from 1.21.5 with the app lock on keeps a saved network place, and tapping the active Files tab in a long folder list goes back to the top. The Places page was too short to scroll, so it was not tried there.
+
+### Fixed
+- **Tap the tab you're on to go back to the top** of its page, in the bar at the bottom and in the side rail in landscape. Until now that did nothing.
+
 ## 1.21.5 (2026-12-23)
 
 Checked before this release was published: test builds of this version on a Samsung Galaxy S9 without a screen lock, with made-up data. Updating from 1.21.4 with the app lock on kept a network location with its password. A reset with the app closed right after confirming left nothing of FilesCtrl behind, and files in the phone's own storage were untouched. Not tried: confirming with a phone's screen lock, and unlocked vaults.
