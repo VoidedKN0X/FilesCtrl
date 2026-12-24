@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.data.lock.LockVault
+import com.vknxworks.filesctrl.data.lock.Locks
 import java.io.IOException
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -24,7 +25,8 @@ import javax.crypto.spec.GCMParameterSpec
  * vault key, so they can't be read while FilesCtrl is locked. Entries are keyed by a hash of the vault's location,
  * so the file doesn't even list where the vaults are.
  */
-class VaultPasswords(context: Context, private val vault: LockVault) {
+class VaultPasswords(context: Context, private val locks: Locks) {
+    private val vault: LockVault get() = locks.current
     private val sp = context.getSharedPreferences("vault_passwords", Context.MODE_PRIVATE)
 
     /** How many are saved, for Settings. */
@@ -66,51 +68,70 @@ class VaultPasswords(context: Context, private val vault: LockVault) {
     fun sealAll() = rewrite { plain -> if (LockVault.isSealed(plain)) plain else vault.seal(plain) }
 
     /** The app lock is being turned off (still unlocked): back to Keystore-only encryption. */
-    fun unsealAll() = rewrite { plain -> if (LockVault.isSealed(plain)) vault.open(plain) else plain }
+    fun unsealAll() {
+        checkUnsealable()
+        rewrite { plain -> if (LockVault.isSealed(plain)) vault.open(plain) else plain }
+    }
+
+    /** Throws while a password can't be opened: the lock's key may still be needed for it. */
+    fun checkUnsealable() {
+        if (mayHoldMore() || sealedByOther() && locks.aside.isEmpty()) throw IOException(App.str(R.string.lock_off_not_now))
+    }
+
+    // ---------------------------------------------------------------- a lock that was set aside
+
+    private fun plains(): Map<String, String?> = sp.all.mapValues { (_, v) -> (v as? String)?.let(::decrypt) }
+
+    /** Something is saved that the lock that counts doesn't open (while it is locked: anything it sealed). */
+    fun sealedByOther(): Boolean = plains().values.any { it != null && LockVault.isSealed(it) && vault.open(it) == null }
+
+    /** The phone's secure storage doesn't give the key of something, so it can't be told which lock it needs. */
+    fun mayHoldMore(): Boolean = plains().values.any { it == null }
+
+    /** The vault's password is saved, but only a lock that was set aside opens it. */
+    fun asksAgain(vaultId: String): Boolean = has(vaultId) && get(vaultId) == null
+
+    /**
+     * Opens what only [old] (open now) opens and saves it with the lock that counts. Checked before it is written and
+     * read back after; throws when it isn't there. True when there was something.
+     */
+    fun openWith(old: LockVault): Boolean {
+        val found = plains().filterValues { it != null && LockVault.isSealed(it) && vault.open(it) == null }
+            .mapNotNull { (k, v) -> old.open(v!!)?.let { k to it } }.toMap()
+        if (found.isEmpty()) return false
+        val next = found.mapValues { (_, plain) -> encrypt(if (vault.enabled) vault.seal(plain) ?: throw notSaved() else plain) }
+        fun right(stored: String?, plain: String) =
+            stored?.let(::decrypt)?.let { if (LockVault.isSealed(it)) vault.open(it) else it } == plain
+        if (!next.all { (k, v) -> right(v, found.getValue(k)) }) throw notSaved()
+        val edit = sp.edit()
+        next.forEach { (k, v) -> edit.putString(k, v) }
+        if (!edit.commit() || !found.all { (k, plain) -> right(sp.getString(k, null), plain) }) throw notSaved()
+        return true
+    }
+
+    private fun notSaved() = IOException(App.str(R.string.not_saved))
+
+    /** Your choice: forgets the passwords only an older lock opens. */
+    fun forgetSealedByOther() {
+        val edit = sp.edit()
+        plains().filterValues { it != null && LockVault.isSealed(it) && vault.open(it) == null }.keys.forEach(edit::remove)
+        if (!edit.commit()) throw notSaved()
+        count = sp.all.size
+    }
 
     private fun rewrite(change: (String) -> String?) {
         val edit = sp.edit()
         for ((k, v) in sp.all) {
             val plain = (v as? String)?.let(::decrypt)
-            val next = plain?.let(change)
-            // Anything that can't be carried over is forgotten rather than kept unreadable.
-            if (next == null) edit.remove(k) else edit.putString(k, encrypt(next))
+            // What can't be opened now stays as it is: it may open again later.
+            val next = plain?.let(change) ?: continue
+            edit.putString(k, encrypt(next))
         }
         edit.commit()
         count = sp.all.size
     }
 
-    // --- Keystore AES-GCM ---
-    private val alias = "filesctrl_vault_passwords"
-
-    private fun keystoreKey(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(alias, null) as? SecretKey)?.let { return it }
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
-        )
-        return gen.generateKey()
-    }
-
-    private fun encrypt(plain: String): String = try {
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, keystoreKey())
-        "v1:" + Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
-    } catch (e: Exception) {
-        throw IOException(App.str(R.string.couldn_t_encrypt_the_password_with, e.javaClass.simpleName), e)
-    }
-
-    private fun decrypt(stored: String): String? {
-        if (!stored.startsWith("v1:")) return null
-        return try {
-            val raw = Base64.decode(stored.removePrefix("v1:"), Base64.NO_WRAP)
-            val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, keystoreKey(), GCMParameterSpec(128, raw, 0, 12))
-            String(c.doFinal(raw, 12, raw.size - 12))
-        } catch (_: Exception) { null }
-    }
+    private val secrets = com.vknxworks.filesctrl.data.crypto.KeystoreText("filesctrl_vault_passwords")
+    private fun encrypt(plain: String): String = secrets.encrypt(plain)
+    private fun decrypt(stored: String): String? = if (com.vknxworks.filesctrl.data.crypto.KeystoreText.isEncrypted(stored)) secrets.decrypt(stored) else null
 }

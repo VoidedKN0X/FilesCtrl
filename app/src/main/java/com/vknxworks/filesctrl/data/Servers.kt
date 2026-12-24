@@ -1,9 +1,13 @@
 package com.vknxworks.filesctrl.data
 
 import android.content.Context
+import com.vknxworks.filesctrl.data.crypto.KeystoreText
+import com.vknxworks.filesctrl.data.crypto.PrefTexts
+import com.vknxworks.filesctrl.data.crypto.SealedEntry
 import com.vknxworks.filesctrl.data.crypto.SealedPrefs
 import com.vknxworks.filesctrl.data.crypto.SealedText
 import com.vknxworks.filesctrl.data.lock.LockVault
+import com.vknxworks.filesctrl.data.lock.Locks
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -172,8 +176,10 @@ data class NetServer(
  * Without a data key the list is read and written as before. A sealed list that can't be opened is never
  * overwritten ([unreadable]): no servers are listed, so nothing can connect without its saved host key or pin.
  */
-class ServerStore(context: Context, private val vault: LockVault, private val sealer: SealedPrefs) {
-    private val sp = context.getSharedPreferences("servers", Context.MODE_PRIVATE)
+class ServerStore(context: Context, private val locks: Locks, private val sealer: SealedPrefs) {
+    private val vault: LockVault get() = locks.current
+    private val entry = SealedEntry(PrefTexts(context.getSharedPreferences("servers", Context.MODE_PRIVATE)), sealer)
+    private val secrets = KeystoreText("filesctrl_servers")
     /** The list itself. Only for code in this class that runs after, or as part of, the first load. */
     private val items = mutableStateListOf<NetServer>()
 
@@ -188,8 +194,18 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         }
     private val listeners = mutableListOf<(String) -> Unit>()
 
-    /** Server id -> its stored (vault-sealed) password and key, kept as they are while the app is locked. */
-    private val sealed = HashMap<String, Pair<String, String>>()
+    /**
+     * Server id -> the password and key that are saved but not in memory: all of them while the app is locked, and after
+     * that only what can't be opened. They are written back as they are until you type a new one.
+     */
+    private val kept = HashMap<String, KeptSecrets>()
+
+    /** Servers whose saved password or key can't be opened though FilesCtrl is unlocked. Observable from Compose. */
+    private var asking by mutableStateOf(emptySet<String>())
+
+    /** Nothing is sent to [s]: its saved password or key can't be opened, and you didn't type a new one. */
+    fun asksAgain(s: NetServer): Boolean =
+        s.id in asking && s.password.isEmpty() && s.privateKey.isEmpty() && s.type != Proto.NFS && !s.guest
 
     /** The app is locked: saved passwords and keys can't be used. */
     @Volatile private var lockedNow = false
@@ -198,9 +214,6 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
             awaitLoaded()
             return lockedNow
         }
-
-    /** The Keystore key, looked up once instead of for every password. Forgotten again if using it fails. */
-    @Volatile private var cachedKey: SecretKey? = null
 
     /** The saved list is sealed and can't be opened: it stays as it is, and nothing is written over it. */
     @Volatile private var unreadableNow = false
@@ -217,7 +230,7 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         Thread({
             try {
                 // The data key first: it asks the secure hardware, and is made at the first start.
-                sealer.prepare()
+                sealer.prepare { entry.needsKey() }
                 load()
                 sealStored()
             } finally {
@@ -246,11 +259,33 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
 
     @Synchronized
     private fun load() {
-        val raw = sealer.open(sp.getString("list", "[]") ?: "[]")
-        if (raw == null) {
-            // Sealed and it can't be opened: keep it exactly as it is and list nothing.
-            sealed.clear()
+        val raw = if (entry.shut()) null else entry.read() ?: "[]"
+        val list = ArrayList<NetServer>()
+        val keptNow = HashMap<String, KeptSecrets>()
+        // Very old versions saved passwords and keys as plain text; they're encrypted again below.
+        var plainSecrets = false
+        // Null: sealed and it can't be opened, or not a list: kept exactly as it is, and nothing listed.
+        val read = raw != null && try {
+            val arr = withOlder(JSONArray(raw))
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val rawPw = o.optString("password")
+                val rawKey = o.optString("privateKey")
+                if (listOf(rawPw, rawKey).any { it.isNotEmpty() && !KeystoreText.isEncrypted(it) }) plainSecrets = true
+                val (pw, keptPw) = opened(rawPw)
+                val (key, keptKey) = opened(rawKey)
+                val s = NetServer.fromJson(o) { "" }.copy(password = pw, privateKey = key)
+                KeptSecrets(keptPw, keptKey).let { if (!it.none) keptNow[s.id] = it }
+                list += s
+            }
+            true
+        } catch (_: Exception) {
+            false
+        }
+        kept.clear()
+        if (!read) {
             items.clear()
+            asking = emptySet()
             lockedNow = vault.enabled && !vault.isOpen
             unreadableNow = true
             unreadable = true
@@ -258,40 +293,42 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         }
         unreadableNow = false
         unreadable = false
-        sealed.clear()
-        val list = ArrayList<NetServer>()
-        // Very old versions saved passwords and keys as plain text; they're encrypted again below.
-        var plainSecrets = false
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                if (listOf("password", "privateKey").any { k -> o.optString(k).let { it.isNotEmpty() && !it.startsWith("v1:") } }) {
-                    plainSecrets = true
-                }
-                val pw = decrypt(o.optString("password"))
-                val key = decrypt(o.optString("privateKey"))
-                val s = NetServer.fromJson(o) { "" }
-                if (LockVault.isSealed(pw) || LockVault.isSealed(key)) {
-                    val openPw = if (LockVault.isSealed(pw)) vault.open(pw) else pw
-                    val openKey = if (LockVault.isSealed(key)) vault.open(key) else key
-                    if (openPw == null || openKey == null) {
-                        sealed[s.id] = pw to key
-                        list += s
-                        continue
-                    }
-                    list += s.copy(password = openPw, privateKey = openKey)
-                } else list += s.copy(password = pw, privateKey = key)
-            }
-        } catch (_: Exception) {}
-        lockedNow = sealed.isNotEmpty() || (vault.enabled && !vault.isOpen)
+        kept.putAll(keptNow)
+        lockedNow = vault.enabled && !vault.isOpen
         items.clear()
         items.addAll(list)
+        showAsking()
         // Re-save plain-text secrets encrypted straight away, without asking to sign in again. While locked
         // they're left as they are until the next unlock.
         if (plainSecrets && !lockedNow) {
             try { persist() } catch (_: java.io.IOException) {}
         }
+    }
+
+    /** A saved password or key: its text, or how it is kept when it doesn't open now. */
+    private fun opened(stored: String): Pair<String, Kept?> {
+        val plain = secrets.decrypt(stored) ?: return "" to Kept.Stuck(stored)
+        if (!LockVault.isSealed(plain)) return plain to null
+        return vault.open(plain)?.let { it to null } ?: ("" to Kept.Sealed(plain))
+    }
+
+    private fun showAsking() {
+        asking = if (lockedNow) emptySet() else kept.keys.toSet()
+    }
+
+    /** [now] with the servers of lists that were kept aside and open again; saved like that before those copies go. */
+    private fun withOlder(now: JSONArray): JSONArray {
+        val older = entry.older()
+        if (older.isEmpty()) return now
+        val all = JSONArray(now.toString())
+        val ids = (0 until all.length()).mapTo(HashSet()) { all.getJSONObject(it).optString("id") }
+        val done = older.filterValues { text ->
+            runCatching {
+                val more = JSONArray(text)
+                for (i in 0 until more.length()) more.getJSONObject(i).let { if (ids.add(it.optString("id"))) all.put(it) }
+            }.isSuccess
+        }.keys
+        return if (entry.writeWith(all.toString(), done)) all else now
     }
 
     /**
@@ -304,10 +341,7 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
     private fun sealStored() {
         try {
             if (unreadableNow) return
-            val stored = sp.getString("list", null) ?: return
-            if (SealedText.isSealed(stored)) return
-            val sealedText = sealer.seal(stored)
-            if (sealedText != stored) sp.edit().putString("list", sealedText).commit()
+            if (!entry.isSealed()) entry.read()?.let(entry::write)
         } catch (_: Exception) {
         }
     }
@@ -324,20 +358,16 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
     }
 
     /**
-     * Gives up on a saved list that can't be opened and starts with no servers. With [keep] the sealed text is
-     * kept in the same file under another name ("list_unreadable") instead of deleted. Does nothing unless the
-     * list is [unreadable].
+     * Your choice for a saved list that can't be opened: starts with no servers. What can't be opened is kept aside
+     * ([SealedEntry.setAside]). Does nothing unless the list is [unreadable].
      */
-    fun startEmpty(keep: Boolean) {
+    fun startEmpty() {
         awaitLoaded()
         synchronized(this) {
             if (!unreadableNow) return
-            val stored = sp.getString("list", null)
-            val edit = sp.edit()
-            if (keep && stored != null) edit.putString("list_unreadable", stored)
-            edit.remove("list")
-            if (!edit.commit()) return
-            sealed.clear()
+            if (!entry.setAside()) return
+            kept.clear()
+            asking = emptySet()
             items.clear()
             lockedNow = vault.enabled && !vault.isOpen
             unreadableNow = false
@@ -357,17 +387,20 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         for (i in items.indices) {
             val s = items[i]
             if (s.password.isEmpty() && s.privateKey.isEmpty()) continue
-            sealed[s.id] = seal(s.password) to seal(s.privateKey)
+            val old = kept[s.id]
+            fun keep(value: String, before: Kept?) = if (value.isEmpty()) before else Kept.Sealed(seal(value))
+            kept[s.id] = KeptSecrets(keep(s.password, old?.password), keep(s.privateKey, old?.privateKey))
             items[i] = s.copy(password = "", privateKey = "")
         }
         lockedNow = true
+        showAsking()
     }
 
     /** The app unlocked: decrypt the passwords and keys again. Open connections made without them are dropped. */
     fun unlockSecrets() {
         awaitLoaded()
         val ids = synchronized(this) {
-            val had = sealed.keys.toList()
+            val had = kept.keys.toList()
             load()
             had
         }
@@ -383,7 +416,88 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
     /** The app lock is being turned off (still unlocked): save with the Keystore key only. */
     fun unsealAll() {
         awaitLoaded()
-        write(serialize(items, plain = true))
+        // The lock's key goes away after this: not while anything is still encrypted with it. What belongs to a lock that
+        // was set aside stays as it is.
+        val mine = kept.values.any { it.stuck || it.sealed && locks.aside.isEmpty() }
+        if (unreadableNow || mine) throw java.io.IOException(App.str(R.string.lock_off_not_now))
+        write(serialize(items, kept, plain = true))
+    }
+
+    // ---------------------------------------------------------------- a lock that was set aside
+
+    /** Something is saved that this lock doesn't open and an older one may. Null while locked: it can't be told then. */
+    fun sealedByOther(): Boolean? {
+        awaitLoaded()
+        return synchronized(this) { if (lockedNow) null else kept.values.any { it.sealed } }
+    }
+
+    /** There is more that an older lock may be needed for, but it can't even be looked at now. */
+    fun mayHoldMore(): Boolean {
+        awaitLoaded()
+        return synchronized(this) { unreadableNow || entry.hasAside() || kept.values.any { it.stuck } }
+    }
+
+    /** A list from before "Start without them" is still kept; its passwords belong to the lock of that moment. */
+    fun hasAside(): Boolean = entry.hasAside()
+
+    /**
+     * Opens what only [old] (a lock that was set aside, open now) opens, and saves it with the lock that counts. A
+     * password you typed since stays. Checked before it is written and read back after; throws when it isn't there, and
+     * then [old] has to stay. True when there was something.
+     */
+    fun openWith(old: LockVault): Boolean {
+        awaitLoaded()
+        val changed = synchronized(this) {
+            if (unreadableNow || lockedNow) throw java.io.IOException(App.str(R.string.not_saved))
+            val next = items.toMutableList()
+            val left = HashMap(kept)
+            val ids = ArrayList<String>()
+            for ((i, s) in items.withIndex()) {
+                val (server, rest) = kept[s.id]?.openInto(s, old::open) ?: continue
+                next[i] = server
+                if (rest.none) left.remove(s.id) else left[s.id] = rest
+                ids += s.id
+            }
+            if (ids.isEmpty()) return false
+            val json = serialize(next, left)
+            if (!opensAs(json, next.filter { it.id in ids })) throw java.io.IOException(App.str(R.string.not_saved))
+            write(json)
+            if (entry.read() != json) throw java.io.IOException(App.str(R.string.not_saved))
+            kept.clear()
+            kept.putAll(left)
+            items.clear()
+            items.addAll(next)
+            showAsking()
+            ids
+        }
+        changed.forEach { id -> listeners.forEach { it(id) } }
+        return true
+    }
+
+    /** What is about to be saved really opens again, as the passwords and keys of [servers]. */
+    private fun opensAs(json: String, servers: List<NetServer>): Boolean {
+        val arr = JSONArray(json)
+        val saved = (0 until arr.length()).associate { i -> arr.getJSONObject(i).let { it.optString("id") to it } }
+        return servers.all { s ->
+            val o = saved[s.id] ?: return false
+            opened(o.optString("password")).first == s.password && opened(o.optString("privateKey")).first == s.privateKey
+        }
+    }
+
+    /** Your choice: forgets the passwords and keys only an older lock opens. The servers stay. */
+    fun forgetSealedByOther() {
+        awaitLoaded()
+        val ids = synchronized(this) {
+            if (unreadableNow || lockedNow) throw java.io.IOException(App.str(R.string.not_saved))
+            val left = kept.mapValues { (_, k) -> KeptSecrets(k.password as? Kept.Stuck, k.privateKey as? Kept.Stuck) }.filterValues { !it.none }
+            write(serialize(items, left))
+            val gone = kept.keys - left.keys
+            kept.clear()
+            kept.putAll(left)
+            showAsking()
+            gone
+        }
+        ids.forEach { id -> listeners.forEach { it(id) } }
     }
 
     fun get(id: String): NetServer? = all.firstOrNull { it.id == id }
@@ -401,9 +515,12 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
         if (unreadableNow) throw java.io.IOException(App.str(R.string.unreadable_cant_save_server))
         val i = all.indexOfFirst { it.id == s.id }
         val next = all.toMutableList().apply { if (i >= 0) set(i, s) else add(s) }
-        val json = serialize(next)
-        if (i >= 0) all[i] = s else all += s
-        write(json)
+        write(serialize(next, kept))
+        synchronized(this) {
+            if (i >= 0) items[i] = s else items += s
+            kept[s.id]?.after(s)?.let { if (it.none) kept.remove(s.id) else kept[s.id] = it }
+            showAsking()
+        }
         listeners.forEach { it(s.id) }
     }
 
@@ -411,29 +528,31 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
     fun remember(s: NetServer) {
         val i = all.indexOfFirst { it.id == s.id }
         if (i < 0) return
-        all[i] = s
+        // Locked meanwhile: a running operation still had the password, but it doesn't come back in memory here.
+        all[i] = if (lockedNow) s.copy(password = "", privateKey = "") else s
         try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
     }
 
     fun remove(id: String) {
         all.removeAll { it.id == id }
+        synchronized(this) { kept.remove(id); showAsking() }
         try { persist() } catch (_: java.io.IOException) {}
         listeners.forEach { it(id) }
     }
 
-    private fun persist() = write(serialize(items))
+    private fun persist() = write(serialize(items, kept))
 
     @Synchronized
-    private fun serialize(list: List<NetServer>, plain: Boolean = false): String {
+    private fun serialize(list: List<NetServer>, kept: Map<String, KeptSecrets>, plain: Boolean = false): String {
         val arr = JSONArray()
+        val seal: (String) -> String = { if (plain) it else seal(it) }
         list.forEach { s ->
-            val kept = if (plain) null else sealed[s.id]
-            if (kept != null) {
-                // Locked: the secrets aren't in memory; keep what's stored.
-                arr.put(s.toJson { "" }.put("password", encrypt(kept.first)).put("privateKey", encrypt(kept.second)))
-            } else {
-                arr.put(s.toJson { v -> encrypt(if (plain) v else seal(v)) })
-            }
+            val k = kept[s.id]
+            arr.put(
+                s.toJson { "" }
+                    .put("password", KeptSecrets.stored(s.password, k?.password, seal, secrets::encrypt))
+                    .put("privateKey", KeptSecrets.stored(s.privateKey, k?.privateKey, seal, secrets::encrypt)),
+            )
         }
         return arr.toString()
     }
@@ -447,55 +566,10 @@ class ServerStore(context: Context, private val vault: LockVault, private val se
     private fun write(json: String) {
         // Never over a saved list that couldn't be opened: it stays until it opens again or is given up.
         if (unreadableNow) return
-        sp.edit().putString("list", sealer.seal(json)).apply()
-    }
-
-    // --- Keystore AES-GCM for secrets ---
-
-    @Synchronized
-    private fun key(): SecretKey {
-        cachedKey?.let { return it }
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(KEY_ALIAS, null) as? SecretKey)?.let {
-            cachedKey = it
-            return it
+        try {
+            entry.write(json)
+        } catch (e: java.io.IOException) {
+            throw java.io.IOException(App.str(R.string.not_saved), e)
         }
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
-        )
-        return gen.generateKey().also { cachedKey = it }
-    }
-
-    private fun encrypt(plain: String): String {
-        if (plain.isEmpty()) return ""
-        return try {
-            val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.ENCRYPT_MODE, key())
-            "v1:" + Base64.encodeToString(c.iv + c.doFinal(plain.toByteArray()), Base64.NO_WRAP)
-        } catch (e: Exception) {
-            cachedKey = null
-            throw java.io.IOException(App.str(R.string.couldn_t_encrypt_the_password_with, e.javaClass.simpleName), e)
-        }
-    }
-
-    private fun decrypt(stored: String): String {
-        if (!stored.startsWith("v1:")) return stored
-        return try {
-            val raw = Base64.decode(stored.removePrefix("v1:"), Base64.NO_WRAP)
-            val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, raw, 0, 12))
-            String(c.doFinal(raw, 12, raw.size - 12))
-        } catch (_: Exception) {
-            cachedKey = null
-            ""
-        }
-    }
-
-    private companion object {
-        const val KEY_ALIAS = "filesctrl_servers"
     }
 }

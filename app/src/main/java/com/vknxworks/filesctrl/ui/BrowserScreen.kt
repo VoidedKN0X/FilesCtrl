@@ -598,6 +598,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
                         onClick = {
                             menu = false
                             App.vaultPasswords.forget(vm.location.vfsId)
+                            App.lookForOldPasswords()
                             Toast.makeText(ctx, App.str(R.string.vault_password_forgotten), Toast.LENGTH_SHORT).show()
                         },
                     )

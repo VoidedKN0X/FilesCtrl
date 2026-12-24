@@ -182,6 +182,7 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
                 leadWidth = leadWidth,
                 title = s.title,
                 meta = (sp?.let { App.str(R.string.of_used, Fmt.size(ctx, it.total - it.free), Fmt.size(ctx, it.total)) } ?: s.host)
+                    .let { m -> if (App.servers.asksAgain(s)) App.str(R.string.server_asks_again_short) else m }
                     .let { m -> if (s.isPlainHttp) App.str(R.string.server_meta_not_encrypted, m, App.str(R.string.server_not_encrypted)) else m },
                 usage = sp,
                 status = { CtrlDot(if (isOpen || connected) CtrlColors.AccentText else CtrlColors.Inactive) },
@@ -239,6 +240,8 @@ fun PlacesTab(current: Location, onOpen: (Location) -> Unit, onAddServer: () -> 
 private fun UnreadableSaved() {
     var confirm by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    // Not while the secure storage is only busy: then trying again may be all it takes.
+    var mayStart by remember { mutableStateOf(!App.onlyBusy()) }
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -254,13 +257,14 @@ private fun UnreadableSaved() {
                         try {
                             App.retryUnreadable()
                         } finally {
+                            mayStart = true
                             busy = false
                         }
                     }.start()
                 },
             ) { Text(stringResource(R.string.unreadable_retry), color = CtrlColors.AccentText) }
             Spacer(Modifier.width(8.dp))
-            TextButton(enabled = !busy, onClick = { confirm = true }) {
+            if (mayStart) TextButton(enabled = !busy, onClick = { confirm = true }) {
                 Text(stringResource(R.string.unreadable_start_empty), color = CtrlColors.Muted)
             }
         }

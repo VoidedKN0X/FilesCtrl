@@ -136,6 +136,7 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer) -> Unit = {}
         if (j.type != Proto.SFTP || j.id == target.id) throw IOException(App.str(R.string.jump_host_missing))
         if (j.jumpId.isNotBlank()) throw IOException(App.str(R.string.jump_host_chained, j.title))
         if (j.hostKey.isBlank()) throw IOException(App.str(R.string.jump_host_unconfirmed, j.title))
+        if (App.servers.asksAgain(j)) throw IOException(App.str(R.string.server_asks_again, j.title))
         val c = SSHClient(cfg)
         try {
             c.connectTimeout = target.timeoutSec.coerceIn(2, 120) * 1000

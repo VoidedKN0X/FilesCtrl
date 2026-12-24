@@ -24,6 +24,7 @@ import com.vknxworks.filesctrl.provider.NetDocumentsProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /** Tiny service locator. Safe to init from the Application or the documents provider, whichever runs first. */
 object App {
@@ -40,7 +41,9 @@ object App {
     lateinit var lock: com.vknxworks.filesctrl.data.LockSettings
         private set
     /** The app lock's PIN, fingerprint key and the key that encrypts saved passwords while locked. */
-    lateinit var vault: LockVault
+    val vault: LockVault get() = locks.current
+    /** That lock, and the ones a reset set aside. */
+    lateinit var locks: com.vknxworks.filesctrl.data.lock.Locks
         private set
     /** Cryptomator vault passwords the user chose to remember. */
     lateinit var vaultPasswords: com.vknxworks.filesctrl.data.VaultPasswords
@@ -81,8 +84,8 @@ object App {
             ),
         )
         settings = Settings(context, sealer)
-        vault = LockVault(context, "filesctrl")
-        servers = ServerStore(context, vault, sealer)
+        locks = com.vknxworks.filesctrl.data.lock.Locks(context, "filesctrl")
+        servers = ServerStore(context, locks, sealer)
         // SFTP needs the full BouncyCastle provider; Android ships a cut-down one under the same name. Building it
         // takes a while, so it happens beside the start of the app, after the saved servers are read (the first screen
         // waits for those, not for this); whatever needs it waits in [awaitCrypto].
@@ -94,7 +97,7 @@ object App {
                 java.security.Security.insertProviderAt(bc, 1)
             } catch (_: Throwable) {}
         }.also { it.start() }
-        vaultPasswords = com.vknxworks.filesctrl.data.VaultPasswords(context, vault)
+        vaultPasswords = com.vknxworks.filesctrl.data.VaultPasswords(context, locks)
         bookmarks = Bookmarks(context, sealer)
         vfs = VfsRegistry(context, servers)
         lock = com.vknxworks.filesctrl.data.LockSettings(context)
@@ -107,7 +110,9 @@ object App {
             }
             // Let the system file picker see the new list of shares.
             context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(NetDocumentsProvider.AUTHORITY), null)
+            lookForOldPasswords()
         }
+        lookForOldPasswords()
         Ops.init(context)
         // A fresh process with the app lock on starts locked: pictures the viewer copied from servers before the
         // process was killed (without locking first) don't stay on the phone either.
@@ -118,7 +123,22 @@ object App {
         Thread {
             servers.awaitLoaded()
             settings.sealStored()
+            // Often the secure storage only takes a moment.
+            bookmarks.awaitLoaded()
+            for (pause in listOf(1_000L, 4_000L, 15_000L, 60_000L, 300_000L)) {
+                if (!servers.unreadable && !bookmarks.unreadable) break
+                Thread.sleep(pause)
+                retryUnreadable()
+            }
         }.start()
+    }
+
+    /** The servers and bookmarks may only be waiting for the phone's secure storage to answer. */
+    fun onlyBusy(): Boolean = sealer.busy
+
+    /** Something you changed couldn't be saved; it lasts until the app stops. */
+    fun notSaved() {
+        android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(context, R.string.not_saved, android.widget.Toast.LENGTH_LONG).show() }
     }
 
     /**
@@ -141,9 +161,10 @@ object App {
      */
     fun startEmptyUnreadable() {
         runCatching {
-            servers.startEmpty(keep = true)
-            bookmarks.startEmpty(keep = true)
-            sealer.renewIfLost(keep = true)
+            // The key first: cut off in between, the lists still say that they can't be opened.
+            if (!sealer.startNew()) return@runCatching notSaved()
+            servers.startEmpty()
+            bookmarks.startEmpty()
         }
         notifyRoots()
     }
@@ -186,6 +207,14 @@ object App {
     fun onUnlocked() {
         servers.unlockSecrets()
         notifyRoots()
+        lookForOldPasswords()
+    }
+
+    /** After a reset of the lock: whether something is left that only the old one opens. */
+    fun lookForOldPasswords() {
+        if (locks.aside.isNotEmpty() || com.vknxworks.filesctrl.ui.lock.OldPasswords.waiting) scope.launch {
+            runCatching { com.vknxworks.filesctrl.ui.lock.OldPasswords.refresh() }
+        }
     }
 }
 

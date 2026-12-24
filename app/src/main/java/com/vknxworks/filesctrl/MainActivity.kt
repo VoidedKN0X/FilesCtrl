@@ -285,7 +285,7 @@ private fun Root(activity: FragmentActivity, lockVm: AppLockViewModel = viewMode
     // lock screen. Settings → Permissions → Notifications can ask again or open Android's settings afterwards.
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
     val windowInfo = LocalWindowInfo.current
-    val coveredByPin = AppLockState.mustChoosePin || PinRequests.request != null
+    val coveredByPin = AppLockState.mustChoosePin || PinRequests.request != null || com.vknxworks.filesctrl.ui.lock.OldPasswords.shown
     LaunchedEffect(locked, coveredByPin) {
         if (locked || coveredByPin) return@LaunchedEffect
         if (App.settings.askedNotifications || NotificationPermission.hasPermission(activity)) return@LaunchedEffect
@@ -312,6 +312,7 @@ private fun Root(activity: FragmentActivity, lockVm: AppLockViewModel = viewMode
         } else {
             // Turning the lock on or off, or changing the PIN (from Settings, behind the profile picture), on top of the app.
             PinRequests.request?.let { PinRequestScreen(it) }
+            if (com.vknxworks.filesctrl.ui.lock.OldPasswords.shown) com.vknxworks.filesctrl.ui.lock.OldPasswordsScreen { com.vknxworks.filesctrl.ui.lock.OldPasswords.shown = false }
         }
     }
 }
@@ -433,7 +434,8 @@ private fun MainShell() {
         val wide = maxWidth >= 700.dp
         val dual = wide && App.settings.dualPane
         androidx.compose.runtime.SideEffect { BrowserTabs.wideWindow = wide; BrowserTabs.dualPane = dual }
-        val content: @Composable () -> Unit = {
+        // One content for both layouts: turning the phone keeps the tab as it was and what you typed in it.
+        val content = remember(nav) { androidx.compose.runtime.movableContentOf<Boolean, Boolean> { dual, rail ->
             AnimatedContent(MainTab.selected, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { t ->
                 when (t) {
                     MainTab.PLACES -> Box(Modifier.statusBarsPadding()) {
@@ -447,7 +449,7 @@ private fun MainShell() {
                     else -> BrowserPanes(dual, islandSpace = if (rail) 0.dp else 80.dp)
                 }
             }
-        }
+        } }
 
         if (rail) {
             Row(Modifier.fillMaxSize()) {
@@ -471,13 +473,13 @@ private fun MainShell() {
                         )
                     }
                 }
-                Box(Modifier.weight(1f).fillMaxSize().navigationBarsPadding()) { content() }
+                Box(Modifier.weight(1f).fillMaxSize().navigationBarsPadding()) { content(dual, rail) }
             }
         } else {
             // Content runs edge to edge under the floating bottom bar.
             Box(Modifier.fillMaxSize()) {
                 // The content is what the floating bar blurs.
-                Box(Modifier.fillMaxSize().islandSource()) { content() }
+                Box(Modifier.fillMaxSize().islandSource()) { content(dual, rail) }
                 CtrlBottomBar(
                     tabs = tabs,
                     selected = MainTab.selected,

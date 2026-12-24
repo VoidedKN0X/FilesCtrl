@@ -4,6 +4,30 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.7 (2026-12-24)
+
+Some phones no longer give apps the keys they keep in the phone's separate security chip after a system update. FilesCtrl could then save over your network places without their passwords.
+
+Checked before this release was published, on a Samsung Galaxy S9 with made-up places, passwords and an SSH key, and test builds shrunk like the released ones. The S9 has no separate security chip, so lost and busy keys, the fingerprint and the phone's screen lock were stand-ins. Tried: updating from 1.21.6 with the app lock on, closed by force at each step of the move to the new key; keys that are lost, busy and back again; adding places without the old ones; resetting the lock, closed by force before and after the switch; two resets in a row, with both old PINs; deleting the old passwords; "Forgot PIN?"; saving a new password while the key of the old ones is lost; and turning the phone with a half-typed folder name.
+
+### Fixed
+- **Network places, bookmarks and saved passwords that can't be opened are never overwritten.** They stay on the phone, FilesCtrl says so on Places, and they are back as soon as the key works. "Start without them" is your own choice, only offered when trying again didn't help; what couldn't be opened is still kept, and joins the new list if the key ever works again.
+- **Your PIN is no longer called wrong when the phone's key is the problem.** The lock page says what is going on, and such a try doesn't count. Your fingerprint still opens FilesCtrl; you then choose a PIN again and your saved passwords stay. Without the fingerprint you can reset the lock with your phone's screen lock: your network places, bookmarks and settings stay, and you choose a new PIN. Only on a phone without a screen lock is "Forgot PIN?" the one way left; it says first what it erases.
+- **After such a reset nothing is thrown away.** The saved passwords, SSH keys and vault passwords only the old lock opens stay on the phone, locked, and FilesCtrl asks for them again. If the phone can use the old key again, "Open old passwords" in Settings brings them back with your old PIN or fingerprint; what you saved again since then stays as it is. They can also be deleted there. Check that you have your SSH keys and vault passwords somewhere else too: the old key may never work again.
+- **A network place whose password or key can't be opened isn't tried without it.** It says that it asks for the password again.
+- **A new password for such a place is really saved,** and its SSH key stays when you only type a new password.
+- **A new password can always be saved,** for places and for vaults, also when the phone lost the key that encrypts them. Until now that failed every time, with an error. FilesCtrl makes a new key for it and keeps the old one.
+- **Nothing of these is ever saved unencrypted** when the phone's secure storage doesn't answer.
+- The app lock can't be turned off while something it protects can't be opened.
+- **Turning the phone keeps what you were typing** in a box such as New folder, and the list as it was.
+- **A save that can't be put in its place no longer removes the copy that was there.**
+
+### Changed
+- What can still be opened moves by itself to a new key that isn't in the separate security chip, one step per start, so another system update can't lock it the same way.
+
+### Good to know
+- What was encrypted with a key the phone really lost can't be opened by any version of FilesCtrl. It is kept on the phone in case the key comes back.
+
 ## 1.21.6 (2026-12-23)
 
 Checked before this release was published, with test builds on a Samsung Galaxy S9 and made-up folders: updating from 1.21.5 with the app lock on keeps a saved network place, and tapping the active Files tab in a long folder list goes back to the top. The Places page was too short to scroll, so it was not tried there.

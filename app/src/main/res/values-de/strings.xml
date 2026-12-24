@@ -666,11 +666,11 @@
 
     <!-- Encryption at rest: the saved servers or bookmarks can't be opened -->
     <string name="unreadable_title">Deine gespeicherten Server und Lesezeichen können nicht geöffnet werden</string>
-    <string name="unreadable_body">Sie sind verschlüsselt auf diesem Smartphone gespeichert, und der Schlüssel dazu fehlt im sicheren Speicher des Smartphones oder passt nicht mehr. Nichts wurde gelöscht oder geändert. Versuche es zuerst erneut; ein Neustart des Smartphones kann auch helfen. Dateien auf diesem Smartphone funktionieren wie gewohnt.</string>
+    <string name="unreadable_body">Sie sind auf diesem Smartphone verschlüsselt gespeichert, und der sichere Speicher des Smartphones gibt den Schlüssel nicht heraus. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht oder geändert, und FilesCtrl versucht es weiter. Ein Neustart des Smartphones kann auch helfen. Dateien auf diesem Smartphone funktionieren wie gewohnt.</string>
     <string name="unreadable_retry">Erneut versuchen</string>
     <string name="unreadable_start_empty">Ohne sie beginnen</string>
     <string name="unreadable_start_empty_title">Ohne deine gespeicherten Server und Lesezeichen beginnen?</string>
-    <string name="unreadable_start_empty_body">Mach das nur, wenn erneutes Versuchen nicht hilft. Was sich nicht öffnen lässt, wird auf diesem Smartphone beiseitegelegt, nicht gelöscht, aber FilesCtrl zeigt es nicht an. Danach kannst du deine Server und Lesezeichen wieder hinzufügen.</string>
+    <string name="unreadable_start_empty_body">Tu das nur, wenn erneutes Versuchen nicht hilft. Was sich nicht öffnen lässt, bleibt auf diesem Smartphone und kommt von selbst zurück, falls der Schlüssel je wieder funktioniert. Ohne den Schlüssel kann kein App-Update es öffnen. Danach kannst du deine Server und Lesezeichen neu hinzufügen.</string>
     <string name="unreadable_cant_save_server">Deine gespeicherten Server können gerade nicht geöffnet werden, daher kann nichts daneben gespeichert werden. Geh zu „Orte“ und tippe zuerst auf „Erneut versuchen“.</string>
     <string name="unreadable_cant_bookmark">Deine Lesezeichen können gerade nicht geöffnet werden. Geh zu „Orte“ und tippe zuerst auf „Erneut versuchen“.</string>
 
@@ -887,4 +887,42 @@
     <string name="island_reduce_transparency">Transparenz reduzieren</string>
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <string name="error_http_public">Einfaches HTTP ist nur für Server in deinem eigenen Netzwerk oder VPN. %1$s liegt im Internet: schalte HTTPS ein.</string>
+
+    <string name="not_saved">Nicht gespeichert: Der sichere Speicher des Smartphones gibt den Schlüssel nicht heraus. Versuche es gleich noch einmal.</string>
+    <string name="lock_off_not_now">Die Sperre bleibt an: Einige gespeicherte Passwörter lassen sich gerade nicht öffnen und gingen beim Ausschalten verloren. Versuche es später noch einmal.</string>
+    <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Smartphone kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht.</string>
+    <string name="lock_key_lost_fingerprint">Entsperre mit deinem Fingerabdruck und wähle dann erneut eine PIN. Es darf dieselbe sein.</string>
+    <string name="lock_key_lost_forgot">Ein späteres Smartphone-Update kann den Schlüssel zurückbringen. Ohne ihn kommst du nur mit \"PIN vergessen?\" hinein. Dort steht zuerst, was verloren ginge.</string>
+    <string name="lock_key_still_lost">Der Schlüssel ist weiterhin nicht verwendbar.</string>
+    <string name="lock_lost_fingerprint_changed">Auf diesem Smartphone wurde ein Fingerabdruck hinzugefügt oder entfernt, deshalb kann auch der Fingerabdruck die Sperre nicht öffnen.</string>
+    <string name="lock_lost_fingerprint_failed">Dein Fingerabdruck konnte die Sperre nicht öffnen. Es wurde nichts geändert. Versuche es erneut oder starte zuerst das Smartphone neu.</string>
+    <string name="lock_no_answer">Der sichere Speicher des Smartphones hat nicht geantwortet, deshalb konnte deine PIN nicht geprüft werden. Das zählt nicht als Fehlversuch. Versuche es gleich noch einmal. Passiert das immer wieder, starte das Smartphone neu.</string>
+    <string name="lock_renew_intro">Der Fingerabdruck hat die Sperre geöffnet, und nichts ging verloren. Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie bisher ist in Ordnung.</string>
+    <string name="lock_renew_title">Wähle deine PIN erneut</string>
+    <string name="lock_try_again">Erneut versuchen</string>
+    <string name="lock_try_pin">Trotzdem die PIN eingeben</string>
+    <string name="lock_key_lost_reset">Du kannst die Sperre zurücksetzen und deine Netzwerkorte behalten.</string>
+    <string name="lock_reset_keep">Sperre zurücksetzen, Daten behalten</string>
+    <string name="lock_reset_keep_confirm">Zurücksetzen</string>
+    <string name="lock_reset_keep_body">Deine Netzwerkorte (Adresse, Benutzername, Einstellungen), Lesezeichen und die übrigen Einstellungen von FilesCtrl bleiben.\n\nDie dafür gespeicherten Passwörter und SSH-Schlüssel sowie die gespeicherten Passwörter deiner Tresore lassen sich mit einer neuen PIN nicht öffnen. Sie bleiben gesperrt auf diesem Smartphone, und FilesCtrl fragt erneut danach. Kann das Smartphone den alten Schlüssel später wieder verwenden, öffnet deine alte PIN sie in den Einstellungen.\n\nVielleicht passiert das nie: Prüfe, ob du deine SSH-Schlüssel und Tresor-Passwörter auch anderswo hast.\n\nZuerst bestätigst du mit der Displaysperre deines Smartphones, dann wählst du eine neue PIN.</string>
+    <string name="lock_renew_intro_reset">Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie vorher geht auch.</string>
+    <string name="old_passwords">Alte Passwörter öffnen</string>
+    <string name="old_passwords_subtitle">Passwörter und SSH-Schlüssel von vor dem Zurücksetzen der Sperre sind noch auf diesem Smartphone</string>
+    <string name="old_passwords_body">Passwörter und SSH-Schlüssel sind noch mit der PIN gesperrt, die du bis %1$s hattest. Mit dieser PIN kommen sie zurück; was du seitdem neu gespeichert hast, bleibt, wie es ist.</string>
+    <string name="old_passwords_still_lost">Im Moment kann das Smartphone den Schlüssel hinter dieser PIN noch nicht verwenden.</string>
+    <string name="old_passwords_pin">Alte PIN eingeben</string>
+    <string name="old_passwords_enter">Gib die PIN von vor dem Zurücksetzen der Sperre ein</string>
+    <string name="old_passwords_next">Die von einem anderen Zurücksetzen zeigen</string>
+    <string name="old_passwords_back">Deine alten Passwörter und Schlüssel sind zurück</string>
+    <string name="old_passwords_other">Die PIN stimmt, aber nichts von dem, was noch da ist, war damit gesperrt.</string>
+    <string name="old_passwords_not_saved">Sie konnten nicht gespeichert werden, deshalb wurde nichts geändert. Versuche es später erneut.</string>
+    <string name="old_passwords_fingerprint_failed">Dein Fingerabdruck konnte sie nicht öffnen. Es wurde nichts geändert.</string>
+    <string name="old_passwords_delete">Alte Passwörter löschen</string>
+    <string name="old_passwords_delete_title">Endgültig löschen?</string>
+    <string name="old_passwords_delete_body">Die alten Passwörter, SSH-Schlüssel und Tresor-Passwörter, die noch gesperrt sind, werden von diesem Smartphone gelöscht. Ein SSH-Schlüssel, den du nirgends sonst hast, ist dann endgültig weg. Deine Netzwerkorte bleiben, ebenso was du seitdem neu gespeichert hast.</string>
+    <string name="old_passwords_delete_confirm">Löschen</string>
+    <string name="server_asks_again_short">Fragt erneut nach dem Passwort</string>
+    <string name="server_asks_again">Das Passwort oder der SSH-Schlüssel für %1$s lässt sich nicht öffnen, deshalb wurde nichts gesendet. Bearbeite den Ort und gib es erneut ein.</string>
+    <string name="server_asks_again_edit">Das gespeicherte Passwort oder der SSH-Schlüssel lässt sich nicht öffnen. Es bleibt auf diesem Smartphone, bis du ein neues eingibst.</string>
+    <string name="vault_password_asks_again">Das gespeicherte Passwort lässt sich nicht öffnen. Gib es erneut ein.</string>
 </resources>

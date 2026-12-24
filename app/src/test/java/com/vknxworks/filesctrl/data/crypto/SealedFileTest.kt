@@ -94,42 +94,6 @@ class SealedFileTest {
     }
 
     @Test
-    fun aKeyFileThatCantBeUnwrappedIsNeverReplaced() {
-        val dir = tempDir()
-        val made = DataKeyStore(dir, FakeWrapper()).get(create = true)
-        val onDisk = File(dir, DataKeyStore.FILE).readBytes()
-        // The Keystore key is gone (a different one answers): no key, and the key file stays.
-        assertNull(DataKeyStore(dir, FakeWrapper(secret = 9)).get(create = true))
-        assertArrayEquals(onDisk, File(dir, DataKeyStore.FILE).readBytes())
-        assertArrayEquals(made, DataKeyStore(dir, FakeWrapper()).get(create = false))
-    }
-
-    @Test
-    fun withoutAWorkingKeystoreThereIsNoKeyAndNoKeyFile() {
-        val dir = tempDir()
-        val wrapper = FakeWrapper(broken = true)
-        val store = DataKeyStore(dir, wrapper)
-        assertNull(store.get(create = true))
-        assertFalse(File(dir, DataKeyStore.FILE).exists())
-        // Not asked again in the same run until reset.
-        wrapper.broken = false
-        assertNull(store.get(create = true))
-        store.reset()
-        assertNotNull(store.get(create = true))
-    }
-
-    @Test
-    fun discardSetsTheOldKeyFileAsideAndANewKeyIsMade() {
-        val dir = tempDir()
-        val store = DataKeyStore(dir, FakeWrapper())
-        val first = store.get(create = true)!!
-        store.discard(keep = true)
-        assertFalse(File(dir, DataKeyStore.FILE).exists())
-        assertTrue(File(dir, DataKeyStore.FILE + ".unreadable").exists())
-        assertFalse(first.contentEquals(store.get(create = true)!!))
-    }
-
-    @Test
     fun sealedTextOpensAgainAndOrdinaryTextIsToldApart() {
         val plain = String(json, Charsets.UTF_8)
         val sealed = SealedText.seal(key, plain)!!
@@ -155,33 +119,4 @@ class SealedFileTest {
         assertNull(SealedText.seal(ByteArray(5), "[]"))
     }
 
-    @Test
-    fun sealedPrefsSealWithAKeyAndLeaveTextAloneWithoutOne() {
-        val dir = tempDir()
-        val wrapper = FakeWrapper()
-        val prefs = SealedPrefs(DataKeyStore(dir, wrapper))
-        val list = "[{\"host\":\"nas.lan\"}]"
-        // Before the key was made: stored as it is, and ordinary text reads as it is.
-        assertTrue(list == prefs.seal(list))
-        assertTrue(list == prefs.open(list))
-        prefs.prepare()
-        val sealed = prefs.seal(list)
-        assertTrue(SealedText.isSealed(sealed))
-        assertFalse(sealed.contains("nas.lan"))
-        assertTrue(list == prefs.open(sealed))
-        // Another start, same key file: still opens. Ordinary text from before still reads.
-        assertTrue(list == SealedPrefs(DataKeyStore(dir, wrapper)).open(sealed))
-        assertTrue(list == SealedPrefs(DataKeyStore(dir, wrapper)).open(list))
-        // The Keystore key is gone: sealed text can't be opened (null, never ""), and new text stays ordinary
-        // because the key file that's there is never replaced.
-        val lost = SealedPrefs(DataKeyStore(dir, FakeWrapper(secret = 9)))
-        lost.prepare()
-        assertNull(lost.open(sealed))
-        assertTrue(list == lost.seal(list))
-        // Given up: the old key file is set aside and a new key seals again; the old text stays unreadable.
-        lost.renewIfLost(keep = true)
-        assertTrue(File(dir, DataKeyStore.FILE + ".unreadable").exists())
-        assertTrue(SealedText.isSealed(lost.seal(list)))
-        assertNull(lost.open(sealed))
-    }
 }

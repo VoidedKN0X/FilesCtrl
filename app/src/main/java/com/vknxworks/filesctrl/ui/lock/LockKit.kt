@@ -125,6 +125,27 @@ fun LockScreenButtons(onForgot: () -> Unit) {
     }
 }
 
+/** Instead of the digits when the phone can't use the key behind the PIN. Scrolls when it doesn't fit. */
+@Composable
+fun KeyLostScreen(title: String, message: String, error: String?, actions: @Composable () -> Unit) {
+    KeepOutOfScreenshots()
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground) {
+        Box(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.widthIn(max = 360.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                LockBadge()
+                Text(title, style = MaterialTheme.typography.headlineMedium, color = CtrlColors.Text, textAlign = TextAlign.Center)
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, textAlign = TextAlign.Center)
+                if (error != null) Text(error, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Error, textAlign = TextAlign.Center)
+                actions()
+            }
+        }
+    }
+}
+
 /** Asks twice before "Forgot PIN?" erases what the app keeps. [body] says what goes and what stays. */
 @Composable
 fun ForgotPinDialog(body: String, confirm: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
@@ -159,6 +180,8 @@ fun PinSetupScreen(
     onDone: suspend (String) -> Unit,
     onCancel: () -> Unit,
     verifyOnly: Boolean = false,
+    /** Asks for the PIN that is checked first; not given: the app's own. */
+    current: String? = null,
 ) {
     val context = LocalContext.current
     val activity = context.lockActivity()
@@ -171,7 +194,8 @@ fun PinSetupScreen(
     var first by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
-    var lockout by remember { mutableLongStateOf(vault.lockoutRemaining()) }
+    // Only checking the current PIN waits; choosing a new one after the lock was opened another way does not.
+    var lockout by remember { mutableLongStateOf(if (verifyCurrent) vault.lockoutRemaining() else 0L) }
 
     LaunchedEffect(lockout > 0) {
         while (lockout > 0) {
@@ -212,7 +236,7 @@ fun PinSetupScreen(
                         if (verifyOnly) finish(entered) else step = 1
                     } else {
                         lockout = vault.lockoutRemaining()
-                        wrong(context.getString(R.string.lock_wrong_pin))
+                        wrong(context.getString(if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin))
                     }
                 }
             }
@@ -244,7 +268,7 @@ fun PinSetupScreen(
         message = when {
             lockout > 0 -> lockoutText(lockout)
             message != null -> message!!
-            step == 0 -> stringResource(R.string.lock_current_pin)
+            step == 0 -> current ?: stringResource(R.string.lock_current_pin)
             step == 1 -> intro
             else -> stringResource(R.string.lock_repeat_pin)
         },

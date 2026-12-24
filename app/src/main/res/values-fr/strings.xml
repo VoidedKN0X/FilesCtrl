@@ -666,11 +666,11 @@
 
     <!-- Encryption at rest: the saved servers or bookmarks can't be opened -->
     <string name="unreadable_title">Impossible d\'ouvrir vos serveurs et favoris enregistrés</string>
-    <string name="unreadable_body">Ils sont stockés chiffrés sur ce téléphone, et la clé qui les ouvre est absente du stockage sécurisé du téléphone ou ne correspond plus. Rien n\'a été supprimé ni modifié. Réessayez d\'abord ; redémarrer le téléphone peut aussi aider. Les fichiers de ce téléphone fonctionnent normalement.</string>
+    <string name="unreadable_body">Ils sont chiffrés sur ce téléphone, et le stockage sécurisé du téléphone ne donne pas la clé. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé ni modifié, et FilesCtrl continue d\'essayer. Redémarrer le téléphone peut aussi aider. Les fichiers de ce téléphone fonctionnent comme d\'habitude.</string>
     <string name="unreadable_retry">Réessayer</string>
     <string name="unreadable_start_empty">Continuer sans eux</string>
     <string name="unreadable_start_empty_title">Continuer sans vos serveurs et favoris enregistrés ?</string>
-    <string name="unreadable_start_empty_body">Ne le faites que si réessayer n\'aide pas. Ce qui ne s\'ouvre pas est mis de côté sur ce téléphone, pas supprimé, mais FilesCtrl ne l\'affichera pas. Vous pourrez ensuite ajouter à nouveau vos serveurs et favoris.</string>
+    <string name="unreadable_start_empty_body">Ne le faites que si réessayer ne suffit pas. Ce qui ne peut pas être ouvert reste sur ce téléphone et revient tout seul si la clé fonctionne un jour de nouveau. Sans la clé, aucune mise à jour de l\'appli ne peut l\'ouvrir. Vous pourrez ensuite ajouter de nouveau vos serveurs et favoris.</string>
     <string name="unreadable_cant_save_server">Vos serveurs enregistrés ne peuvent pas être ouverts pour l\'instant, rien ne peut donc être enregistré à côté. Allez dans Emplacements et touchez d\'abord Réessayer.</string>
     <string name="unreadable_cant_bookmark">Vos favoris ne peuvent pas être ouverts pour l\'instant. Allez dans Emplacements et touchez d\'abord Réessayer.</string>
 
@@ -887,4 +887,42 @@
     <string name="island_reduce_transparency">Réduire la transparence</string>
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <string name="error_http_public">Le HTTP simple est réservé aux serveurs de votre propre réseau ou VPN. %1$s est sur Internet : activez HTTPS.</string>
+
+    <string name="not_saved">Non enregistré : le stockage sécurisé du téléphone ne donne pas la clé. Réessayez dans un instant.</string>
+    <string name="lock_off_not_now">Le verrouillage reste actif : certains mots de passe enregistrés ne peuvent pas être ouverts pour l\'instant, et le désactiver les ferait perdre. Réessayez plus tard.</string>
+    <string name="lock_key_lost">Votre code PIN n\'est pas faux : ce téléphone ne peut plus utiliser la clé sécurisée qui se trouve derrière. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé.</string>
+    <string name="lock_key_lost_fingerprint">Déverrouillez avec votre empreinte, puis choisissez à nouveau un code PIN. Il peut être le même.</string>
+    <string name="lock_key_lost_forgot">Une prochaine mise à jour du téléphone peut rétablir la clé. Sans elle, le seul moyen d\'entrer est \"Code PIN oublié ?\", qui indique d\'abord ce qui serait perdu.</string>
+    <string name="lock_key_still_lost">La clé est toujours inutilisable.</string>
+    <string name="lock_lost_fingerprint_changed">Une empreinte a été ajoutée ou supprimée sur ce téléphone, l\'empreinte ne peut donc pas non plus ouvrir le verrouillage.</string>
+    <string name="lock_lost_fingerprint_failed">Votre empreinte n\'a pas pu ouvrir le verrouillage. Rien n\'a été modifié. Réessayez, ou redémarrez d\'abord le téléphone.</string>
+    <string name="lock_no_answer">Le stockage sécurisé du téléphone n\'a pas répondu, votre code PIN n\'a donc pas pu être vérifié. Cela ne compte pas comme une erreur. Réessayez dans un instant. Si cela se reproduit, redémarrez le téléphone.</string>
+    <string name="lock_renew_intro">L\'empreinte a ouvert le verrouillage et rien n\'est perdu. Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="lock_renew_title">Choisissez à nouveau votre code PIN</string>
+    <string name="lock_try_again">Réessayer</string>
+    <string name="lock_try_pin">Saisir quand même le code PIN</string>
+    <string name="lock_key_lost_reset">Vous pouvez réinitialiser le verrouillage et garder vos emplacements réseau.</string>
+    <string name="lock_reset_keep">Réinitialiser le verrouillage, garder vos données</string>
+    <string name="lock_reset_keep_confirm">Réinitialiser</string>
+    <string name="lock_reset_keep_body">Vos emplacements réseau (adresse, nom d\'utilisateur, réglages), vos favoris et les autres réglages de FilesCtrl restent.\n\nLes mots de passe et clés SSH enregistrés pour eux, et les mots de passe enregistrés de vos coffres, ne peuvent pas être ouverts avec un nouveau code PIN. Ils restent verrouillés sur ce téléphone et FilesCtrl les redemande. Si le téléphone peut de nouveau utiliser l\'ancienne clé, votre ancien code les ouvre dans les réglages.\n\nCela n\'arrivera peut-être jamais : vérifiez que vous avez aussi vos clés SSH et les mots de passe de vos coffres ailleurs.\n\nVous confirmez d\'abord avec le verrouillage d\'écran du téléphone, puis vous choisissez un nouveau code.</string>
+    <string name="lock_renew_intro_reset">Choisissez un code d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="old_passwords">Ouvrir les anciens mots de passe</string>
+    <string name="old_passwords_subtitle">Des mots de passe et clés SSH d\'avant la réinitialisation du verrouillage sont encore sur ce téléphone</string>
+    <string name="old_passwords_body">Des mots de passe et clés SSH sont encore verrouillés avec le code que vous aviez jusqu\'au %1$s. Avec ce code, ils reviennent ; ce que vous avez enregistré depuis reste tel quel.</string>
+    <string name="old_passwords_still_lost">Pour l\'instant, le téléphone ne peut toujours pas utiliser la clé derrière ce code.</string>
+    <string name="old_passwords_pin">Saisir l\'ancien code PIN</string>
+    <string name="old_passwords_enter">Saisissez le code PIN d\'avant la réinitialisation du verrouillage</string>
+    <string name="old_passwords_next">Afficher ceux d\'une autre réinitialisation</string>
+    <string name="old_passwords_back">Vos anciens mots de passe et clés sont de retour</string>
+    <string name="old_passwords_other">Le code est bon, mais rien de ce qui reste n\'était verrouillé avec lui.</string>
+    <string name="old_passwords_not_saved">Impossible de les enregistrer, rien n\'a donc été modifié. Réessayez plus tard.</string>
+    <string name="old_passwords_fingerprint_failed">Votre empreinte n\'a pas pu les ouvrir. Rien n\'a été modifié.</string>
+    <string name="old_passwords_delete">Supprimer les anciens mots de passe</string>
+    <string name="old_passwords_delete_title">Supprimer définitivement ?</string>
+    <string name="old_passwords_delete_body">Les anciens mots de passe, clés SSH et mots de passe de coffres encore verrouillés sont supprimés de ce téléphone. Une clé SSH que vous n\'avez nulle part ailleurs est alors perdue pour de bon. Vos emplacements réseau restent, ainsi que ce que vous avez enregistré depuis.</string>
+    <string name="old_passwords_delete_confirm">Supprimer</string>
+    <string name="server_asks_again_short">Redemande le mot de passe</string>
+    <string name="server_asks_again">Le mot de passe ou la clé SSH de %1$s ne peut pas être ouvert, rien n\'a donc été envoyé. Modifiez l\'emplacement et saisissez-le de nouveau.</string>
+    <string name="server_asks_again_edit">Le mot de passe ou la clé SSH enregistré ne peut pas être ouvert. Il reste sur ce téléphone jusqu\'à ce que vous en saisissiez un nouveau.</string>
+    <string name="vault_password_asks_again">Le mot de passe enregistré ne peut pas être ouvert. Saisissez-le de nouveau.</string>
 </resources>

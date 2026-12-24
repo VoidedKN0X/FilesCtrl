@@ -183,6 +183,11 @@ fun SettingsScreen() {
                         afters.indexOf(lock.lockTimeoutSeconds).coerceAtLeast(0),
                     ) { lock.lockTimeoutSeconds = afters[it] }
                 }
+                // After a reset of the lock, while something only the old one opens is still there. Also with the lock off.
+                if (com.vknxworks.filesctrl.ui.lock.OldPasswords.waiting) NavItem(
+                    Icons.Outlined.Password, stringResource(R.string.old_passwords), stringResource(R.string.old_passwords_subtitle),
+                    trailing = { Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                ) { com.vknxworks.filesctrl.ui.lock.OldPasswords.shown = true }
                 ToggleItem(
                     Icons.Outlined.VisibilityOff, stringResource(R.string.hide_screenshots),
                     stringResource(R.string.hide_screenshots_subtitle), lock.hideScreenshots,
@@ -221,6 +226,7 @@ fun SettingsScreen() {
                 ) {
                     if (saved > 0) {
                         App.vaultPasswords.forgetAll()
+                        App.lookForOldPasswords()
                         Toast.makeText(ctx, R.string.vault_password_forgotten, Toast.LENGTH_SHORT).show()
                     }
                 }

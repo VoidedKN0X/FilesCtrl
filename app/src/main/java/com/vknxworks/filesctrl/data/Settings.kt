@@ -10,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import com.vknxworks.filesctrl.App
+import com.vknxworks.filesctrl.data.crypto.PrefTexts
+import com.vknxworks.filesctrl.data.crypto.SealedEntry
 import com.vknxworks.filesctrl.data.crypto.SealedPrefs
 import com.vknxworks.filesctrl.data.crypto.SealedText
 import com.vknxworks.filesctrl.fs.Location
@@ -61,7 +63,9 @@ class Settings(context: Context, private val sealer: SealedPrefs) {
      */
     private fun sealedText(key: String): String = sealer.open(sp.getString(key, "") ?: "") ?: ""
     private fun putSealedText(key: String, value: String) {
-        synchronized(sp) { sp.edit().putString(key, if (value.isEmpty()) "" else sealer.seal(value)).apply() }
+        // Without a key this only isn't remembered: never stored readable, and what is there stays.
+        val sealed = if (value.isEmpty()) "" else sealer.seal(value) ?: return
+        synchronized(sp) { sp.edit().putString(key, sealed).apply() }
     }
 
     /**
@@ -73,8 +77,8 @@ class Settings(context: Context, private val sealer: SealedPrefs) {
             synchronized(sp) {
                 val stored = sp.getString("last_save_to", "") ?: ""
                 if (stored.isEmpty() || SealedText.isSealed(stored)) return
-                val sealed = sealer.seal(stored)
-                if (sealed != stored) sp.edit().putString("last_save_to", sealed).apply()
+                val sealed = sealer.seal(stored) ?: return
+                sp.edit().putString("last_save_to", sealed).apply()
             }
         } catch (_: Exception) {
         }
@@ -157,11 +161,10 @@ data class Bookmark(val name: String, val location: Location)
  * The bookmarks. Encrypted at rest with the app's data key ([SealedPrefs]), like the saved servers, and read on
  * a background thread when the app starts (the data key comes from the phone's secure hardware, which is too
  * slow for app start). Everything that reads or changes the list waits for that first load. Bookmarks from
- * before encryption are still read, and are then replaced by their encrypted copy; without a data key they are
- * read and written as before. A sealed list that can't be opened is never overwritten ([unreadable]).
+ * before encryption are still read, and are then replaced by their encrypted copy; nothing is written unencrypted. A sealed list that can't be opened is never overwritten ([unreadable]).
  */
 class Bookmarks(context: Context, private val sealer: SealedPrefs) {
-    private val sp = context.getSharedPreferences("bookmarks", Context.MODE_PRIVATE)
+    private val entry = SealedEntry(PrefTexts(context.getSharedPreferences("bookmarks", Context.MODE_PRIVATE)), sealer)
     /** The list itself. Only for code in this class that runs after, or as part of, the first load. */
     private val items = mutableStateListOf<Bookmark>()
 
@@ -189,7 +192,7 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
         Thread({
             try {
                 // The data key first: it asks the secure hardware, and is made at the first start.
-                sealer.prepare()
+                sealer.prepare { entry.needsKey() }
                 load()
                 sealStored()
             } catch (_: Exception) {
@@ -216,27 +219,39 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
 
     @Synchronized
     private fun load() {
-        val raw = sealer.open(sp.getString("list", "[]") ?: "[]")
-        if (raw == null) {
-            // Sealed and it can't be opened: keep it exactly as it is and list nothing.
-            items.clear()
-            unreadableNow = true
-            unreadable = true
-            return
-        }
-        unreadableNow = false
-        unreadable = false
+        val raw = if (entry.shut()) null else entry.read() ?: "[]"
         val list = ArrayList<Bookmark>()
-        try {
-            val arr = JSONArray(raw)
+        // Null: sealed and it can't be opened, or not a list: kept exactly as it is, and nothing listed.
+        val read = raw != null && try {
+            val arr = withOlder(JSONArray(raw))
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 val loc = Location.fromKey(o.optString("loc")) ?: continue
                 list += Bookmark(o.optString("name"), loc)
             }
-        } catch (_: Exception) {}
+            true
+        } catch (_: Exception) {
+            false
+        }
+        unreadableNow = !read
+        unreadable = !read
         items.clear()
         items.addAll(list)
+    }
+
+    /** [now] with the bookmarks that were kept aside and open again; saved like that before those copies go. */
+    private fun withOlder(now: JSONArray): JSONArray {
+        val older = entry.older()
+        if (older.isEmpty()) return now
+        val all = JSONArray(now.toString())
+        val have = (0 until all.length()).mapTo(HashSet()) { all.getJSONObject(it).optString("loc") }
+        val done = older.filterValues { text ->
+            runCatching {
+                val more = JSONArray(text)
+                for (i in 0 until more.length()) more.getJSONObject(i).let { if (have.add(it.optString("loc"))) all.put(it) }
+            }.isSuccess
+        }.keys
+        return if (entry.writeWith(all.toString(), done)) all else now
     }
 
     /**
@@ -247,10 +262,7 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
     @Synchronized
     private fun sealStored() {
         if (unreadableNow) return
-        val stored = sp.getString("list", null) ?: return
-        if (SealedText.isSealed(stored)) return
-        val sealedText = sealer.seal(stored)
-        if (sealedText != stored) sp.edit().putString("list", sealedText).commit()
+        if (!entry.isSealed()) entry.read()?.let { runCatching { entry.write(it) } }
     }
 
     /** Tries to open bookmarks that couldn't be opened again ([unreadable]). Off the main thread. */
@@ -262,18 +274,14 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
     }
 
     /**
-     * Gives up on bookmarks that can't be opened and starts with none. With [keep] the sealed text is kept in
-     * the same file under another name ("list_unreadable") instead of deleted. Does nothing unless [unreadable].
+     * Your choice for bookmarks that can't be opened: starts with none. What can't be opened is kept aside
+     * ([SealedEntry.setAside]). Does nothing unless [unreadable].
      */
-    fun startEmpty(keep: Boolean) {
+    fun startEmpty() {
         awaitLoaded()
         synchronized(this) {
             if (!unreadableNow) return
-            val stored = sp.getString("list", null)
-            val edit = sp.edit()
-            if (keep && stored != null) edit.putString("list_unreadable", stored)
-            edit.remove("list")
-            if (!edit.commit()) return
+            if (!entry.setAside()) return
             items.clear()
             unreadableNow = false
             unreadable = false
@@ -320,7 +328,7 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
         if (unreadableNow) return
         val arr = JSONArray()
         items.forEach { arr.put(JSONObject().put("name", it.name).put("loc", it.location.key)) }
-        sp.edit().putString("list", sealer.seal(arr.toString())).apply()
+        if (runCatching { entry.write(arr.toString()) }.isFailure) App.notSaved()
         listeners.forEach { runCatching { it() } }
     }
 }

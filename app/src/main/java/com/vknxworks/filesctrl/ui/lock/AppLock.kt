@@ -18,12 +18,15 @@ import com.vknxworks.filesctrl.data.lock.LockVault
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -72,6 +75,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewModelScope
 import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.ui.pressScale
+import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
+import com.vknxworks.filesctrl.ui.components.CtrlButton
+import com.vknxworks.filesctrl.ui.theme.CtrlColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -268,6 +274,17 @@ object AppLockState {
     /** Unlocked with an old (FilesCtrl 1.1.4) PIN that's too short or too easy: a new PIN must be chosen now. */
     var mustChoosePin by mutableStateOf(false)
 
+    enum class Renew {
+        /** The fingerprint opened the lock: same key, new PIN, nothing is lost. */
+        FINGERPRINT,
+
+        /** The phone's owner confirmed a reset of the lock: a new lock, and the old one is set aside. */
+        RESET,
+    }
+
+    /** The key behind the PIN was lost: a PIN has to be chosen before FilesCtrl shows anything. It stays locked until then. */
+    var renewing by mutableStateOf<Renew?>(null)
+
     /** The app lock is on (a PIN is set, old or new). */
     val enabled: Boolean get() = App.vault.enabled || App.lock.pinSet
 
@@ -286,6 +303,8 @@ object AppLockState {
 
     fun onBackground() {
         handler.removeCallbacks(lockTask)
+        // Left without choosing a PIN: closed again, and the fingerprint opens it next time as well.
+        if (renewing != null) stopRenewing()
         val now = SystemClock.elapsedRealtime()
         exemptTrip = expectReturnAt > 0 && now - expectReturnAt < 5_000
         expectReturnAt = 0L
@@ -317,11 +336,20 @@ object AppLockState {
         unlocked = false
         mustChoosePin = false
         PinRequests.request = null
+        OldPasswords.shown = false
+        lockCount++
+        App.onLocked()
+    }
+
+    /** Back to the lock screen, with the vault closed. */
+    fun stopRenewing() {
+        renewing = null
         lockCount++
         App.onLocked()
     }
 
     fun markUnlocked() {
+        renewing = null
         backgroundAt = 0L
         unlocked = true
     }
@@ -332,7 +360,7 @@ object AppLockState {
 /** Lock screen state for one activity. The locked/unlocked state itself is [AppLockState], shared by the app. */
 class AppLockViewModel : ViewModel() {
     val settings = App.lock
-    val vault = App.vault
+    val vault get() = App.vault
 
     val locked: Boolean get() = AppLockState.enabled && !AppLockState.unlocked
     /** A string resource: why the last try didn't unlock. */
@@ -342,6 +370,18 @@ class AppLockViewModel : ViewModel() {
         private set
     var lockoutRemaining by mutableLongStateOf(0L)
         private set
+
+    /** The key behind the PIN can't be used, so no PIN opens this lock; what FilesCtrl keeps is still there. */
+    var keyLost by mutableStateOf(vault.enabled && vault.pinKeyLost)
+        private set
+    /** "Enter the PIN anyway" on the page about the lost key. */
+    var tryPin by mutableStateOf(false)
+
+    /** Asks the secure hardware itself, before any PIN: a phone update can make the key behind it useless. */
+    suspend fun checkKey(): Boolean {
+        keyLost = vault.enabled && withContext(Dispatchers.Default) { vault.checkPinKey() } == LockVault.PinKey.Lost
+        return keyLost
+    }
 
     private var ticker: kotlinx.coroutines.Job? = null
 
@@ -360,6 +400,7 @@ class AppLockViewModel : ViewModel() {
 
     fun unlocked() {
         pinError = null
+        keyLost = false
         AppLockState.markUnlocked()
         App.onUnlocked()
     }
@@ -369,16 +410,18 @@ class AppLockViewModel : ViewModel() {
         checking = true
         viewModelScope.launch {
             // Slow on purpose (it makes guessing slow too), so off the main thread.
-            val ok = withContext(Dispatchers.Default) { if (vault.enabled) checkVault(pin) else checkLegacy(pin) }
+            val result = withContext(Dispatchers.Default) {
+                if (vault.enabled) vault.unlockWithPin(pin) else if (checkLegacy(pin)) LockVault.PinResult.Ok else LockVault.PinResult.Wrong
+            }
             checking = false
-            if (ok) { unlocked(); return@launch }
+            if (result == LockVault.PinResult.Ok) { unlocked(); return@launch }
+            // Not the PIN's fault when the key behind it is lost or doesn't answer.
+            if (checkKey()) tryPin = false
             refreshLockout()
-            pinError = R.string.lock_wrong_pin
+            pinError = if (keyLost) null else if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin
             onWrong()
         }
     }
-
-    private fun checkVault(pin: String): Boolean = vault.unlockWithPin(pin) == LockVault.PinResult.Ok
 
     /**
      * The PIN of FilesCtrl 1.1.4 and older. When it's right, the lock moves to the vault: with a strong enough
@@ -432,9 +475,11 @@ fun migrate(pin: String) {
 
 /** Turns the lock off (the PIN was just confirmed): saved passwords go back to Keystore-only encryption. */
 fun disableLock() {
+    App.vaultPasswords.checkUnsealable()
     App.servers.unsealAll()
     App.vaultPasswords.unsealAll()
-    App.vault.disable()
+    // Passwords in a list that was kept aside still need this lock's key.
+    if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.vault.disable()
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }
@@ -462,6 +507,27 @@ fun finishReset() {
 /** The lock screen: PIN pad, fingerprint, and "Forgot PIN?" (the same look and flow as every Ctrl app). */
 @Composable
 fun LockScreen(vm: AppLockViewModel, onForgot: () -> Unit) {
+    val renew = AppLockState.renewing
+    if (renew != null) {
+        PinSetupScreen(
+            vault = vm.vault,
+            title = stringResource(R.string.lock_renew_title),
+            intro = stringResource(if (renew == AppLockState.Renew.RESET) R.string.lock_renew_intro_reset else R.string.lock_renew_intro, PIN_MIN),
+            verifyCurrent = false,
+            cancellable = false,
+            onDone = { pin ->
+                withContext(Dispatchers.Default) {
+                    if (renew == AppLockState.Renew.RESET) App.locks.replace(pin)
+                    // Same key, new PIN: the saved passwords stay, and so does fingerprint unlock.
+                    else check(vm.vault.changePin(pin)) { "locked" }
+                }
+                // Locked while the PIN was being saved: the new PIN counts, and it is asked for now.
+                if (vm.vault.isOpen) vm.unlocked() else AppLockState.stopRenewing()
+            },
+            onCancel = {},
+        )
+        return
+    }
     val context = LocalContext.current
     // The lock is drawn in its own window (a dialog), whose context wraps the activity.
     val activity = remember(context) { context.lockActivity() as? FragmentActivity }
@@ -471,17 +537,31 @@ fun LockScreen(vm: AppLockViewModel, onForgot: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     val canBio = remember(AppLockState.lockCount, AppLockState.returns) { vm.fingerprintReady(context) } && activity != null
     var bioMessage by remember { mutableStateOf<String?>(null) }
+    // The fingerprint was asked for and can't open it either.
+    var fingerprintFailed by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    var resetting by remember { mutableStateOf(false) }
     val legacy = !vm.vault.enabled
 
     val askBiometric: () -> Unit = {
-        val cipher = vm.vault.biometricUnlockCipher()
+        val cipher = runCatching { vm.vault.biometricUnlockCipher() }.getOrNull()
         if (cipher == null) {
-            // Invalidated by a newly added fingerprint: the vault turned fingerprint unlock off.
-            if (!vm.vault.biometricEnabled) bioMessage = context.getString(R.string.lock_fingerprint_changed)
+            bioMessage = when {
+                vm.vault.fingerprintsChanged -> context.getString(if (vm.keyLost) R.string.lock_lost_fingerprint_changed else R.string.lock_fingerprint_changed)
+                vm.keyLost -> context.getString(R.string.lock_lost_fingerprint_failed)
+                else -> null
+            }
+            if (vm.keyLost) fingerprintFailed = true
         } else if (activity != null && !activity.isFinishing && !activity.isDestroyed) runCatching {
             showBiometricPrompt(activity, context.getString(R.string.lock_fingerprint_title), cipher, subtitle = context.getString(R.string.lock_fingerprint_subtitle), onError = { bioMessage = it }) { unlockedCipher ->
-                if (vm.vault.unlockWithBiometric(unlockedCipher)) vm.unlocked()
-                else bioMessage = context.getString(R.string.lock_fingerprint_failed)
+                when {
+                    !vm.vault.unlockWithBiometric(unlockedCipher) -> {
+                        bioMessage = context.getString(if (vm.keyLost) R.string.lock_lost_fingerprint_failed else R.string.lock_fingerprint_failed)
+                        if (vm.keyLost) fingerprintFailed = true
+                    }
+                    vm.keyLost -> AppLockState.renewing = AppLockState.Renew.FINGERPRINT
+                    else -> vm.unlocked()
+                }
             }
         }.onFailure { bioMessage = context.getString(R.string.lock_fingerprint_failed) }
     }
@@ -490,7 +570,7 @@ fun LockScreen(vm: AppLockViewModel, onForgot: () -> Unit) {
     val windowInfo = LocalWindowInfo.current
     // Offered on every lock and every time you come back to the lock screen, once the app is really on screen.
     LaunchedEffect(AppLockState.lockCount, AppLockState.returns) {
-        if (!canBio) return@LaunchedEffect
+        if (vm.checkKey() || !canBio) return@LaunchedEffect
         awaitOnScreen(lifecycle, windowInfo)
         // Unlocked meanwhile in the other window (the editor and the browser each have a lock screen).
         if (vm.locked) askBiometric()
@@ -503,6 +583,66 @@ fun LockScreen(vm: AppLockViewModel, onForgot: () -> Unit) {
         scope.shakePin(shake, haptics)
     }
     val min = if (legacy) LEGACY_PIN_MIN else PIN_MIN
+
+    if (vm.keyLost && !vm.tryPin) {
+        val fingerprint = vm.vault.biometricEnabled && biometricAvailable(context) && activity != null
+        val ownerKnown = remember(AppLockState.returns) { screenLockSet(context) }
+        KeyLostScreen(
+            title = stringResource(R.string.lock_short_title),
+            message = stringResource(R.string.lock_key_lost) + " " +
+                stringResource(
+                    when {
+                        fingerprint && !fingerprintFailed -> R.string.lock_key_lost_fingerprint
+                        ownerKnown -> R.string.lock_key_lost_reset
+                        else -> R.string.lock_key_lost_forgot
+                    },
+                ),
+            error = bioMessage,
+        ) {
+            if (fingerprint) CtrlButton(onClick = { bioMessage = null; askBiometric() }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.lock_use_fingerprint))
+            }
+            TextButton(
+                enabled = !asking,
+                onClick = {
+                    asking = true
+                    bioMessage = null
+                    scope.launch {
+                        val lost = vm.checkKey()
+                        asking = false
+                        if (lost) bioMessage = context.getString(R.string.lock_key_still_lost)
+                    }
+                },
+            ) { Text(stringResource(R.string.lock_try_again), color = CtrlColors.AccentText) }
+            TextButton(onClick = { bioMessage = null; vm.clearError(); vm.tryPin = true }) { Text(stringResource(R.string.lock_try_pin), color = CtrlColors.AccentText) }
+            // Only when the fingerprint doesn't do. Without a screen lock on the phone nobody can confirm a reset, and
+            // then only erasing what FilesCtrl keeps is left.
+            if (!fingerprint || fingerprintFailed) {
+                if (ownerKnown) TextButton(onClick = { bioMessage = null; resetting = true }) { Text(stringResource(R.string.lock_reset_keep), color = CtrlColors.Muted) }
+                else LockScreenButtons(onForgot = onForgot)
+            }
+        }
+        if (resetting) CtrlAlertDialog(
+            sensitive = true,
+            lockDialog = true,
+            onDismissRequest = { resetting = false },
+            title = { Text(stringResource(R.string.lock_reset_keep)) },
+            text = { Text(stringResource(R.string.lock_reset_keep_body), Modifier.verticalScroll(rememberScrollState())) },
+            confirmButton = {
+                TextButton(onClick = {
+                    resetting = false
+                    // Only the phone's owner may do this. The screen lock may have been taken off meanwhile.
+                    if (activity != null && !activity.isFinishing && !activity.isDestroyed && screenLockSet(context)) {
+                        screenLockAuthenticate(activity, onCancel = {}) { error ->
+                            if (error == null) AppLockState.renewing = AppLockState.Renew.RESET else bioMessage = error
+                        }
+                    }
+                }) { Text(stringResource(R.string.lock_reset_keep_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { resetting = false }) { Text(stringResource(R.string.lock_cancel)) } },
+        )
+        return
+    }
 
     PinPadScreen(
         title = stringResource(R.string.lock_short_title),
@@ -532,7 +672,11 @@ fun LockScreen(vm: AppLockViewModel, onForgot: () -> Unit) {
         showConfirm = pin.length >= min && pin.length != vm.pinLength,
         minDots = if (legacy) maxOf(min, vm.pinLength) else PIN_MIN,
         onFingerprint = if (canBio) askBiometric else null,
-        bottom = { LockScreenButtons(onForgot = onForgot) },
+        bottom = {
+            // With the PIN's key lost, "Forgot PIN?" would erase what can still be kept.
+            if (vm.keyLost) TextButton(onClick = { bioMessage = null; vm.clearError(); vm.tryPin = false }) { Text(stringResource(R.string.lock_cancel), color = CtrlColors.Muted) }
+            else LockScreenButtons(onForgot = onForgot)
+        },
     )
 }
 
@@ -590,7 +734,12 @@ fun PinRequestScreen(request: PinRequest) {
             verifyCurrent = true,
             verifyOnly = true,
             cancellable = true,
-            onDone = { withContext(Dispatchers.Default) { disableLock() }; done() },
+            onDone = {
+                // While a saved password can't be opened, the lock stays: turning it off would lose that password.
+                val failed = withContext(Dispatchers.Default) { runCatching { disableLock() }.exceptionOrNull() }
+                if (failed != null) android.widget.Toast.makeText(App.context, failed.message, android.widget.Toast.LENGTH_LONG).show()
+                done()
+            },
             onCancel = done,
         )
     }

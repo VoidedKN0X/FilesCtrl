@@ -52,14 +52,13 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 fun BrowserPanes(dual: Boolean, islandSpace: Dp) {
     BrowserTabs.init()
     LaunchedEffect(dual) { if (dual) BrowserTabs.onDualPaneShown() }
-    if (!dual) {
-        PaneView(BrowserTabs.left, dual = false, islandSpace = islandSpace, modifier = Modifier.fillMaxSize())
-        return
-    }
+    // The left browser has the same place in both layouts: turning the phone keeps what is open and typed in it.
     Row(Modifier.fillMaxSize()) {
-        PaneView(BrowserTabs.left, dual = true, islandSpace = islandSpace, modifier = Modifier.weight(1f).fillMaxHeight())
-        Box(Modifier.width(1.dp).fillMaxHeight().background(CtrlColors.CardBorder))
-        PaneView(BrowserTabs.right, dual = true, islandSpace = islandSpace, modifier = Modifier.weight(1f).fillMaxHeight())
+        PaneView(BrowserTabs.left, dual = dual, islandSpace = islandSpace, modifier = Modifier.weight(1f).fillMaxHeight())
+        if (dual) {
+            Box(Modifier.width(1.dp).fillMaxHeight().background(CtrlColors.CardBorder))
+            PaneView(BrowserTabs.right, dual = true, islandSpace = islandSpace, modifier = Modifier.weight(1f).fillMaxHeight())
+        }
     }
 }
 

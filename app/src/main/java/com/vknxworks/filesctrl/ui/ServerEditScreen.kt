@@ -237,6 +237,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     }
 
     fun runTest(s: NetServer) {
+        if (App.servers.asksAgain(s)) { test = TestResult.Failed(App.str(R.string.server_asks_again, s.title)); return }
         test = TestResult.Running
         scope.launch {
             test = withContext(Dispatchers.IO) {
@@ -554,6 +555,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                if (existing != null && App.servers.asksAgain(build())) Text(stringResource(R.string.server_asks_again_edit), style = hint, color = CtrlColors.Error)
                 Text(stringResource(R.string.saved_encrypted_on_this_phone), style = hint, color = hintColor)
                 if (type == Proto.SFTP) {
                     Row(verticalAlignment = Alignment.CenterVertically) {

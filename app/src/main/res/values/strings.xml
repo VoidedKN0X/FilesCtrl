@@ -723,11 +723,11 @@
 
     <!-- Encryption at rest: the saved servers or bookmarks can't be opened -->
     <string name="unreadable_title">Can\'t open your saved servers and bookmarks</string>
-    <string name="unreadable_body">They are stored encrypted on this phone, and the key that opens them is missing from the phone\'s secure storage or no longer matches. Nothing has been deleted or changed. Try again first; restarting the phone can help too. Files on this phone work as usual.</string>
+    <string name="unreadable_body">They are stored encrypted on this phone, and the phone\'s secure storage doesn\'t give the key. That can happen after a phone update. Nothing has been deleted or changed, and FilesCtrl keeps trying. Restarting the phone can help too. Files on this phone work as usual.</string>
     <string name="unreadable_retry">Try again</string>
     <string name="unreadable_start_empty">Start without them</string>
     <string name="unreadable_start_empty_title">Start without your saved servers and bookmarks?</string>
-    <string name="unreadable_start_empty_body">Only do this if trying again doesn\'t help. What can\'t be opened is kept aside on this phone, not deleted, but FilesCtrl won\'t show it. You can then add your servers and bookmarks again.</string>
+    <string name="unreadable_start_empty_body">Only do this if trying again doesn\'t help. What can\'t be opened is kept on this phone and comes back by itself if the key ever works again. Without the key, no app update can open it. You can then add your servers and bookmarks again.</string>
     <string name="unreadable_cant_save_server">Your saved servers can\'t be opened right now, so nothing can be saved next to them. Go to Places and tap Try again first.</string>
     <string name="unreadable_cant_bookmark">Your bookmarks can\'t be opened right now. Go to Places and tap Try again first.</string>
 
@@ -893,4 +893,42 @@
     <string name="island_reduce_transparency">Reduce transparency</string>
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: turn on HTTPS instead.</string>
+
+    <string name="not_saved">Not saved: the phone\'s secure storage doesn\'t give the key. Try again in a moment.</string>
+    <string name="lock_off_not_now">The lock stays on: some saved passwords can\'t be opened right now, and turning it off would lose them. Try again later.</string>
+    <string name="lock_key_lost">Your PIN isn\'t wrong: this phone can\'t use the secure key behind it any more. That can happen after a phone update. Nothing was deleted.</string>
+    <string name="lock_key_lost_fingerprint">Unlock with your fingerprint, then choose a PIN again. It can be the same one.</string>
+    <string name="lock_key_lost_forgot">A later phone update may bring the key back. Without it, the only way in is \"Forgot PIN?\". It first says what would be lost.</string>
+    <string name="lock_key_still_lost">The key still can\'t be used.</string>
+    <string name="lock_lost_fingerprint_changed">A fingerprint was added or removed on this phone, so the fingerprint can\'t open the lock either.</string>
+    <string name="lock_lost_fingerprint_failed">Your fingerprint couldn\'t open the lock. Nothing was changed. Try again, or restart the phone first.</string>
+    <string name="lock_no_answer">The phone\'s secure storage didn\'t answer, so your PIN couldn\'t be checked. This doesn\'t count as a wrong try. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="lock_renew_intro">The fingerprint opened the lock and nothing was lost. Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="lock_renew_title">Choose your PIN again</string>
+    <string name="lock_try_again">Try again</string>
+    <string name="lock_try_pin">Enter the PIN anyway</string>
+    <string name="lock_key_lost_reset">You can reset the lock and keep your network locations.</string>
+    <string name="lock_reset_keep">Reset the lock, keep your data</string>
+    <string name="lock_reset_keep_confirm">Reset the lock</string>
+    <string name="lock_reset_keep_body">Your network locations (address, user name, settings), bookmarks and FilesCtrl\'s other settings stay.\n\nThe passwords and SSH keys saved for them, and the saved passwords of your vaults, can\'t be opened with a new PIN. They stay locked on this phone and FilesCtrl asks for them again. If the phone can use the old key again later, your old PIN opens them in Settings.\n\nThat may never happen: check that you also have your SSH keys and vault passwords somewhere else.\n\nYou confirm with your phone\'s screen lock first, then choose a new PIN.</string>
+    <string name="lock_renew_intro_reset">Choose a PIN of at least %1$d digits; the same one as before is fine.</string>
+    <string name="old_passwords">Open old passwords</string>
+    <string name="old_passwords_subtitle">Passwords and SSH keys from before you reset the lock are still on this phone</string>
+    <string name="old_passwords_body">Passwords and SSH keys are still locked with the PIN you had until %1$s. With that PIN they come back; anything you saved again since stays as it is now.</string>
+    <string name="old_passwords_still_lost">Right now the phone still can\'t use the key behind that PIN.</string>
+    <string name="old_passwords_pin">Enter the old PIN</string>
+    <string name="old_passwords_enter">Enter the PIN you had before you reset the lock</string>
+    <string name="old_passwords_next">Show those from another reset</string>
+    <string name="old_passwords_back">Your old passwords and keys are back</string>
+    <string name="old_passwords_other">The PIN is right, but nothing that is left was locked with it.</string>
+    <string name="old_passwords_not_saved">They couldn\'t be saved, so nothing was changed. Try again later.</string>
+    <string name="old_passwords_fingerprint_failed">Your fingerprint couldn\'t open them. Nothing was changed.</string>
+    <string name="old_passwords_delete">Delete the old passwords</string>
+    <string name="old_passwords_delete_title">Delete them for good?</string>
+    <string name="old_passwords_delete_body">The old passwords, SSH keys and vault passwords that are still locked are deleted from this phone. An SSH key that you don\'t have anywhere else is then gone for good. Your network locations stay, and so does what you saved again since.</string>
+    <string name="old_passwords_delete_confirm">Delete</string>
+    <string name="server_asks_again_short">Asks for the password again</string>
+    <string name="server_asks_again">The password or SSH key saved for %1$s can\'t be opened, so nothing was sent. Edit the location and enter it again.</string>
+    <string name="server_asks_again_edit">The saved password or SSH key can\'t be opened. It stays on this phone until you enter a new one.</string>
+    <string name="vault_password_asks_again">The saved password can\'t be opened. Enter it again.</string>
 </resources>
