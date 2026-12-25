@@ -938,6 +938,9 @@
     <string name="move_stayed">%1$s est resté à son ancien emplacement : il a été ajouté ou modifié pendant le déplacement</string>
     <string name="move_same_place">%1$s y est déjà : les deux dossiers sont le même emplacement</string>
     <string name="incomplete_left">Un fichier %1$s incomplet peut encore se trouver à destination</string>
+    <string name="unanswered_left">Le serveur n\'a pas confirmé %1$s, mais il s\'y trouve avec sa taille complète et y a été laissé. L\'original n\'a pas été supprimé.</string>
+    <string name="unanswered_removed">Le serveur n\'a pas confirmé %1$s, et il n\'y est pas en entier, ce qui s\'y trouvait a donc été supprimé. L\'original n\'a pas été supprimé.</string>
+    <string name="unanswered_old_stays">Le serveur n\'a pas confirmé la nouvelle copie, elle n\'a donc pas été utilisée. Le fichier déjà présent et l\'original n\'ont pas été modifiés.</string>
     <string name="save_incomplete">%1$s\nLe fichier sur le serveur est peut-être incomplet. Votre texte est toujours ici : enregistrez-le à nouveau ou enregistrez une copie.</string>
     <string name="edit_kept">%1$s n\'a pas pu être enregistré sur le serveur</string>
     <string name="edit_kept_where">Le fichier là-bas est peut-être incomplet. Votre copie modifiée est dans Download, sous le nom %1$s.</string>

@@ -88,7 +88,9 @@ private fun TaskRow(t: OpTask) {
                     else -> t.detail
                 }
                 Text(
-                    status, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    // What went wrong is said whole: where the file is now can be in its last words.
+                    status, style = MaterialTheme.typography.bodySmall,
+                    maxLines = if (t.state == TaskState.Failed) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
                     color = if (t.state == TaskState.Failed) CtrlColors.Error else CtrlColors.Muted,
                 )
             }

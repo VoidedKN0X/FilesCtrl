@@ -210,10 +210,11 @@ class WebDavBreakTest {
             } catch (e: IOException) { e }
             doneWithPage = false
             val at = "lost=$lost replace=$replace: $e"
-            assertTrue(at, e is OutcomeUnknownException)
+            assertTrue(at, e?.cause is OutcomeUnknownException)
             assertArrayEquals(at, big, java.io.File(dir, "one").readBytes())
             assertEquals(at, 1, bigOnes); assertEquals(at, 0, log.count { it == "GET" })
-            if (replace) assertArrayEquals(at, old, files["/d/one"])
+            // A new file that did arrive stays there, and that is what is said.
+            assertArrayEquals(at, if (replace) old else big, files["/d/one"])
         }
         dir.deleteRecursively()
     }

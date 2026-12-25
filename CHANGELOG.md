@@ -4,6 +4,14 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.11 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up WebDAV server, without a crash. A file was moved to that server, which ended the connection instead of confirming it. 1.21.10 deleted the file on the server again although it had arrived whole, and said to look first. This version left it there and said so. When only half of it had arrived, or nothing, it said that it isn't there whole and removed what there was. The original stayed on the phone each time, and a move that the server did confirm went as before. The whole message could be read in Transfers. Also seen: updating from 1.21.10 with the app lock on, turning the lock off and on again, and "Forgot PIN?" to the end. **Only in automatic tests:** a server that doesn't answer the second question either. **Not tried:** a real server, other kinds of servers than WebDAV, and a whole folder.
+
+### Fixed
+- **When a server doesn't confirm a copied or moved file, FilesCtrl looks what is there and says that.** A file that is there with its whole size is left there. Until now it was deleted again, while the message said to look first. What isn't there whole is removed, as before. When FilesCtrl can't look either, it deletes nothing. The original stays in every case.
+- Transfers shows the whole reason when something failed, not only its first two lines.
+
 ## 1.21.10 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up WebDAV server that ended the connection right after an upload, without a crash: 1.21.9 then said "Saving failed" although the whole file had arrived. This version says that it isn't known and to look first, both when the file had arrived and when it hadn't; the text stayed in the editor, and a file being moved stayed on the phone. Also seen: updating from 1.21.9 with the app lock on, turning the lock off and on again, and "Forgot PIN?" to the end. **Only in automatic tests:** something other than the server answering, comparing with an older file of the same name, and a lock that can't be turned off because nothing can be saved. **Not tried:** a real server.

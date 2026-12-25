@@ -4,6 +4,7 @@ import com.vknxworks.filesctrl.fs.CrossDeviceException
 import com.vknxworks.filesctrl.fs.DirVfs
 import com.vknxworks.filesctrl.fs.FileEntry
 import com.vknxworks.filesctrl.fs.Location
+import com.vknxworks.filesctrl.fs.OutcomeUnknownException
 import com.vknxworks.filesctrl.fs.Paths
 import com.vknxworks.filesctrl.fs.Vfs
 import kotlinx.coroutines.runBlocking
@@ -36,6 +37,7 @@ class TransferTest {
         var noSizes = false
         var statFails = false
         var renameAnswerLost = false
+        var uploadAnswerLost = false
         var renameFails: String? = null
         var crossDevice = false
         var readOnlyServer = false
@@ -67,7 +69,7 @@ class TransferTest {
                 out.write(b, off, take)
                 n += len
             }
-            override fun close() { super.close(); afterWrite(path) }
+            override fun close() { super.close(); afterWrite(path); if (uploadAnswerLost) throw OutcomeUnknownException("no answer", IOException("reset")) }
         }
         /** Deleting "/one" is carried out here, the answer is lost, and "/one" itself still seems to be there. */
         var alsoGone: File? = null
@@ -147,6 +149,60 @@ class TransferTest {
         put(aDir, "one"); b.breakAt = 1_500_000
         failing { paste("/one") }
         assertArrayEquals(data, File(aDir, "one").readBytes()); assertFalse(File(bDir, "one").exists())
+    }
+
+    @Test fun anUploadWithoutAnAnswerThatArrivedStays() {
+        put(aDir, "f"); b.uploadAnswerLost = true
+        for (move in listOf(true, false)) {
+            assertFalse(failing { paste("/f", move = move) } is OutcomeUnknownException)
+            assertTrue(File(aDir, "f").exists())
+            assertArrayEquals(data, File(bDir, "f").readBytes())
+            assertEquals(emptyList<String>(), b.deleted)
+            File(bDir, "f").delete()
+        }
+        // An empty file that is there is there whole too.
+        put(aDir, "empty", ByteArray(0))
+        failing { paste("/empty") }
+        assertTrue(File(aDir, "empty").exists() && File(bDir, "empty").exists())
+        assertEquals(emptyList<String>(), warnings)
+    }
+
+    @Test fun anUploadWithoutAnAnswerThatDidNotArriveIsRemoved() {
+        put(aDir, "f"); b.uploadAnswerLost = true; b.storeOnly = 1000
+        failing { paste("/f") }
+        assertTrue(File(aDir, "f").exists())
+        assertFalse(File(bDir, "f").exists())
+        // Reading the original ended early: what is there isn't the whole file.
+        b.storeOnly = -1; a.readOnly = 1000
+        failing { paste("/f") }
+        assertFalse(File(bDir, "f").exists())
+        a.readOnly = -1; b.storeOnly = 1000
+        // Nothing of it there at all: nothing to say beside that.
+        b.afterWrite = { File(bDir, "f").delete() }
+        failing { paste("/f") }
+        assertFalse(File(bDir, "f").exists())
+        assertEquals(emptyList<String>(), warnings)
+        // It can't be removed: then it isn't called removed.
+        b.afterWrite = {}; b.undeletable = { true }; b.storeOnly = 1000
+        assertTrue(failing { paste("/f") } is OutcomeUnknownException)
+        assertTrue(File(aDir, "f").exists())
+        assertEquals(1, warnings.size)
+    }
+
+    @Test fun anUploadThatCannotBeLookedAtIsLeftAlone() {
+        put(aDir, "f"); b.uploadAnswerLost = true; b.afterWrite = { b.statFails = true }
+        assertTrue(failing { paste("/f") } is OutcomeUnknownException)
+        assertTrue(File(aDir, "f").exists() && File(bDir, "f").exists())
+        assertEquals(emptyList<String>(), b.deleted)
+        assertEquals(1, warnings.size)
+    }
+
+    @Test fun replacingWithoutAnAnswerKeepsBothOldFiles() {
+        put(aDir, "f"); put(bDir, "f", ByteArray(10)); b.uploadAnswerLost = true
+        failing { paste("/f", conflict = Conflict.Replace) }
+        assertArrayEquals(data, File(aDir, "f").readBytes())
+        assertEquals(10L, File(bDir, "f").length())
+        assertEquals(emptyList<String>(), leftovers(bDir))
     }
 
     @Test fun unknownSizeKeepsTheSourceAndSaysSo() {

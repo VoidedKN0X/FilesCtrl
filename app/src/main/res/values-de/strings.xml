@@ -938,6 +938,9 @@
     <string name="move_stayed">%1$s ist am alten Ort geblieben: Es wurde während des Verschiebens hinzugefügt oder geändert</string>
     <string name="move_same_place">%1$s ist schon dort: Beide Ordner sind derselbe Ort</string>
     <string name="incomplete_left">Am Ziel kann noch eine unvollständige Datei %1$s liegen</string>
+    <string name="unanswered_left">Der Server hat %1$s nicht bestätigt, aber es ist dort in voller Größe vorhanden und wurde dort gelassen. Das Original wurde nicht gelöscht.</string>
+    <string name="unanswered_removed">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vollständig, deshalb wurde das, was davon da war, entfernt. Das Original wurde nicht gelöscht.</string>
+    <string name="unanswered_old_stays">Der Server hat die neue Kopie nicht bestätigt, deshalb wurde sie nicht verwendet. Die vorhandene Datei und das Original wurden nicht geändert.</string>
     <string name="save_incomplete">%1$s\nDie Datei auf dem Server ist vielleicht unvollständig. Dein Text ist noch hier: Speichere ihn erneut oder speichere eine Kopie.</string>
     <string name="edit_kept">%1$s konnte nicht auf dem Server gespeichert werden</string>
     <string name="edit_kept_where">Die Datei dort ist vielleicht unvollständig. Deine bearbeitete Kopie liegt in Download und heißt %1$s.</string>

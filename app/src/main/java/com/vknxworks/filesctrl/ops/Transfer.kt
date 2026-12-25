@@ -6,6 +6,7 @@ import com.vknxworks.filesctrl.fs.CrossDeviceException
 import com.vknxworks.filesctrl.fs.FileEntry
 import com.vknxworks.filesctrl.fs.LocalVfs
 import com.vknxworks.filesctrl.fs.Location
+import com.vknxworks.filesctrl.fs.OutcomeUnknownException
 import com.vknxworks.filesctrl.fs.Paths
 import com.vknxworks.filesctrl.fs.Vfs
 import kotlinx.coroutines.CancellationException
@@ -350,7 +351,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         }
         p.now(e.name)
         val read = try {
-            stream({ from.openRead(e.path) }, dst, target)
+            stream({ from.openRead(e.path) }, dst, target, quiet, e.size)
         } catch (ex: FileNotFoundException) {
             if (!e.isLink) throw ex
             p.warn(App.str(R.string.skipped_broken_link, e.name))
@@ -404,8 +405,11 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         if (stored != read) p.warn(App.str(R.string.copy_unchecked, name))
     }
 
-    /** Streams [open] into [target] with progress and returns how much it read. A half-written target is removed. */
-    suspend fun stream(open: () -> InputStream, dst: Vfs, target: String): Long {
+    /**
+     * Streams [open] into [target] with progress and returns how much it read. A half-written target is removed.
+     * [quiet]: [target] is a temporary name, which the caller clears away. [size]: what the original has, 0 when not known.
+     */
+    suspend fun stream(open: () -> InputStream, dst: Vfs, target: String, quiet: Boolean = false, size: Long = 0): Long {
         val buf = ByteArray(1024 * 1024)
         var total = 0L
         var created = false
@@ -429,10 +433,25 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             }
         } catch (e: Throwable) {
             // Don't leave half-copied files behind on failure or cancel (only ones this copy created).
+            if (created && e is OutcomeUnknownException) throw afterNoAnswer(dst, target, maxOf(total, size), quiet, e)
             if (created) leaveNothing(dst, target, e)
             throw e
         }
         return total
+    }
+
+    /**
+     * An upload went out and no answer came; the whole file has [all] bytes. Looks once what [target] is now, so that what is said fits what
+     * someone finds there: whole by its size, it stays; less, it goes; no answer to that either, nothing is touched.
+     */
+    private fun afterNoAnswer(dst: Vfs, target: String, all: Long, quiet: Boolean, why: OutcomeUnknownException): IOException {
+        val name = Paths.name(target)
+        if (quiet) return IOException(App.str(R.string.unanswered_old_stays), why)
+        val size = try { dst.fileSize(target) } catch (_: FileNotFoundException) { -1L } catch (_: IOException) { null }
+        if (size == null) { p.warn(App.str(R.string.incomplete_left, name)); return why }
+        if (size == all) return IOException(App.str(R.string.unanswered_left, name), why)
+        try { remove(dst, target, false) } catch (_: Exception) { p.warn(App.str(R.string.incomplete_left, name)); return why }
+        return IOException(App.str(R.string.unanswered_removed, name), why)
     }
 
     /** Removes the half-written [target]. When even that can't be done, a warning says it may still be there. */
