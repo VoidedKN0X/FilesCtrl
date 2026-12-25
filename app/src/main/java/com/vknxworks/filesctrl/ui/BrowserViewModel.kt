@@ -165,7 +165,7 @@ class BrowserViewModel(start: Location? = null) : ViewModel() {
         if (v.unlocked) { navigate(Location(id, "/")); return }
         val saved = App.vaultPasswords.get(id)
         if (saved != null) unlockVault(id, saved, remember = false, fromSaved = true)
-        else vaultPrompt = VaultPrompt(id, vaultTitle(id), message = if (App.vaultPasswords.asksAgain(id)) App.str(R.string.vault_password_asks_again) else null)
+        else vaultPrompt = VaultPrompt(id, vaultTitle(id), message = if (App.vaultPasswords.unreadable) App.str(R.string.vault_passwords_damaged) else if (App.vaultPasswords.asksAgain(id)) App.str(R.string.vault_password_asks_again) else null)
     }
 
     /** Unlocks off the main thread; on success opens the vault (or reloads, when already in it). */
@@ -177,7 +177,7 @@ class BrowserViewModel(start: Location? = null) : ViewModel() {
                 try {
                     val v = App.vfs.vault(id) ?: throw java.io.IOException(App.str(R.string.vault_locked))
                     v.unlock(password)
-                    if (remember) try { App.vaultPasswords.save(id, password); App.lookForOldPasswords() } catch (_: java.io.IOException) {}
+                    if (remember) try { App.vaultPasswords.save(id, password); App.lookForOldPasswords() } catch (_: java.io.IOException) { App.notSaved() }
                     null
                 } catch (e: Exception) {
                     e

@@ -247,7 +247,7 @@ private fun UnreadableSaved() {
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Text(stringResource(R.string.unreadable_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CtrlColors.Text)
-        Text(stringResource(R.string.unreadable_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
+        Text(stringResource(if (App.savedDamaged()) R.string.damaged_body else R.string.unreadable_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(
                 enabled = !busy,
@@ -274,7 +274,7 @@ private fun UnreadableSaved() {
             sensitive = true,
             onDismissRequest = { confirm = false },
             title = { Text(stringResource(R.string.unreadable_start_empty_title)) },
-            text = { Text(stringResource(R.string.unreadable_start_empty_body)) },
+            text = { Text(stringResource(if (App.savedDamaged()) R.string.damaged_start_empty_body else R.string.unreadable_start_empty_body)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirm = false

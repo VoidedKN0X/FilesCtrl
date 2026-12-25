@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.data
 
+import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import android.content.Context
 import com.vknxworks.filesctrl.data.crypto.KeystoreText
 import com.vknxworks.filesctrl.data.crypto.PrefTexts
@@ -178,7 +179,7 @@ data class NetServer(
  */
 class ServerStore(context: Context, private val locks: Locks, private val sealer: SealedPrefs) {
     private val vault: LockVault get() = locks.current
-    private val entry = SealedEntry(PrefTexts(context.getSharedPreferences("servers", Context.MODE_PRIVATE)), sealer)
+    private val entry = SealedEntry(PrefTexts(TwicePrefs.of(context, "servers")), sealer)
     private val secrets = KeystoreText("filesctrl_servers")
     /** The list itself. Only for code in this class that runs after, or as part of, the first load. */
     private val items = mutableStateListOf<NetServer>()
@@ -214,6 +215,9 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
             awaitLoaded()
             return lockedNow
         }
+
+    /** Not only the key is missing: the file itself can't be read, nor its copy. */
+    val damaged: Boolean get() = entry.damaged
 
     /** The saved list is sealed and can't be opened: it stays as it is, and nothing is written over it. */
     @Volatile private var unreadableNow = false
@@ -259,6 +263,7 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
 
     @Synchronized
     private fun load() {
+        entry.reload()
         val raw = if (entry.shut()) null else entry.read() ?: "[]"
         val list = ArrayList<NetServer>()
         val keptNow = HashMap<String, KeptSecrets>()
@@ -533,10 +538,16 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
     }
 
+    /** Removes it for good. Throws [java.io.IOException] (and changes nothing) when that couldn't be saved. */
     fun remove(id: String) {
-        all.removeAll { it.id == id }
-        synchronized(this) { kept.remove(id); showAsking() }
-        try { persist() } catch (_: java.io.IOException) {}
+        awaitLoaded()
+        if (unreadableNow) throw java.io.IOException(App.str(R.string.unreadable_cant_save_server))
+        try {
+            entry.write(serialize(all.filter { it.id != id }, kept - id))
+        } catch (e: java.io.IOException) {
+            throw java.io.IOException(App.str(R.string.not_removed), e)
+        }
+        synchronized(this) { items.removeAll { it.id == id }; kept.remove(id); showAsking() }
         listeners.forEach { it(id) }
     }
 

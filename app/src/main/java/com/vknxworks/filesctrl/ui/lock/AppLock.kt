@@ -379,6 +379,7 @@ class AppLockViewModel : ViewModel() {
 
     /** Asks the secure hardware itself, before any PIN: a phone update can make the key behind it useless. */
     suspend fun checkKey(): Boolean {
+        withContext(Dispatchers.Default) { App.locks.reload() }
         keyLost = vault.enabled && withContext(Dispatchers.Default) { vault.checkPinKey() } == LockVault.PinKey.Lost
         return keyLost
     }
@@ -479,7 +480,7 @@ fun disableLock() {
     App.servers.unsealAll()
     App.vaultPasswords.unsealAll()
     // Passwords in a list that was kept aside still need this lock's key.
-    if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.vault.disable()
+    if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }
@@ -492,7 +493,8 @@ fun disableLock() {
  */
 fun resetLock() {
     App.scope.launch {
-        App.vault.startReset(LockReset.ERASE)
+        // Not written down: [LockReset.run] tries once more and says so.
+        runCatching { App.vault.startReset(LockReset.ERASE) }
         runCatching { App.vfs.closeAll() }
         val ok = LockReset.run(App.vault, LockReset.ERASE, eraseAll = { LockReset.eraseApp(App.context) }) { error("FilesCtrl erases everything") }
         if (!ok) LockReset.tellFailed(App.context)

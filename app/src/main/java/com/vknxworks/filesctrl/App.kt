@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import android.app.Activity
 import android.app.Application
 import android.os.Bundle
@@ -101,6 +103,7 @@ object App {
         bookmarks = Bookmarks(context, sealer)
         vfs = VfsRegistry(context, servers)
         lock = com.vknxworks.filesctrl.data.LockSettings(context)
+        settingsKept()
         if (settings.shizuku) com.vknxworks.filesctrl.shizuku.ShellFiles.listen()
         bookmarks.onChange { com.vknxworks.filesctrl.shortcuts.Shortcuts.updateDynamic(context) }
         servers.onChange { id ->
@@ -126,15 +129,38 @@ object App {
             // Often the secure storage only takes a moment.
             bookmarks.awaitLoaded()
             for (pause in listOf(1_000L, 4_000L, 15_000L, 60_000L, 300_000L)) {
-                if (!servers.unreadable && !bookmarks.unreadable) break
+                if (!servers.unreadable && !bookmarks.unreadable && !vaultPasswords.unreadable) break
                 Thread.sleep(pause)
                 retryUnreadable()
             }
         }.start()
     }
 
+    /** The files with the servers or bookmarks are damaged; the phone's secure storage has nothing to do with it. */
+    fun savedDamaged(): Boolean = servers.damaged || bookmarks.damaged
+
     /** The servers and bookmarks may only be waiting for the phone's secure storage to answer. */
     fun onlyBusy(): Boolean = sealer.busy
+
+    /** Asks what to do about settings that can't be read: once per start, and when a change was refused. */
+    var askAboutSettings by androidx.compose.runtime.mutableStateOf(false)
+
+    private fun settingsUnreadable() = settings.unreadable || lock.unreadable
+
+    /** Settings can be saved. If not, nothing changes and the question comes (back). */
+    fun settingsKept(): Boolean = !settingsUnreadable().also { if (it) askAboutSettings = true }
+
+    /** Looks for the settings again. True when they are there. Off the main thread. */
+    fun retrySettings(): Boolean {
+        settings.reload()
+        lock.reload()
+        return !settingsUnreadable()
+    }
+
+    /** Your own choice: what can't be read is put aside, and those settings start with the defaults. Off the main thread. */
+    fun startSettingsOver() {
+        if (!retrySettings() && !(settings.startNew() && lock.startNew())) throw java.io.IOException("not saved")
+    }
 
     /** Something you changed couldn't be saved; it lasts until the app stops. */
     fun notSaved() {
@@ -150,6 +176,7 @@ object App {
             sealer.retry()
             servers.retryUnreadable()
             bookmarks.retryUnreadable()
+            vaultPasswords.retryUnreadable()
         }
         notifyRoots()
     }
@@ -205,6 +232,7 @@ object App {
     }
 
     fun onUnlocked() {
+        locks.opened()
         servers.unlockSecrets()
         notifyRoots()
         lookForOldPasswords()

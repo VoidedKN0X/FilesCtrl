@@ -894,6 +894,7 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <string name="error_http_public">Plain HTTP is only for servers on your own network or VPN. %1$s is on the internet: turn on HTTPS instead.</string>
 
+    <string name="not_removed">Couldn\'t be deleted from this phone, so nothing changed. Is the storage full?</string>
     <string name="not_saved">Not saved: the phone\'s secure storage doesn\'t give the key. Try again in a moment.</string>
     <string name="lock_off_not_now">The lock stays on: some saved passwords can\'t be opened right now, and turning it off would lose them. Try again later.</string>
     <string name="lock_key_lost">Your PIN isn\'t wrong: this phone can\'t use the secure key behind it any more. That can happen after a phone update. Nothing was deleted.</string>
@@ -920,6 +921,7 @@
     <string name="old_passwords_enter">Enter the PIN you had before you reset the lock</string>
     <string name="old_passwords_next">Show those from another reset</string>
     <string name="old_passwords_back">Your old passwords and keys are back</string>
+    <string name="old_passwords_no_pin">This old lock turns out to have no PIN any more, so nothing can be opened with it.</string>
     <string name="old_passwords_other">The PIN is right, but nothing that is left was locked with it.</string>
     <string name="old_passwords_not_saved">They couldn\'t be saved, so nothing was changed. Try again later.</string>
     <string name="old_passwords_fingerprint_failed">Your fingerprint couldn\'t open them. Nothing was changed.</string>
@@ -947,4 +949,21 @@
     <string name="edit_not_kept">The file there may be incomplete. Save it again from the other app.</string>
     <string name="sync_nothing_deleted">Nothing was deleted, because not every copy could be checked</string>
     <string name="place_not_writable">Nothing can be written there, so nothing was replaced</string>
+    <string name="failed_connection_lost">%1$s failed: the connection to the server was lost.</string>
+    <string name="kept_in_the_way">What was in the way of %1$s couldn\'t be deleted. It\'s now called %2$s</string>
+    <string name="vault_file_damaged">This vault file is damaged or cut off.</string>
+    <string name="not_the_file_server">%1$s: something other than the file server answered, a sign-in page for example. Nothing was changed.</string>
+    <string name="damaged_body">The file on this phone that they are kept in is damaged, and so is its second copy. Nothing has been deleted. Files on this phone work as always.</string>
+    <string name="damaged_start_empty_body">Only do this if trying again doesn\'t help. The damaged file is kept on this phone, but FilesCtrl can\'t read it. You can then add your servers and bookmarks again.</string>
+    <string name="vault_passwords_damaged">Your saved vault passwords can\'t be read: the file they are in is damaged. Type the vault\'s password.</string>
+    <string name="vault_passwords_damaged_forget">The saved passwords can\'t be read. Tap to delete them, so new ones can be saved.</string>
+    <string name="settings_unreadable">Your settings can\'t be read</string>
+    <string name="settings_unreadable_body">The file with your settings is damaged or empty. Nothing was changed. Until it can be read, the standard settings count, with everything that hides or protects something turned on, and changes to settings aren\'t saved.</string>
+    <string name="settings_unreadable_try_again">Try again</string>
+    <string name="settings_unreadable_start_over">Start over</string>
+    <string name="settings_unreadable_still">The settings still can\'t be read.</string>
+    <string name="settings_unreadable_sure">Start over with the standard settings?</string>
+    <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept.</string>
+    <string name="settings_unreadable_back">Back</string>
+    <string name="settings_unreadable_failed">That didn\'t work.</string>
 </resources>

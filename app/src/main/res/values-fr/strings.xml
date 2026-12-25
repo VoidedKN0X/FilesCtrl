@@ -888,6 +888,7 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <string name="error_http_public">Le HTTP simple est réservé aux serveurs de votre propre réseau ou VPN. %1$s est sur Internet : activez HTTPS.</string>
 
+    <string name="not_removed">Impossible de le supprimer de ce téléphone : rien n\'a changé. Le stockage est-il plein ?</string>
     <string name="not_saved">Non enregistré : le stockage sécurisé du téléphone ne donne pas la clé. Réessayez dans un instant.</string>
     <string name="lock_off_not_now">Le verrouillage reste actif : certains mots de passe enregistrés ne peuvent pas être ouverts pour l\'instant, et le désactiver les ferait perdre. Réessayez plus tard.</string>
     <string name="lock_key_lost">Votre code PIN n\'est pas faux : ce téléphone ne peut plus utiliser la clé sécurisée qui se trouve derrière. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé.</string>
@@ -914,6 +915,7 @@
     <string name="old_passwords_enter">Saisissez le code PIN d\'avant la réinitialisation du verrouillage</string>
     <string name="old_passwords_next">Afficher ceux d\'une autre réinitialisation</string>
     <string name="old_passwords_back">Vos anciens mots de passe et clés sont de retour</string>
+    <string name="old_passwords_no_pin">Cet ancien verrouillage n\'a en fait plus de code, il ne peut donc plus rien ouvrir.</string>
     <string name="old_passwords_other">Le code est bon, mais rien de ce qui reste n\'était verrouillé avec lui.</string>
     <string name="old_passwords_not_saved">Impossible de les enregistrer, rien n\'a donc été modifié. Réessayez plus tard.</string>
     <string name="old_passwords_fingerprint_failed">Votre empreinte n\'a pas pu les ouvrir. Rien n\'a été modifié.</string>
@@ -941,4 +943,21 @@
     <string name="edit_not_kept">Le fichier là-bas est peut-être incomplet. Enregistrez-le à nouveau depuis l\'autre application.</string>
     <string name="sync_nothing_deleted">Rien n\'a été supprimé, car toutes les copies n\'ont pas pu être vérifiées</string>
     <string name="place_not_writable">Rien ne peut être écrit à cet endroit, donc rien n\'a été remplacé</string>
+    <string name="failed_connection_lost">%1$s a échoué : la connexion au serveur a été perdue.</string>
+    <string name="kept_in_the_way">Ce qui gênait %1$s n\'a pas pu être supprimé. Cela s\'appelle maintenant %2$s</string>
+    <string name="vault_file_damaged">Ce fichier du coffre est endommagé ou tronqué.</string>
+    <string name="not_the_file_server">%1$s : autre chose que le serveur de fichiers a répondu, par exemple une page de connexion. Rien n\'a été modifié.</string>
+    <string name="damaged_body">Le fichier de ce téléphone dans lequel ils sont gardés est endommagé, et sa deuxième copie aussi. Rien n\'a été supprimé. Les fichiers de ce téléphone fonctionnent comme d\'habitude.</string>
+    <string name="damaged_start_empty_body">Ne le faites que si réessayer ne suffit pas. Le fichier endommagé reste sur ce téléphone, mais FilesCtrl ne peut pas le lire. Vous pourrez ensuite ajouter de nouveau vos serveurs et favoris.</string>
+    <string name="vault_passwords_damaged">Vos mots de passe de coffre enregistrés sont illisibles : le fichier qui les contient est endommagé. Saisissez le mot de passe du coffre.</string>
+    <string name="vault_passwords_damaged_forget">Les mots de passe enregistrés sont illisibles. Touchez pour les supprimer, afin de pouvoir en enregistrer de nouveaux.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
 </resources>

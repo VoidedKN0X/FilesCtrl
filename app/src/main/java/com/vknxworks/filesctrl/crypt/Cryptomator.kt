@@ -424,7 +424,7 @@ class VaultCryptor(val key: Masterkey) {
 }
 
 /** A file in the vault was changed or damaged (its authentication tag doesn't match). */
-class VaultDataException : IOException("Damaged vault file")
+class VaultDataException : IOException(com.vknxworks.filesctrl.App.str(com.vknxworks.filesctrl.R.string.vault_file_damaged))
 
 private class DecryptingInputStream(
     private val cryptor: VaultCryptor,

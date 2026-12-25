@@ -314,6 +314,7 @@ object Ops {
             val incoming = (plan.create + plan.copy).toHashSet()
             val (inTheWay, extra) = deletes.partition { it in incoming }
             val aside = ArrayList<Pair<String, String>>()
+            try {
             for (rel in inTheWay) {
                 coroutineContext.ensureActive()
                 t.checkPause()
@@ -345,14 +346,19 @@ object Ops {
             }
             // Deleting comes last, and only when everything that was copied is known to have arrived.
             if (!whole && deletes.isNotEmpty()) t.warnings += App.str(R.string.sync_nothing_deleted)
-            for ((rel, path) in aside.map { (r, p) -> r to p } + extra.map { it to Paths.join(dst.path, it) }) {
+            for ((rel, path) in aside.toList() + extra.map { it to Paths.join(dst.path, it) }) {
                 if (!whole) break
                 coroutineContext.ensureActive()
                 t.checkPause()
                 checkInside(to, path, dst.path)
                 t.detail = rel
                 tr.deleteTree(to, to.stat(path))
+                aside.removeAll { it.second == path }
                 t.filesDone++
+            }
+            } finally {
+                // Stopped or failed before the end: say under which name it still is.
+                for ((rel, path) in aside) t.warnings += App.str(R.string.kept_in_the_way, rel, Paths.name(path))
             }
         }
 

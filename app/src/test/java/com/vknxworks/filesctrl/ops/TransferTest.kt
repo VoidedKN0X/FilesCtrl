@@ -41,6 +41,7 @@ class TransferTest {
         var readOnlyServer = false
         /** This many deletes fail before one works. */
         var failDeletes = 0
+        var undeletable: (String) -> Boolean = { false }
         var links = emptySet<String>()
         var afterWrite: (String) -> Unit = {}
         val deleted = ArrayList<String>()
@@ -72,6 +73,7 @@ class TransferTest {
         var alsoGone: File? = null
         override fun delete(path: String, isDir: Boolean) {
             if (path == "/one") alsoGone?.let { it.delete(); throw IOException("no answer") }
+            if (undeletable(path)) throw IOException("in use")
             if (failDeletes-- > 0) throw IOException("connection reset"); d.delete(path, isDir); deleted += path
         }
         override fun rename(from: String, to: String) {
@@ -374,6 +376,15 @@ class TransferTest {
         a.statFails = false
         runBlocking { transfer().deleteAll(items, true) {} }
         assertFalse(File(aDir, "two").exists())
+    }
+
+    @Test fun anOldFileThatCannotBeDeletedIsNamed() {
+        put(aDir, "one"); put(aDir, "f/one", "old".toByteArray()); a.undeletable = { ".filesctrl-" in it && File(aDir, it).readText() == "old" }
+        paste("/one", conflict = Conflict.Replace, to = Location(a.id, "/f"))
+        assertArrayEquals(data, File(aDir, "f/one").readBytes())
+        val left = leftovers(aDir).single()
+        assertEquals("old", File(aDir, "f/$left").readText())
+        assertEquals("$warnings", 1, warnings.size)
     }
 
     @Test fun temporaryNamesFitAndTellThemselves() {

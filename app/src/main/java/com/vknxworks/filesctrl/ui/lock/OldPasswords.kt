@@ -105,7 +105,7 @@ fun OldPasswordsScreen(onClose: () -> Unit) {
     var error by remember(old.id) { mutableStateOf<String?>(null) }
     // Null while the phone is being asked.
     var key by remember(old.id) { mutableStateOf<LockVault.PinKey?>(null) }
-    LaunchedEffect(old.id) { key = withContext(Dispatchers.Default) { old.vault.checkPinKey() } }
+    LaunchedEffect(old.id) { key = withContext(Dispatchers.Default) { old.vault.checkPinKey(startAgain = false) } }
 
     // The old lock is open: true when its passwords are back.
     suspend fun take() {
@@ -143,10 +143,15 @@ fun OldPasswordsScreen(onClose: () -> Unit) {
     KeyLostScreen(
         title = stringResource(R.string.old_passwords),
         message = stringResource(R.string.old_passwords_body, DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(old.at))) +
-            if (key == LockVault.PinKey.Lost) " " + stringResource(R.string.old_passwords_still_lost) else "",
+            when {
+                key == LockVault.PinKey.Lost -> " " + stringResource(R.string.old_passwords_still_lost)
+                // Its record couldn't be read before, and turns out to have no PIN.
+                key != null && !old.vault.enabled -> " " + stringResource(R.string.old_passwords_no_pin)
+                else -> ""
+            },
         error = error,
     ) {
-        CtrlButton(enabled = !busy && key != null && key != LockVault.PinKey.Lost, onClick = { error = null; typing = true }, modifier = Modifier.fillMaxWidth()) {
+        CtrlButton(enabled = !busy && old.vault.enabled && key != null && key != LockVault.PinKey.Lost, onClick = { error = null; typing = true }, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.old_passwords_pin))
         }
         if (fingerprint) TextButton(
@@ -169,7 +174,7 @@ fun OldPasswordsScreen(onClose: () -> Unit) {
                 busy = true
                 error = null
                 scope.launch {
-                    key = withContext(Dispatchers.Default) { old.vault.checkPinKey() }
+                    key = withContext(Dispatchers.Default) { old.vault.checkPinKey(startAgain = false) }
                     busy = false
                     if (key == LockVault.PinKey.Lost) error = context.getString(R.string.lock_key_still_lost)
                 }

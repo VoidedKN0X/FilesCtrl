@@ -841,6 +841,7 @@
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <string name="error_http_public">Gewone HTTP is alleen voor servers op je eigen netwerk of VPN. %1$s staat op het internet: zet HTTPS aan.</string>
 
+    <string name="not_removed">Kon niet van deze telefoon verwijderd worden, dus er is niets veranderd. Is de opslag vol?</string>
     <string name="not_saved">Niet bewaard: de beveiligde opslag van de telefoon geeft de sleutel niet. Probeer het zo meteen opnieuw.</string>
     <string name="lock_off_not_now">De vergrendeling blijft aan: sommige bewaarde wachtwoorden kunnen nu niet geopend worden, en ze zouden verloren gaan als je haar uitzet. Probeer het later opnieuw.</string>
     <string name="lock_key_lost">Je pincode is niet fout: deze telefoon kan de beveiligde sleutel erachter niet meer gebruiken. Dat kan na een update van de telefoon gebeuren. Er is niets verwijderd.</string>
@@ -867,6 +868,7 @@
     <string name="old_passwords_enter">Voer de pincode in van voor je de vergrendeling opnieuw instelde</string>
     <string name="old_passwords_next">Die van een andere keer tonen</string>
     <string name="old_passwords_back">Je oude wachtwoorden en sleutels zijn terug</string>
+    <string name="old_passwords_no_pin">Deze oude vergrendeling blijkt geen pincode meer te hebben, dus er kan niets mee worden geopend.</string>
     <string name="old_passwords_other">De pincode klopt, maar niets van wat er nog staat was ermee vergrendeld.</string>
     <string name="old_passwords_not_saved">Ze konden niet bewaard worden, dus er is niets veranderd. Probeer het later opnieuw.</string>
     <string name="old_passwords_fingerprint_failed">Je vingerafdruk kon ze niet openen. Er is niets veranderd.</string>
@@ -894,4 +896,21 @@
     <string name="edit_not_kept">Het bestand daar kan onvolledig zijn. Bewaar het opnieuw vanuit de andere app.</string>
     <string name="sync_nothing_deleted">Er is niets verwijderd, omdat niet elke kopie nagekeken kon worden</string>
     <string name="place_not_writable">Daar kan niets geschreven worden, dus er is niets vervangen</string>
+    <string name="failed_connection_lost">%1$s is mislukt: de verbinding met de server is verbroken.</string>
+    <string name="kept_in_the_way">Wat %1$s in de weg stond, kon niet worden verwijderd. Het heet nu %2$s</string>
+    <string name="vault_file_damaged">Dit kluisbestand is beschadigd of afgebroken.</string>
+    <string name="not_the_file_server">%1$s: iets anders dan de bestandsserver gaf antwoord, bijvoorbeeld een aanmeldpagina. Er is niets veranderd.</string>
+    <string name="damaged_body">Het bestand op deze telefoon waarin ze bewaard worden is beschadigd, en de tweede kopie ook. Er is niets verwijderd. Bestanden op deze telefoon werken zoals altijd.</string>
+    <string name="damaged_start_empty_body">Doe dit alleen als opnieuw proberen niet helpt. Het beschadigde bestand blijft op deze telefoon, maar FilesCtrl kan het niet lezen. Daarna kun je je servers en bladwijzers opnieuw toevoegen.</string>
+    <string name="vault_passwords_damaged">Je bewaarde kluiswachtwoorden zijn niet te lezen: het bestand waarin ze staan is beschadigd. Typ het wachtwoord van de kluis.</string>
+    <string name="vault_passwords_damaged_forget">De bewaarde wachtwoorden zijn niet te lezen. Tik om ze te verwijderen, zodat er nieuwe bewaard kunnen worden.</string>
+    <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>
+    <string name="settings_unreadable_body">Het bestand met je instellingen is beschadigd of leeg. Er is niets gewijzigd. Zolang het niet gelezen kan worden, gelden de standaardinstellingen, met alles wat iets verbergt of beschermt ingeschakeld, en worden wijzigingen van instellingen niet bewaard.</string>
+    <string name="settings_unreadable_try_again">Opnieuw proberen</string>
+    <string name="settings_unreadable_start_over">Opnieuw beginnen</string>
+    <string name="settings_unreadable_still">De instellingen kunnen nog steeds niet gelezen worden.</string>
+    <string name="settings_unreadable_sure">Opnieuw beginnen met de standaardinstellingen?</string>
+    <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard.</string>
+    <string name="settings_unreadable_back">Terug</string>
+    <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
 </resources>

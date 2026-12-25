@@ -222,12 +222,12 @@ fun SettingsScreen() {
                 val saved = App.vaultPasswords.count
                 NavItem(
                     Icons.Outlined.Password, stringResource(R.string.vault_forget_all),
-                    if (saved > 0) App.plural(R.plurals.vault_forget_all_subtitle, saved, saved) else stringResource(R.string.vault_forget_all_none),
+                    if (App.vaultPasswords.unreadable) stringResource(R.string.vault_passwords_damaged_forget) else if (saved > 0) App.plural(R.plurals.vault_forget_all_subtitle, saved, saved) else stringResource(R.string.vault_forget_all_none),
                 ) {
-                    if (saved > 0) {
-                        App.vaultPasswords.forgetAll()
+                    if (saved > 0 || App.vaultPasswords.unreadable) {
+                        val gone = App.vaultPasswords.forgetAll()
                         App.lookForOldPasswords()
-                        Toast.makeText(ctx, R.string.vault_password_forgotten, Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, if (gone) R.string.vault_password_forgotten else R.string.not_removed, Toast.LENGTH_LONG).show()
                     }
                 }
             }

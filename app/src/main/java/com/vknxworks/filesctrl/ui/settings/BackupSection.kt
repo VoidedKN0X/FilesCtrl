@@ -58,13 +58,14 @@ fun BackupSection() {
         if (uri == null) return@rememberLauncherForActivityResult
         val places = includePlaces
         scope.launch {
-            val ok = runCatching {
+            val done = runCatching {
                 withContext(Dispatchers.IO) {
                     val text = SettingsBackup.export(places, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException("no stream")
                 }
-            }.isSuccess
-            Toast.makeText(ctx, if (ok) R.string.backup_saved else R.string.backup_save_failed, Toast.LENGTH_LONG).show()
+            }
+            val shut = places && (App.servers.unreadable || App.bookmarks.unreadable)
+            Toast.makeText(ctx, if (done.isSuccess) R.string.backup_saved else if (shut) R.string.unreadable_title else R.string.backup_save_failed, Toast.LENGTH_LONG).show()
         }
     }
 

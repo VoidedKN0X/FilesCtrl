@@ -224,7 +224,11 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             if (e is CrossDeviceException) return false
             throw e
         }
-        if (aside != null) deleteTree(v, v.stat(aside))
+        if (aside != null) {
+            // The move is done. When only the old one can't be deleted, say where it is.
+            var gone = false
+            try { deleteTree(v, v.stat(aside)); gone = true } catch (_: IOException) {} finally { if (!gone) p.warn(App.str(R.string.kept_in_the_way, src.name, Paths.name(aside))) }
+        }
         return true
     }
 

@@ -6,11 +6,13 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.data.lock.LockVault
 import com.vknxworks.filesctrl.data.lock.Locks
+import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import java.io.IOException
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -27,7 +29,11 @@ import javax.crypto.spec.GCMParameterSpec
  */
 class VaultPasswords(context: Context, private val locks: Locks) {
     private val vault: LockVault get() = locks.current
-    private val sp = context.getSharedPreferences("vault_passwords", Context.MODE_PRIVATE)
+    private val sp = TwicePrefs.of(context, "vault_passwords")
+
+    /** Something was saved and neither it nor its copy can be read. Nothing is saved until [forgetAll]. */
+    var unreadable by mutableStateOf(sp.unreadable)
+        private set
 
     /** How many are saved, for Settings. */
     var count by mutableIntStateOf(sp.all.size)
@@ -50,18 +56,31 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     fun save(vaultId: String, password: CharArray) {
         val s = String(password)
         val sealed = if (vault.enabled) vault.seal(s) ?: throw IOException(App.str(R.string.filesctrl_is_locked_unlock_it_to)) else s
-        sp.edit().putString(key(vaultId), encrypt(sealed)).commit()
+        if (!sp.edit().putString(key(vaultId), encrypt(sealed)).commit()) throw notSaved()
         count = sp.all.size
     }
 
-    fun forget(vaultId: String) {
-        sp.edit().remove(key(vaultId)).commit()
+    /** False: it couldn't be deleted from the phone, so it is still saved. */
+    fun forget(vaultId: String): Boolean {
+        val k = key(vaultId)
+        val gone = sp.goneOrAsBefore(k) { sp.edit().remove(k).commit() }
+        count = sp.all.size
+        return gone
+    }
+
+    /** Looks again after [unreadable]. */
+    fun retryUnreadable() {
+        if (!sp.reload()) return
+        unreadable = sp.unreadable
         count = sp.all.size
     }
 
-    fun forgetAll() {
-        sp.edit().clear().commit()
-        count = 0
+    /** Deletes all of them, also what couldn't be read, with its copies. False: something is left on the phone. */
+    fun forgetAll(): Boolean {
+        val gone = sp.goneOrAsBefore("") { sp.forget() }
+        unreadable = sp.unreadable
+        count = sp.all.size
+        return gone
     }
 
     /** The app lock was turned on (its vault is open): encrypt every saved password with its key too. */
@@ -86,7 +105,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     fun sealedByOther(): Boolean = plains().values.any { it != null && LockVault.isSealed(it) && vault.open(it) == null }
 
     /** The phone's secure storage doesn't give the key of something, so it can't be told which lock it needs. */
-    fun mayHoldMore(): Boolean = plains().values.any { it == null }
+    fun mayHoldMore(): Boolean = unreadable || plains().values.any { it == null }
 
     /** The vault's password is saved, but only a lock that was set aside opens it. */
     fun asksAgain(vaultId: String): Boolean = has(vaultId) && get(vaultId) == null

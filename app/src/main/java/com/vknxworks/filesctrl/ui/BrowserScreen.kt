@@ -597,9 +597,9 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
                         leadingIcon = { Icon(Icons.Outlined.Password, null) },
                         onClick = {
                             menu = false
-                            App.vaultPasswords.forget(vm.location.vfsId)
+                            val gone = App.vaultPasswords.forget(vm.location.vfsId)
                             App.lookForOldPasswords()
-                            Toast.makeText(ctx, App.str(R.string.vault_password_forgotten), Toast.LENGTH_SHORT).show()
+                            Toast.makeText(ctx, App.str(if (gone) R.string.vault_password_forgotten else R.string.not_removed), Toast.LENGTH_LONG).show()
                         },
                     )
                     val marked = App.bookmarks.contains(vm.location)

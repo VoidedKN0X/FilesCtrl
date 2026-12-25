@@ -300,7 +300,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         var error: IOException? = null
         val req = Request.Builder().url(url(path)).put(Upload(pipe)).build()
         val worker = thread(name = "webdav-put") {
-            try { exec(req, App.str(R.string.saving), path).close() } catch (e: IOException) { error = e } finally {
+            try { change(req, App.str(R.string.saving), path) { exists(path) } } catch (e: IOException) { error = e } finally {
                 try { pipe.source.close() } catch (_: Exception) {}
             }
         }
@@ -322,19 +322,19 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
 
     override fun mkdir(path: String) {
         if (exists(path)) throw IOException(App.str(R.string.already_exists, Paths.name(path)))
-        exec(Request.Builder().url(url(path, true)).method("MKCOL", Once()).build(), App.str(R.string.creating_folder), path).close()
+        change(Request.Builder().url(url(path, true)).method("MKCOL", Once()).build(), App.str(R.string.creating_folder), path) { exists(path) }
     }
 
     override fun createFile(path: String) {
         if (exists(path)) throw IOException(App.str(R.string.already_exists, Paths.name(path)))
-        exec(Request.Builder().url(url(path)).put(Once()).build(), App.str(R.string.creating_file), path).close()
+        change(Request.Builder().url(url(path)).put(Once()).build(), App.str(R.string.creating_file), path) { exists(path) }
     }
 
     override fun delete(path: String, isDir: Boolean) {
         // Deleting a folder here takes everything in it along, also what isn't listed (names that can't be used, files
         // added a moment ago). It should only ever take an empty one.
         if (isDir && hrefPath(url(path, true).encodedPath).let { self -> propfind(path, 1, true).any { hrefPath(it.href) != self } }) throw IOException(App.str(R.string.failed_folder_isn_t_empty, App.str(R.string.deleting), " (${Paths.name(path)})"))
-        exec(Request.Builder().url(url(path, isDir)).delete(Once()).build(), App.str(R.string.deleting), path).close()
+        change(Request.Builder().url(url(path, isDir)).delete(Once()).build(), App.str(R.string.deleting), path) { !exists(path) }
     }
 
     override fun rename(from: String, to: String) {
@@ -343,7 +343,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
             .header("Destination", url(to, dir).toString())
             .header("Overwrite", "F")
             .build()
-        exec(req, App.str(R.string.renaming), from).close()
+        change(req, App.str(R.string.renaming), from) { exists(to) && !exists(from) }
     }
 
     override fun space(path: String): Space? = try {
@@ -361,6 +361,20 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         is java.net.UnknownHostException -> IOException(App.str(R.string.unknown_server_address, server.host))
         // Android's network security policy refused plain HTTP.
         is java.net.UnknownServiceException -> IOException(App.str(R.string.err_cleartext_blocked, server.host))
-        else -> IOException(App.str(R.string.failed_3, what, e.message ?: e.javaClass.simpleName))
+        // OkHttp's own words are English and carry the server's address.
+        is java.net.SocketException, is java.io.EOFException, is java.net.ProtocolException, is okhttp3.internal.http2.StreamResetException -> IOException(App.str(R.string.failed_connection_lost, what), e)
+        else -> if (e.message.orEmpty().startsWith("unexpected end of stream")) IOException(App.str(R.string.failed_connection_lost, what), e)
+        else IOException(App.str(R.string.failed_3, what, e.message ?: e.javaClass.simpleName))
+    }
+
+    /**
+     * Sends a change that needs no answer but "done". Servers say that with 201 or 204. A 200 with a page can be something in
+     * between, such as a sign-in page, and a 207 can say that it failed for a part: then [done] looks whether it's so.
+     */
+    private fun change(req: Request, what: String, path: String, done: () -> Boolean) {
+        val unsure = exec(req, what, path).use { it.code == 207 || it.code == 200 && it.body?.contentType()?.subtype?.contains("html") == true }
+        if (!unsure) return
+        val really = try { done() } catch (_: IOException) { false }
+        if (!really) throw IOException(App.str(R.string.not_the_file_server, what))
     }
 }

@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl.data
 
 import com.vknxworks.filesctrl.App
+import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.fs.LocalVfs
 import com.vknxworks.filesctrl.fs.Location
 import com.vknxworks.filesctrl.fs.RemoteVfs
@@ -40,6 +41,7 @@ object SettingsBackup {
         s.copy(password = "", privateKey = "", hostKey = "", certPin = "", httpAcceptedHost = "")
 
     fun export(includePlaces: Boolean, appVersion: String, now: String): String {
+        if (!App.settingsKept()) throw java.io.IOException(App.str(R.string.settings_unreadable))
         val s = App.settings
         val lock = App.lock
         val o = JSONObject().put("format", FORMAT).put("version", VERSION).put("appVersion", appVersion).put("createdAt", now)
@@ -54,6 +56,8 @@ object SettingsBackup {
                 .put("lockTimeoutSeconds", lock.lockTimeoutSeconds).put("hideScreenshots", lock.hideScreenshots).put("hideRecents", lock.hideRecents),
         )
         if (includePlaces) {
+            // A file without them would look as if there were none.
+            if (App.servers.unreadable || App.bookmarks.unreadable) throw java.io.IOException(App.str(R.string.unreadable_title))
             o.put("servers", JSONArray().apply { App.servers.all.forEach { put(cleanServer(it).toJson { "" }) } })
             o.put("bookmarks", JSONArray().apply { App.bookmarks.all.forEach { put(JSONObject().put("name", it.name).put("loc", it.location.key)) } })
         }
@@ -64,7 +68,12 @@ object SettingsBackup {
         val o = runCatching { JSONObject(text) }.getOrNull() ?: throw BackupFormatException(newer = false)
         if (o.optString("format") != FORMAT) throw BackupFormatException(newer = false)
         if (o.optInt("version", 0) > VERSION) throw BackupFormatException(newer = true)
-        return Contents(o)
+        val c = Contents(o)
+        // A damaged list: said, not restored as if the rest were all there was.
+        for ((name, read) in listOf("servers" to c.servers.size, "bookmarks" to c.bookmarks.size)) {
+            if (o.has(name) && o.optJSONArray(name)?.length() != read) throw BackupFormatException(newer = false)
+        }
+        return c
     }
 
     /** What [restore] did: servers added, servers already here, bookmarks added. */
@@ -79,6 +88,8 @@ object SettingsBackup {
      * server). Nothing already here is removed. Call off the main thread.
      */
     fun restore(c: Contents): Result {
+        if (c.servers.isNotEmpty() && App.servers.unreadable || c.bookmarks.isNotEmpty() && App.bookmarks.unreadable) throw java.io.IOException(App.str(R.string.unreadable_title))
+        if (c.hasSettings && !App.settingsKept()) throw java.io.IOException(App.str(R.string.settings_unreadable))
         c.json.optJSONObject("settings")?.let { applySettings(it) }
         // Old server id in the file -> id here, so bookmarks on those servers point to the right one.
         val ids = HashMap<String, String>()

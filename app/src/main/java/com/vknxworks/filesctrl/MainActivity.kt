@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.filesctrl.ui.TabReselect
 import com.vknxworks.filesctrl.ui.theme.islandSource
@@ -148,6 +150,10 @@ class MainActivity : FragmentActivity() {
                         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                     }
                     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) { Root(this) }
+                    if (App.askAboutSettings && (!AppLockState.enabled || AppLockState.unlocked)) com.vknxworks.filesctrl.ui.SettingsNotice(
+                        { App.askAboutSettings = false },
+                        { withContext(Dispatchers.IO) { App.retrySettings() }.also { if (it) App.askAboutSettings = false } },
+                    ) { withContext(Dispatchers.IO) { App.startSettingsOver() }; App.askAboutSettings = false }
                 }
             }
         }

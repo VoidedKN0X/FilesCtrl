@@ -7,6 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.vknxworks.filesctrl.App
+import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import java.security.MessageDigest
 import java.security.SecureRandom
 import javax.crypto.SecretKeyFactory
@@ -21,7 +23,28 @@ import javax.crypto.spec.PBEKeySpec
  */
 class LockSettings(context: Context) {
     private val appContext = context.applicationContext
-    private val prefs = context.applicationContext.getSharedPreferences("app_lock", Context.MODE_PRIVATE)
+    private val prefs = TwicePrefs.of(context.applicationContext, "app_lock")
+
+    /** They can't be read, nor their copy: what hides is on, FilesCtrl locks as soon as you leave, and nothing is saved. */
+    val unreadable: Boolean get() = prefs.unreadable
+
+    /** Looks again after [unreadable]. */
+    fun reload() {
+        if (prefs.reload()) readAgain()
+    }
+
+    /** Your own choice: goes on with the defaults; what can't be read is put aside. */
+    fun startNew(): Boolean = prefs.startNew().also { if (it) readAgain() }
+
+    private fun readAgain() {
+        _pinSet = prefs.contains(KEY_PIN_HASH)
+        _bio = prefs.getBoolean(KEY_BIOMETRIC, false)
+        _timeout = savedTimeout()
+        _hideShots = hides(KEY_HIDE_SCREENSHOTS)
+        _hideRecents = hides(KEY_HIDE_RECENTS)
+    }
+
+    private fun hides(key: String) = prefs.unreadable || prefs.getBoolean(key, false)
 
     private var _pinSet by mutableStateOf(prefs.contains(KEY_PIN_HASH))
     val pinSet: Boolean get() = _pinSet
@@ -35,13 +58,13 @@ class LockSettings(context: Context) {
      * How long the app may sit in the background before it locks again: 0 = as soon as you leave, -1 = only when
      * the app restarts. Older versions offered 30 s, which now counts as "as soon as you leave" (never less safe).
      */
-    private var _timeout by mutableIntStateOf(
+    private var _timeout by mutableIntStateOf(savedTimeout())
+    private fun savedTimeout() =
         if (prefs.contains(KEY_LOCK_TIMEOUT)) prefs.getInt(KEY_LOCK_TIMEOUT, 0)
         else when (prefs.getInt(KEY_LOCK_AFTER, 0)) { 60 -> 60; 300 -> 300; 900 -> 900; else -> 0 }
-    )
     var lockTimeoutSeconds: Int
         get() = _timeout
-        set(v) { _timeout = v; prefs.edit().putInt(KEY_LOCK_TIMEOUT, v).remove(KEY_LOCK_AFTER).apply() }
+        set(v) { if (!App.settingsKept()) return; _timeout = v; prefs.edit().putInt(KEY_LOCK_TIMEOUT, v).remove(KEY_LOCK_AFTER).apply() }
 
     init {
         // Before 1.2.3 one setting, "Hide in screenshots and recent apps", did both. Only a choice the user made
@@ -55,16 +78,16 @@ class LockSettings(context: Context) {
     }
 
     /** FLAG_SECURE: screenshots and screen recordings show a blank screen. Off by default. */
-    private var _hideShots by mutableStateOf(prefs.getBoolean(KEY_HIDE_SCREENSHOTS, false))
+    private var _hideShots by mutableStateOf(hides(KEY_HIDE_SCREENSHOTS))
     var hideScreenshots: Boolean
         get() = _hideShots
-        set(v) { _hideShots = v; prefs.edit().putBoolean(KEY_HIDE_SCREENSHOTS, v).apply() }
+        set(v) { if (!App.settingsKept()) return; _hideShots = v; prefs.edit().putBoolean(KEY_HIDE_SCREENSHOTS, v).apply() }
 
     /** The recent-apps view shows a blank card instead of the app. Off by default. */
-    private var _hideRecents by mutableStateOf(prefs.getBoolean(KEY_HIDE_RECENTS, false))
+    private var _hideRecents by mutableStateOf(hides(KEY_HIDE_RECENTS))
     var hideRecents: Boolean
         get() = _hideRecents
-        set(v) { _hideRecents = v; prefs.edit().putBoolean(KEY_HIDE_RECENTS, v).apply() }
+        set(v) { if (!App.settingsKept()) return; _hideRecents = v; prefs.edit().putBoolean(KEY_HIDE_RECENTS, v).apply() }
 
     /** Lets the lock screen submit as soon as enough digits are entered. */
     val pinLength: Int get() = prefs.getInt(KEY_PIN_LENGTH, 0)

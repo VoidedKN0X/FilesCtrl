@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl.data.crypto
 
 import android.content.SharedPreferences
+import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import java.io.IOException
 
 /**
@@ -58,9 +59,21 @@ interface Texts {
 
     /** Null removes. */
     fun put(changes: Map<String, String?>): Boolean
+
+    /** Something was saved and none of it can be read: that isn't "nothing saved". Nothing is written while it is so. */
+    val damaged: Boolean get() = false
+
+    /** Looks again after [damaged]. True when there is something now. */
+    fun reload(): Boolean = false
+
+    /** Your choice after [damaged]: what can't be read is put aside. False: nothing changed. */
+    fun startNew(): Boolean = true
 }
 
 class PrefTexts(private val sp: SharedPreferences) : Texts {
+    override val damaged: Boolean get() = (sp as? TwicePrefs)?.unreadable == true
+    override fun reload(): Boolean = (sp as? TwicePrefs)?.reload() == true
+    override fun startNew(): Boolean = (sp as? TwicePrefs)?.startNew() != false
     override fun get(name: String): String? = sp.getString(name, null)
     override fun names(): Set<String> = sp.all.keys
     override fun put(changes: Map<String, String?>): Boolean =
@@ -77,7 +90,13 @@ class SealedEntry(private val texts: Texts, private val sealer: SealedPrefs, pri
      * There is a saved list and it can't be opened. The keys that were kept aside count too: "Start without them" that was
      * cut off can leave the list in its place while its key is already aside.
      */
-    fun shut(): Boolean = texts.get(name)?.let { sealer.open(it, older = true) == null } == true
+    fun shut(): Boolean = damaged || texts.get(name)?.let { sealer.open(it, older = true) == null } == true
+
+    /** The file it is kept in is damaged, and so is its copy: no key opens that. */
+    val damaged: Boolean get() = texts.damaged
+
+    /** Looks again after [damaged]. */
+    fun reload() = texts.reload()
 
     /** The list's text, null when there is none (or [shut]). */
     fun read(): String? = texts.get(name)?.let { sealer.open(it, older = true) }
@@ -109,6 +128,7 @@ class SealedEntry(private val texts: Texts, private val sealer: SealedPrefs, pri
 
     /** Keeps a list that can't be opened under a name of its own. */
     fun setAside(): Boolean {
+        if (damaged) return texts.startNew()
         val stored = texts.get(name) ?: return true
         var time = System.currentTimeMillis()
         while ("${name}_unreadable_$time" in texts.names()) time++

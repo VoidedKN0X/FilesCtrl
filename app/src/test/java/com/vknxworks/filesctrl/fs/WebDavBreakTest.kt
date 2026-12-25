@@ -29,6 +29,8 @@ class WebDavBreakTest {
     /** Carries out the next request with this method and ends the connection without an answer. */
     @Volatile private var loseAnswer = ""
     @Volatile private var givesSizes = true
+    /** Answers every request with a sign-in page and "200 OK", without doing anything. */
+    @Volatile private var page = false
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val data = ByteArray(3 * 1024 * 1024).also { Random(3).nextBytes(it) }
 
@@ -55,6 +57,7 @@ class WebDavBreakTest {
                 if (n == 0) break
                 if (body.size() >= stop) return
             } else body.write(i.readNBytes(h["content-length"]?.toInt() ?: 0))
+            if (page) { val t = "<html>Sign in</html>"; o.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${t.length}\r\n\r\n$t".toByteArray()); o.flush(); continue }
             val p = path.trimEnd('/')
             var out = ""; var file: ByteArray? = null
             val code = when (method) {
@@ -130,5 +133,21 @@ class WebDavBreakTest {
         try { v.delete("/f", true); throw AssertionError("deleted a folder with a file in it") } catch (_: IOException) {}
         assertTrue("/f/x" in files)
         files.remove("/f/x"); v.delete("/f", true); assertFalse("/f" in files)
+    }
+
+    @Test fun aSignInPageIsNotDone() {
+        val v = vfs("127.0.0.1"); files["/one"] = data
+        for (what in listOf<() -> Unit>({ v.delete("/one", false) }, { v.rename("/one", "/two") }, { v.openWrite("/new").use { it.write(data) } })) {
+            page = true
+            try { what(); throw AssertionError("taken for done") } catch (_: IOException) {}
+            page = false
+            assertEquals(setOf("/one"), files.keys.toSet())
+        }
+    }
+
+    @Test fun lostConnectionInTheAppsOwnWords() {
+        val v = vfs("127.0.0.1"); files["/one"] = data; v.stat("/one"); breakUploadAt = 1_000_000
+        val e = try { v.openWrite("/big").use { o -> data.toList().chunked(70_001).forEach { o.write(it.toByteArray()) } }; null } catch (e: IOException) { e }
+        assertFalse("$e", e == null || "http://" in e.message.orEmpty() || "stream" in e.message.orEmpty())
     }
 }

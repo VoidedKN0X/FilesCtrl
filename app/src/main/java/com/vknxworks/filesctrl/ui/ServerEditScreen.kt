@@ -673,8 +673,12 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     confirmDelete = false
-                    App.servers.remove(existing.id)
-                    onDone(null)
+                    try {
+                        App.servers.remove(existing.id)
+                        onDone(null)
+                    } catch (e: java.io.IOException) {
+                        message = e.message
+                    }
                 }) { Text(stringResource(R.string.remove), color = CtrlColors.Error) }
             },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.lock_cancel)) } },

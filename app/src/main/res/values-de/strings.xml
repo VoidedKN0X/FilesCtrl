@@ -888,6 +888,7 @@
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <string name="error_http_public">Einfaches HTTP ist nur für Server in deinem eigenen Netzwerk oder VPN. %1$s liegt im Internet: schalte HTTPS ein.</string>
 
+    <string name="not_removed">Konnte nicht von diesem Telefon gelöscht werden, es wurde nichts geändert. Ist der Speicher voll?</string>
     <string name="not_saved">Nicht gespeichert: Der sichere Speicher des Smartphones gibt den Schlüssel nicht heraus. Versuche es gleich noch einmal.</string>
     <string name="lock_off_not_now">Die Sperre bleibt an: Einige gespeicherte Passwörter lassen sich gerade nicht öffnen und gingen beim Ausschalten verloren. Versuche es später noch einmal.</string>
     <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Smartphone kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht.</string>
@@ -914,6 +915,7 @@
     <string name="old_passwords_enter">Gib die PIN von vor dem Zurücksetzen der Sperre ein</string>
     <string name="old_passwords_next">Die von einem anderen Zurücksetzen zeigen</string>
     <string name="old_passwords_back">Deine alten Passwörter und Schlüssel sind zurück</string>
+    <string name="old_passwords_no_pin">Diese alte Sperre hat doch keine PIN mehr, also lässt sich damit nichts öffnen.</string>
     <string name="old_passwords_other">Die PIN stimmt, aber nichts von dem, was noch da ist, war damit gesperrt.</string>
     <string name="old_passwords_not_saved">Sie konnten nicht gespeichert werden, deshalb wurde nichts geändert. Versuche es später erneut.</string>
     <string name="old_passwords_fingerprint_failed">Dein Fingerabdruck konnte sie nicht öffnen. Es wurde nichts geändert.</string>
@@ -941,4 +943,21 @@
     <string name="edit_not_kept">Die Datei dort ist vielleicht unvollständig. Speichere sie in der anderen App noch einmal.</string>
     <string name="sync_nothing_deleted">Es wurde nichts gelöscht, weil nicht jede Kopie geprüft werden konnte</string>
     <string name="place_not_writable">Dort lässt sich nichts schreiben, deshalb wurde nichts ersetzt</string>
+    <string name="failed_connection_lost">%1$s fehlgeschlagen: Die Verbindung zum Server ist abgebrochen.</string>
+    <string name="kept_in_the_way">Was %1$s im Weg war, konnte nicht gelöscht werden. Es heißt jetzt %2$s</string>
+    <string name="vault_file_damaged">Diese Tresordatei ist beschädigt oder abgeschnitten.</string>
+    <string name="not_the_file_server">%1$s: Etwas anderes als der Dateiserver hat geantwortet, zum Beispiel eine Anmeldeseite. Es wurde nichts geändert.</string>
+    <string name="damaged_body">Die Datei auf diesem Smartphone, in der sie gespeichert sind, ist beschädigt, und die zweite Kopie auch. Es wurde nichts gelöscht. Dateien auf diesem Smartphone funktionieren wie gewohnt.</string>
+    <string name="damaged_start_empty_body">Tu das nur, wenn ein erneuter Versuch nicht hilft. Die beschädigte Datei bleibt auf diesem Smartphone, aber FilesCtrl kann sie nicht lesen. Danach kannst du deine Server und Lesezeichen neu hinzufügen.</string>
+    <string name="vault_passwords_damaged">Deine gespeicherten Tresor-Passwörter sind nicht lesbar: Die Datei, in der sie stehen, ist beschädigt. Gib das Passwort des Tresors ein.</string>
+    <string name="vault_passwords_damaged_forget">Die gespeicherten Passwörter sind nicht lesbar. Tippe, um sie zu löschen, damit neue gespeichert werden können.</string>
+    <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
+    <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert.</string>
+    <string name="settings_unreadable_try_again">Erneut versuchen</string>
+    <string name="settings_unreadable_start_over">Neu beginnen</string>
+    <string name="settings_unreadable_still">Die Einstellungen können immer noch nicht gelesen werden.</string>
+    <string name="settings_unreadable_sure">Mit den Standardeinstellungen neu beginnen?</string>
+    <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
+    <string name="settings_unreadable_back">Zurück</string>
+    <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
 </resources>

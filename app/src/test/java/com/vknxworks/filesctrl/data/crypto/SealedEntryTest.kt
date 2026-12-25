@@ -24,6 +24,8 @@ class SealedEntryTest {
 
     private class Memory : Texts {
         val all = HashMap<String, String>()
+        override var damaged = false
+        override fun startNew(): Boolean { damaged = false; return true }
         override fun get(name: String) = all[name]
         override fun names(): Set<String> = all.keys.toSet()
         override fun put(changes: Map<String, String?>): Boolean {
@@ -45,6 +47,19 @@ class SealedEntryTest {
         val entry = SealedEntry(texts, prefs)
         prefs.prepare { entry.needsKey() }
         return prefs to entry
+    }
+
+    /** The file and its copy can't be read: nothing looks saved, and still nothing is written until you choose. */
+    @Test fun aDamagedFileIsNotAnEmptyList() {
+        texts.damaged = true
+        val (_, e) = start()
+        assertTrue(e.shut())
+        assertNull(e.read())
+        assertTrue(runCatching { e.write("[]") }.isFailure)
+        assertTrue(texts.all.isEmpty())
+        assertTrue(e.setAside())
+        e.write("[2]")
+        assertEquals("[2]", start().second.read())
     }
 
     @Test fun aLostOrBusyKeyChangesNothing() {

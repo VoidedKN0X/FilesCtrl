@@ -4,6 +4,21 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.9 (2026-12-25)
+
+Checked on a test phone (Galaxy S9, Android 16) with made-up servers, bookmarks and vault passwords. 1.21.8 showed empty lists when their files were damaged, and saving a new server then wrote over them. After the update to 1.21.9 everything was still there. With one of the two copies damaged, everything stayed. With both damaged, FilesCtrl said so, saved nothing over them and refused a backup; once the files were readable again, everything was back. "Start over" with the settings and "Start without them" with the servers kept the damaged files. With both copies of the app lock damaged FilesCtrl stayed locked, and the same PIN opened it once they were readable. Not tried on the phone: a real network server, "Forgot PIN?", restoring a backup, and a full storage.
+
+### Fixed
+- **What can't be read is no longer taken for empty.** When the file with your saved servers, your bookmarks or your vault passwords was damaged, FilesCtrl showed an empty list, and the next change wrote over what was there. FilesCtrl now keeps a second copy of each, encrypted like the first, and uses it when the first is damaged. If both can't be read, it says so, writes nothing over them, and only starts without them when you choose to.
+- **A damaged lock file no longer turns the app lock off.** The lock stays on and your PIN is checked with the second copy. If that can't be read either, the lock page offers the reset with the phone's screen lock.
+- **A settings backup is complete or not made at all.** A backup with servers and bookmarks, made while these couldn't be read, contained empty lists without saying so. If you have such a file, make a new one. Restoring a file with a damaged list is refused now, and nothing is changed.
+- **Damaged settings no longer turn "Hide in screenshots" off without a word.** Your settings have a second copy too. If neither can be read, FilesCtrl says so, keeps everything hidden and doesn't save changes until you try again or start over.
+- The app lock stays off after you turned it off, also when an older lock is kept for passwords that only it opens and the list of locks is damaged.
+- When a vault password couldn't be saved, FilesCtrl says so.
+- A server you remove, and a vault password you have FilesCtrl forget, only count as gone when they are gone from the phone. When that fails, for example because the storage is full, FilesCtrl says so; until now they came back at the next start.
+- **A sign-in page is not an answer.** When something in between, such as the sign-in page of a proxy, answered a change on a WebDAV server, FilesCtrl took it as done. Now it looks whether it was.
+- When the connection to a server is lost, the message says so in plain words, and a file that had to stay is mentioned by name.
+
 ## 1.21.8 (2026-12-25)
 
 Moving files to a server could lose them when the connection broke halfway. FilesCtrl then deleted the original although the copy on the server was incomplete or even empty. If you moved files to a WebDAV server (Nextcloud, for example) with an earlier version, look whether they can be opened there; a file of 0 bytes is a sign of this fault.

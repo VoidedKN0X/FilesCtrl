@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.data
 
+import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import android.content.Context
 import androidx.annotation.StringRes
 import com.vknxworks.filesctrl.R
@@ -30,7 +31,19 @@ enum class SortBy { Name, Size, Modified, Type }
  * and choices are ordinary values.
  */
 class Settings(context: Context, private val sealer: SealedPrefs) {
-    private val sp = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    private val sp = TwicePrefs.of(context, "settings")
+
+    /** They can't be read, nor their copy: the defaults count and nothing is saved. */
+    val unreadable: Boolean get() = sp.unreadable
+    private val all = ArrayList<Pref<*>>()
+
+    /** Looks again after [unreadable]. */
+    fun reload() {
+        if (sp.reload()) all.forEach { it.read() }
+    }
+
+    /** Your own choice: goes on with the defaults; what can't be read is put aside. */
+    fun startNew(): Boolean = sp.startNew()
 
     init {
         // FilesCtrl 1.1.2 removed the optional anonymous stats. Delete the two settings they used (their keys
@@ -45,11 +58,13 @@ class Settings(context: Context, private val sealer: SealedPrefs) {
         }
     }
 
-    private inner class Pref<T>(private val key: String, def: T, read: (String, T) -> T, private val write: (String, T) -> Unit) {
-        val state: MutableState<T> = mutableStateOf(read(key, def))
+    private inner class Pref<T>(private val key: String, private val def: T, private val from: (String, T) -> T, private val write: (String, T) -> Unit) {
+        val state: MutableState<T> = mutableStateOf(from(key, def))
+        init { all += this }
+        fun read() { state.value = from(key, def) }
         var value: T
             get() = state.value
-            set(v) { state.value = v; write(key, v) }
+            set(v) { if (App.settingsKept()) { state.value = v; write(key, v) } }
     }
 
     private fun bool(key: String, def: Boolean) = Pref(key, def, { k, d -> sp.getBoolean(k, d) }, { k, v -> sp.edit().putBoolean(k, v).apply() })
@@ -164,7 +179,7 @@ data class Bookmark(val name: String, val location: Location)
  * before encryption are still read, and are then replaced by their encrypted copy; nothing is written unencrypted. A sealed list that can't be opened is never overwritten ([unreadable]).
  */
 class Bookmarks(context: Context, private val sealer: SealedPrefs) {
-    private val entry = SealedEntry(PrefTexts(context.getSharedPreferences("bookmarks", Context.MODE_PRIVATE)), sealer)
+    private val entry = SealedEntry(PrefTexts(TwicePrefs.of(context, "bookmarks")), sealer)
     /** The list itself. Only for code in this class that runs after, or as part of, the first load. */
     private val items = mutableStateListOf<Bookmark>()
 
@@ -175,6 +190,8 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
 
     /** The saved list is sealed and can't be opened: it stays as it is, and nothing is written over it. */
     @Volatile private var unreadableNow = false
+
+    val damaged: Boolean get() = entry.damaged
 
     /** The saved bookmarks are encrypted and can't be opened. Observable from Compose. */
     var unreadable by mutableStateOf(false)
@@ -219,6 +236,7 @@ class Bookmarks(context: Context, private val sealer: SealedPrefs) {
 
     @Synchronized
     private fun load() {
+        entry.reload()
         val raw = if (entry.shut()) null else entry.read() ?: "[]"
         val list = ArrayList<Bookmark>()
         // Null: sealed and it can't be opened, or not a list: kept exactly as it is, and nothing listed.
