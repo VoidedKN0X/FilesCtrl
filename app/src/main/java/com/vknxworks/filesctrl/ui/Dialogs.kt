@@ -219,7 +219,7 @@ fun PropertiesDialog(entry: FileEntry, onDismiss: () -> Unit, onChanged: () -> U
                     } else PropRow(stringResource(R.string.size), s)
                     space?.let { PropRow(stringResource(R.string.space), it) }
                 } else {
-                    PropRow(stringResource(R.string.size), stringResource(R.string.bytes, Fmt.size(ctx, e.size), "%,d".format(e.size)))
+                    PropRow(stringResource(R.string.size), if (e.size < 0) "?" else stringResource(R.string.bytes, Fmt.size(ctx, e.size), "%,d".format(e.size)))
                 }
                 PropRow(stringResource(R.string.modified), Fmt.dateTime(ctx, e.modified))
                 linkTarget?.let { PropRow(stringResource(R.string.link_to), it, mono = true) }

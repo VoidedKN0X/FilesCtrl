@@ -89,7 +89,7 @@ fun NavHostController.go(route: String) {
 
 object Fmt {
     // French Android writes small sizes as "218 octet(s)": the unit's symbol, as for every larger size ("1,2 ko").
-    fun size(ctx: Context, bytes: Long): String = Formatter.formatFileSize(ctx, bytes).replace("octet(s)", "o")
+    fun size(ctx: Context, bytes: Long): String = if (bytes < 0) "" else Formatter.formatFileSize(ctx, bytes).replace("octet(s)", "o")
 
     fun date(ctx: Context, ms: Long): String {
         if (ms <= 0) return ""

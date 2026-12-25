@@ -116,11 +116,13 @@ class LocalVfs(private val context: Context) : Vfs {
     override fun stat(path: String): FileEntry {
         if (viaShell(path)) return ShellFiles.stat(path)
         val f = File(path)
-        if (!f.exists() && !isDanglingLink(path)) throw FileNotFoundException(App.str(R.string.not_found, path))
+        if (!f.exists()) try { Os.lstat(path) } catch (e: ErrnoException) {
+            if (e.errno == OsConstants.ENOENT || e.errno == OsConstants.ENOTDIR) throw FileNotFoundException(App.str(R.string.not_found, path))
+            // Storage that was pulled out or can't be read doesn't mean the file isn't there.
+            throw IOException(App.str(R.string.failed_3, App.str(R.string.reading), Os.strerror(e.errno)))
+        }
         return entry(f)
     }
-
-    private fun isDanglingLink(path: String) = try { OsConstants.S_ISLNK(Os.lstat(path).st_mode) } catch (_: ErrnoException) { false }
 
     override fun openRead(path: String): InputStream = if (viaShell(path)) ShellFiles.openRead(path) else FileInputStream(path)
     override fun openWrite(path: String): OutputStream = if (viaShell(path)) ShellFiles.openWrite(path) else FileOutputStream(path, false)
@@ -146,12 +148,22 @@ class LocalVfs(private val context: Context) : Vfs {
         }
     }
 
+    /**
+     * Whether renaming [from] to [to] would write over another file. "a" to "A" is the same file on shared storage, which doesn't
+     * tell them apart; elsewhere they are two, and then both names are in the folder.
+     */
+    private fun taken(from: String, to: String): Boolean = when {
+        from == to || !exists(to) -> false
+        !from.equals(to, ignoreCase = true) -> true
+        else -> list(Paths.parent(to)).any { it.name == Paths.name(to) }
+    }
+
     override fun rename(from: String, to: String) {
         if (viaShell(from) || viaShell(to)) {
-            if (!from.equals(to, ignoreCase = true) && exists(to)) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
+            if (taken(from, to)) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
             return ShellFiles.rename(from, to)
         }
-        if (File(to).exists() && !from.equals(to, ignoreCase = true)) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
+        if (taken(from, to)) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
         try {
             Os.rename(from, to)
         } catch (e: ErrnoException) {

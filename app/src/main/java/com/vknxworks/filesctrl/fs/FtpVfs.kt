@@ -146,23 +146,31 @@ class FtpVfs(override val server: NetServer) : RemoteVfs {
             .map { entry(Paths.join(dir, it.name), it) }
     }
 
-    override fun stat(path: String): FileEntry {
+    override fun stat(path: String): FileEntry = look(path)?.let { entry(path, it) } ?: FileEntry(id, path, Paths.name(path), true, 0, 0)
+
+    /** What the server says about [path]; null for its top folder. */
+    private fun look(path: String): FTPFile? {
         return call(App.str(R.string.reading), path) { c ->
             val r = remote(path)
-            if (r == "/" || path == "/") return@call FileEntry(id, path, Paths.name(path), true, 0, 0)
+            if (r == "/" || path == "/") return@call null
             val f = if (mlsd == true) c.mlistFile(r) else null
-            if (f != null) return@call entry(path, f.also { it.name = Paths.name(path) })
+            if (f != null) return@call f.also { it.name = Paths.name(path) }
             // No MLST: look the name up in its folder.
             val parent = Paths.parent(r)
             val name = Paths.name(r)
             val list = c.listFiles(parent) ?: emptyArray()
+            // A listing that failed doesn't mean the file isn't there (550: the folder itself isn't).
+            if (!FTPReply.isPositiveCompletion(c.replyCode) && c.replyCode != 550) throw FtpReplyException(App.str(R.string.listing_failed, c.replyString.trim()))
             val found = list.firstOrNull { it != null && it.name.substringAfterLast('/') == name }
                 ?: throw FileNotFoundException(App.str(R.string.not_found, path))
-            entry(path, found)
+            found
         }
     }
 
     override fun openRead(path: String): InputStream = openRead(path, 0)
+
+    /** Not every server lists sizes, and that of a link can be the link's own. */
+    override fun fileSize(path: String): Long? = look(path)?.let { if (it.isDirectory || it.isSymbolicLink || it.size < 0) null else it.size }
 
     override fun openRead(path: String, offset: Long): InputStream {
         val c = newClient()
@@ -177,8 +185,18 @@ class FtpVfs(override val server: NetServer) : RemoteVfs {
                 throw IOException(App.str(R.string.opening_failed, msg))
             }
             return object : FilterInputStream(s) {
+                private var count = 0L
+                private var ended = false
+                override fun read(): Int = super.read().also { if (it < 0) ended = true else count++ }
+                override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { if (it < 0) ended = true else count += it }
                 override fun close() {
-                    try { super.close(); c.completePendingCommand() } catch (_: Exception) {} finally { quit(c) }
+                    val ok = try { super.close(); c.completePendingCommand() } catch (_: Exception) { false } finally { quit(c) }
+                    // A broken transfer looks like the end of the file; only the server's last word tells them apart.
+                    // When that word got lost, the size does.
+                    if (ended && !ok) {
+                        val size = try { fileSize(path) } catch (_: Exception) { null }
+                        if (size != offset + count) throw IOException(App.str(R.string.read_ended_early, Paths.name(path)))
+                    }
                 }
             }
         } catch (e: IOException) {

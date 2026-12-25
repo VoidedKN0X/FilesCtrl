@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl.fs
 
 import com.vknxworks.filesctrl.data.NetServer
+import com.vknxworks.filesctrl.data.Once
 import okhttp3.Credentials
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -102,13 +103,16 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
             client.newCall(req).execute()
         } catch (e: IOException) {
             pinTm?.explain()?.let { throw it }
+            // The change went out, only the answer is missing. OkHttp doesn't send it again (see Once).
+            if ((req.body as? Once)?.sent == true) throw OutcomeUnknownException(App.str(R.string.outcome_unknown, what), e)
             throw friendly(e, what)
         }
         if (resp.isSuccessful) return resp
         // Many servers redirect "/folder" to "/folder/"; follow that one kind of redirect, keeping the method.
         if (resp.code in setOf(301, 302, 307, 308)) {
             val target = resp.header("Location")?.let { req.url.resolve(it) }
-            if (redirects < 3 && target != null && sameServer(target) && target.encodedPath.trimEnd('/') == req.url.encodedPath.trimEnd('/') &&
+            // An upload that has been streamed can't be sent a second time.
+            if (redirects < 3 && req.body !is Upload && target != null && sameServer(target) && target.encodedPath.trimEnd('/') == req.url.encodedPath.trimEnd('/') &&
                 target.encodedPath != req.url.encodedPath
             ) {
                 resp.close()
@@ -154,6 +158,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     private val propfindBody = """<?xml version="1.0" encoding="utf-8"?>
 <d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:quota-available-bytes/><d:quota-used-bytes/></d:prop></d:propfind>"""
 
+    /** [size] is -1 when the server doesn't give one. */
     private class Prop(val href: String, val dir: Boolean, val size: Long, val modified: Long, val quotaFree: Long, val quotaUsed: Long)
 
     private fun propfind(path: String, depth: Int, dir: Boolean): List<Prop> {
@@ -202,7 +207,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         for (i in 0 until responses.length) {
             val r = responses.item(i) as Element
             val href = r.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent?.trim() ?: continue
-            var dir = false; var size = 0L; var mod = 0L; var qf = -1L; var qu = -1L
+            var dir = false; var size = -1L; var mod = 0L; var qf = -1L; var qu = -1L
             val propstats = r.getElementsByTagNameNS("DAV:", "propstat")
             for (j in 0 until propstats.length) {
                 val ps = propstats.item(j) as Element
@@ -236,7 +241,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     }
 
     private fun entryOf(path: String, name: String, p: Prop) =
-        FileEntry(id, path, name, p.dir, if (p.dir) 0 else p.size, p.modified, if (p.dir) 0x4000 or 0b111_101_101 else 0x8000 or 0b110_100_100)
+        FileEntry(id, path, name, p.dir, if (p.dir) 0 else p.size.coerceAtLeast(0), p.modified, if (p.dir) 0x4000 or 0b111_101_101 else 0x8000 or 0b110_100_100)
 
     override fun list(dir: String): List<FileEntry> {
         val self = hrefPath(url(dir, true).encodedPath)
@@ -250,8 +255,28 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     }
 
     override fun stat(path: String): FileEntry {
-        val p = propfind(path, 0, false).firstOrNull() ?: throw FileNotFoundException(App.str(R.string.not_found, path))
-        return entryOf(path, Paths.name(path), p)
+        return entryOf(path, Paths.name(path), prop(path))
+    }
+
+    override fun fileSize(path: String): Long? = prop(path).let { if (it.dir || it.size < 0) null else it.size }
+
+    /** A missing file is a 404. An answer without anything in it says nothing about the file. */
+    private fun prop(path: String): Prop = propfind(path, 0, false).firstOrNull() ?: throw IOException(App.str(R.string.failed_2, App.str(R.string.reading)))
+
+    /**
+     * The body of an upload, read from the pipe as it's written there. It can only be sent once: when the connection breaks,
+     * OkHttp would otherwise send what is left of it as if that were the file, and the server would store it without its
+     * beginning and say it went well.
+     */
+    private class Upload(private val pipe: Pipe) : RequestBody() {
+        private var used = false
+        override fun contentType() = "application/octet-stream".toMediaType()
+        override fun isOneShot() = true
+        override fun writeTo(sink: BufferedSink) {
+            if (used) throw IOException(App.str(R.string.failed_2, App.str(R.string.saving)))
+            used = true
+            sink.writeAll(pipe.source)
+        }
     }
 
     override fun openRead(path: String): InputStream = openRead(path, 0)
@@ -273,11 +298,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         // Stream the upload: what's written here is piped into the PUT body on a background thread.
         val pipe = Pipe(1L shl 20)
         var error: IOException? = null
-        val body = object : RequestBody() {
-            override fun contentType() = "application/octet-stream".toMediaType()
-            override fun writeTo(sink: BufferedSink) { sink.writeAll(pipe.source) }
-        }
-        val req = Request.Builder().url(url(path)).put(body).build()
+        val req = Request.Builder().url(url(path)).put(Upload(pipe)).build()
         val worker = thread(name = "webdav-put") {
             try { exec(req, App.str(R.string.saving), path).close() } catch (e: IOException) { error = e } finally {
                 try { pipe.source.close() } catch (_: Exception) {}
@@ -301,21 +322,24 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
 
     override fun mkdir(path: String) {
         if (exists(path)) throw IOException(App.str(R.string.already_exists, Paths.name(path)))
-        exec(Request.Builder().url(url(path, true)).method("MKCOL", null).build(), App.str(R.string.creating_folder), path).close()
+        exec(Request.Builder().url(url(path, true)).method("MKCOL", Once()).build(), App.str(R.string.creating_folder), path).close()
     }
 
     override fun createFile(path: String) {
         if (exists(path)) throw IOException(App.str(R.string.already_exists, Paths.name(path)))
-        exec(Request.Builder().url(url(path)).put(ByteArray(0).toRequestBody()).build(), App.str(R.string.creating_file), path).close()
+        exec(Request.Builder().url(url(path)).put(Once()).build(), App.str(R.string.creating_file), path).close()
     }
 
     override fun delete(path: String, isDir: Boolean) {
-        exec(Request.Builder().url(url(path, isDir)).delete().build(), App.str(R.string.deleting), path).close()
+        // Deleting a folder here takes everything in it along, also what isn't listed (names that can't be used, files
+        // added a moment ago). It should only ever take an empty one.
+        if (isDir && hrefPath(url(path, true).encodedPath).let { self -> propfind(path, 1, true).any { hrefPath(it.href) != self } }) throw IOException(App.str(R.string.failed_folder_isn_t_empty, App.str(R.string.deleting), " (${Paths.name(path)})"))
+        exec(Request.Builder().url(url(path, isDir)).delete(Once()).build(), App.str(R.string.deleting), path).close()
     }
 
     override fun rename(from: String, to: String) {
         val dir = try { stat(from).isDir } catch (_: Exception) { false }
-        val req = Request.Builder().url(url(from, dir)).method("MOVE", null)
+        val req = Request.Builder().url(url(from, dir)).method("MOVE", Once())
             .header("Destination", url(to, dir).toString())
             .header("Overwrite", "F")
             .build()

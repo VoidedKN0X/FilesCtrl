@@ -75,6 +75,10 @@ interface Vfs {
     fun chmod(path: String, mode: Int) { throw UnsupportedOperationException(App.str(R.string.not_supported_here)) }
     fun space(path: String): Space?
 
+    /** The size of a file as it is stored now, or null when this file system can't say. */
+    fun fileSize(path: String): Long? = stat(path).let { if (it.isDir) null else it.size }
+
+    /** Only "not found" is a no. When the question itself fails, that's thrown: it doesn't mean nothing is there. */
     fun exists(path: String): Boolean = try { stat(path); true } catch (_: FileNotFoundException) { false }
 }
 

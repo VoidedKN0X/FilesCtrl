@@ -4,6 +4,27 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.8 (2026-12-25)
+
+Moving files to a server could lose them when the connection broke halfway. FilesCtrl then deleted the original although the copy on the server was incomplete or even empty. If you moved files to a WebDAV server (Nextcloud, for example) with an earlier version, look whether they can be opened there; a file of 0 bytes is a sign of this fault.
+
+Checked before this release was published, on a Samsung Galaxy S9 with made-up files, a stand-in WebDAV server that breaks off or doesn't answer, and test builds shrunk like the released ones. Version 1.21.7 lost files this way: a move that broke halfway, of one file, in a folder and with "Replace", said "Done" with an empty file on the server and the original gone. Also seen on 1.21.7: "Try again" took another file of the same name and size for its own, "Replace" between two addresses of the same server deleted the file, and one of two files with the same name was written over. With 1.21.8, after updating with the app lock on, the originals stayed each time and "Try again" finished the move. Also tried: copying, moving, replacing, renaming, deleting a full folder and synchronizing both ways, with checksums compared; a lost answer to a move and to a delete; a save that broke off, from the text editor and from another app; and a vault on that server, with a whole and a cut-off file, with and without sizes from the server. Only tested on a computer: FTP connections that break, files into a vault, and read-only servers. SFTP, SMB and NFS were not tried with a broken connection, and no real server was used.
+
+### Fixed
+- **A move only deletes the original when the whole file has arrived.** FilesCtrl compares what it read, how big the original is and how big the copy is. This goes for every kind of server, and for this phone. When the size can't be read, or anything else is in doubt, the original stays and FilesCtrl says which files stayed and why. A folder goes only when everything in it was moved; what was added or changed during the move stays.
+- **An upload is no longer sent a second time on its own.** When the connection to a WebDAV server broke, the rest of the file, often nothing at all, was sent again and stored as the whole file. Other changes on the server, such as renaming, also go out once. When their answer is lost, FilesCtrl looks what is there before it goes on.
+- **"Replace" keeps the old file until the new one is complete.** It also notices when both folders are the same place, for example the same server saved twice: until now that deleted the file. Copying or moving a folder into itself that way is refused.
+- **"Try again" only skips what this job copied itself,** not another file that happens to have the same name and size.
+- **Two files with the same name from different folders** no longer replace each other; the second gets a number.
+- **A file opened from a server and changed in another app is not lost when sending it back fails.** Your version goes to Download on this phone, and a notification says so.
+- **The text editor says when a file on the server may be incomplete** after a failed save, in a window that stays until you close it. Your text stays open, so you can save again.
+- **"Replace" never throws away the last copy.** When the old file couldn't be deleted, the new one is only removed if the original is certainly still there; otherwise FilesCtrl keeps it and gives its name.
+- **A vault file that was cut off no longer looks like an empty file of 0 bytes.** FilesCtrl already refused to open or move it, but another app got an empty file. Now that app gets an error. The same goes for a vault on a server that gives no sizes; FilesCtrl itself opens those files as before.
+- **Synchronizing deletes last,** and only when everything before it was copied and checked.
+- An FTP download that ends early is an error, and so is a folder that couldn't be listed. NFS says when the connection was lost while writing.
+- Deleting a folder on a WebDAV server deletes what FilesCtrl listed, not what someone else added meanwhile.
+- **Renaming "a.txt" to "A.txt"** no longer writes over another "A.txt" in places where these are two files, such as other apps' folders through Shizuku. Your phone's shared storage doesn't tell them apart and wasn't affected.
+
 ## 1.21.7 (2026-12-24)
 
 Some phones no longer give apps the keys they keep in the phone's separate security chip after a system update. FilesCtrl could then save over your network places without their passwords.

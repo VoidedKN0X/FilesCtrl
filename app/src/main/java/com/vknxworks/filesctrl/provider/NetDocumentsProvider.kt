@@ -28,6 +28,7 @@ import com.vknxworks.filesctrl.fs.RandomFile
 import com.vknxworks.filesctrl.fs.RemoteVfs
 import com.vknxworks.filesctrl.fs.SeekingReader
 import com.vknxworks.filesctrl.fs.TempCopyFile
+import com.vknxworks.filesctrl.ops.EditRescue
 import com.vknxworks.filesctrl.fs.Paths
 import com.vknxworks.filesctrl.nfs.NfsException
 import com.vknxworks.filesctrl.shizuku.ShellFiles
@@ -90,7 +91,7 @@ class NetDocumentsProvider : DocumentsProvider() {
             add(Document.COLUMN_DOCUMENT_ID, docId(serverId, e.path))
             add(Document.COLUMN_DISPLAY_NAME, if (e.path == "/") App.servers.get(serverId)?.title ?: e.name else e.name)
             add(Document.COLUMN_MIME_TYPE, if (e.isDir) Document.MIME_TYPE_DIR else Mime.ofName(e.name))
-            add(Document.COLUMN_SIZE, if (e.isDir) null else e.size)
+            add(Document.COLUMN_SIZE, if (e.isDir || e.size < 0) null else e.size)
             add(Document.COLUMN_LAST_MODIFIED, e.modified)
             add(Document.COLUMN_FLAGS, flags)
         }
@@ -158,7 +159,7 @@ class NetDocumentsProvider : DocumentsProvider() {
                 add(Document.COLUMN_DOCUMENT_ID, documentId)
                 add(Document.COLUMN_DISPLAY_NAME, e.name)
                 add(Document.COLUMN_MIME_TYPE, if (e.isDir) Document.MIME_TYPE_DIR else Mime.ofName(e.name))
-                add(Document.COLUMN_SIZE, if (e.isDir) null else e.size)
+                add(Document.COLUMN_SIZE, if (e.isDir || e.size < 0) null else e.size)
                 add(Document.COLUMN_LAST_MODIFIED, e.modified)
                 add(Document.COLUMN_FLAGS, if (e.isDir) 0 else Document.FLAG_SUPPORTS_WRITE)
             }
@@ -171,7 +172,7 @@ class NetDocumentsProvider : DocumentsProvider() {
                 add(Document.COLUMN_DOCUMENT_ID, documentId)
                 add(Document.COLUMN_DISPLAY_NAME, e.name)
                 add(Document.COLUMN_MIME_TYPE, if (e.isDir) Document.MIME_TYPE_DIR else Mime.ofName(e.name))
-                add(Document.COLUMN_SIZE, if (e.isDir) null else e.size)
+                add(Document.COLUMN_SIZE, if (e.isDir || e.size < 0) null else e.size)
                 add(Document.COLUMN_LAST_MODIFIED, e.modified)
                 add(Document.COLUMN_FLAGS, 0)
             }
@@ -290,7 +291,7 @@ class NetDocumentsProvider : DocumentsProvider() {
                 if (e.isDir) throw FileNotFoundException(App.str(R.string.that_s_a_folder))
                 ArchiveEntryReader(vfs, path, archiveSize(vfs, path, e.size))
             }
-            return proxy(rf, mode, null)
+            return proxy(rf, mode, onClosed = null)
         }
         splitVault(documentId)?.let { (vfs, path) ->
             if (mode.contains('w')) throw FileNotFoundException(App.str(R.string.vault_files_read_only_elsewhere))
@@ -299,7 +300,7 @@ class NetDocumentsProvider : DocumentsProvider() {
                 if (e.isDir) throw FileNotFoundException(App.str(R.string.that_s_a_folder))
                 VaultFileReader(vfs, path, e.size)
             }
-            return proxy(rf, mode, null)
+            return proxy(rf, mode, onClosed = null)
         }
         val (vfs, path) = split(documentId)
         val write = mode.contains('w')
@@ -310,15 +311,17 @@ class NetDocumentsProvider : DocumentsProvider() {
         // reads, and edit a local copy that's uploaded on close for writes (FTP, WebDAV).
         val rf: RandomFile = io {
             vfs.openRandom(path, write, truncate) ?: when {
-                write -> TempCopyFile(vfs, path, context!!.cacheDir, truncate)
+                write -> TempCopyFile(vfs, path, context!!.cacheDir, truncate) { EditRescue.keep(context!!, it, Paths.name(path)) }
                 else -> SeekingReader(vfs, path, vfs.stat(path).size)
             }
         }
 
-        return proxy(rf, mode) { if (write) notifyChildren(vfs.server.id, Paths.parent(path)) }
+        // An edited copy is kept and reported by TempCopyFile; what is written straight to the server is only reported.
+        val onFailed: (() -> Unit)? = if (write && rf !is TempCopyFile) { { EditRescue.notSaved(context!!, Paths.name(path)) } } else null
+        return proxy(rf, mode, onFailed) { if (write) notifyChildren(vfs.server.id, Paths.parent(path)) }
     }
 
-    private fun proxy(rf: RandomFile, mode: String, onClosed: (() -> Unit)?): ParcelFileDescriptor {
+    private fun proxy(rf: RandomFile, mode: String, onFailed: (() -> Unit)? = null, onClosed: (() -> Unit)?): ParcelFileDescriptor {
         val thread = HandlerThread("net-fd").apply { start() }
         val cb = object : ProxyFileDescriptorCallback() {
             override fun onGetSize(): Long = errno { rf.size() }
@@ -326,7 +329,8 @@ class NetDocumentsProvider : DocumentsProvider() {
             override fun onWrite(offset: Long, chunk: Int, data: ByteArray): Int = errno { rf.write(offset, data, chunk); chunk }
             override fun onFsync() { errno { rf.sync() } }
             override fun onRelease() {
-                try { rf.close() } catch (_: Exception) {}
+                // The other app has closed the file and won't hear about a failure any more: the person has to.
+                try { rf.close() } catch (_: Exception) { onFailed?.invoke() }
                 thread.quitSafely()
                 onClosed?.invoke()
             }

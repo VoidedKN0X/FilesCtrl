@@ -209,7 +209,7 @@ class OpService : Service() {
 
     companion object {
         private const val CHANNEL = "ops"
-        private const val CHANNEL_DONE = "ops_done"
+        internal const val CHANNEL_DONE = "ops_done"
         private const val NOTIF_ID = 1
         private const val DONE_ID = 2
         private const val ACTION_CANCEL = "com.vknxworks.filesctrl.CANCEL_OPS"

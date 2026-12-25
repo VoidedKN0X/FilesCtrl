@@ -95,11 +95,25 @@ class VfsTextSource(private val loc: Location) : TextSource {
 
     override fun read(): ByteArray {
         val vfs = App.vfs.get(loc.vfsId)
-        if (vfs.stat(loc.path).size > MAX_EDIT_BYTES) throw IOException(App.str(R.string.this_file_is_too_large_to_edit_here))
-        return vfs.openRead(loc.path).use { it.readBytes() }
+        val size = vfs.stat(loc.path).size
+        if (size > MAX_EDIT_BYTES) throw IOException(App.str(R.string.this_file_is_too_large_to_edit_here))
+        val bytes = vfs.openRead(loc.path).use { it.readBytes() }
+        // Saving half a file would throw the other half away.
+        if (vfs.isRemote && bytes.size < size) throw IOException(App.str(R.string.read_ended_early, name))
+        return bytes
     }
 
-    override fun write(bytes: ByteArray) = App.vfs.get(loc.vfsId).openWrite(loc.path).use { it.write(bytes) }
+    override fun write(bytes: ByteArray) {
+        val vfs = App.vfs.get(loc.vfsId)
+        try {
+            vfs.openWrite(loc.path).use { it.write(bytes) }
+            val stored = try { vfs.fileSize(loc.path) } catch (_: IOException) { null }
+            if (stored != null && stored < bytes.size) throw IOException(App.str(R.string.copy_incomplete, name, stored, bytes.size.toLong()))
+        } catch (e: IOException) {
+            // The old text on the server may already be overwritten in part. What's on the screen is all there is.
+            throw if (vfs.isRemote) IOException(App.str(R.string.save_incomplete, e.message ?: App.str(R.string.save_failed)), e) else e
+        }
+    }
 
     // The browser refreshes the folder when the editor closes.
     override fun closed() = Ops.notifyChanged(Location(loc.vfsId, Paths.parent(loc.path)))
@@ -179,6 +193,8 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
     var wrap by remember { mutableStateOf(true) }
+    /** In a window, not a toast: those are cut off after two lines and go away by themselves. */
+    var saveError by remember { mutableStateOf<String?>(null) }
     var askDiscard by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var afterCopy by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -214,7 +230,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
                 catch (e: Exception) { e.message ?: App.str(R.string.save_failed) }
             }
             saving = false
-            if (err != null) Toast.makeText(ctx, err, Toast.LENGTH_LONG).show()
+            if (err != null) saveError = err
             else {
                 if (markClean) original = t
                 Toast.makeText(ctx, App.str(R.string.saved), Toast.LENGTH_SHORT).show()
@@ -300,6 +316,14 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
         }
     }
 
+    saveError?.let { why ->
+        CtrlAlertDialog(
+            onDismissRequest = { saveError = null },
+            title = { Text(stringResource(R.string.save_failed)) },
+            text = { Text(why) },
+            confirmButton = { TextButton(onClick = { saveError = null }) { Text(stringResource(android.R.string.ok)) } },
+        )
+    }
     if (askDiscard) {
         CtrlAlertDialog(
             onDismissRequest = { askDiscard = false },

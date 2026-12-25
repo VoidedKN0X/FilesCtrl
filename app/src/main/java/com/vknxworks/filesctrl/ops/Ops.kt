@@ -8,7 +8,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.vknxworks.filesctrl.App
-import com.vknxworks.filesctrl.fs.CrossDeviceException
 import com.vknxworks.filesctrl.fs.FileEntry
 import com.vknxworks.filesctrl.fs.LocalVfs
 import com.vknxworks.filesctrl.fs.Location
@@ -182,176 +181,29 @@ object Ops {
     // ---------- Copy / move ----------
 
     /**
-     * Copies or moves [items] into [dest]. With [resume] (a retry) the work carries on where it stopped: a file that is
-     * already in the destination with the same size counts as done, folders are merged, and an item a move already
-     * took away is left out. Everything else follows [conflict] as the first time.
+     * Copies or moves [items] into [dest] (see [Transfer]). A retry carries on where it stopped: what this paste itself
+     * brought over and checked counts as done, and an item a move already took away is left out. Everything else
+     * follows [conflict] as the first time.
      */
-    fun paste(items: List<FileEntry>, dest: Location, move: Boolean, conflict: Conflict, resume: Boolean = false): OpTask {
+    fun paste(items: List<FileEntry>, dest: Location, move: Boolean, conflict: Conflict): OpTask = pasteTask(items, dest, move, conflict, TransferState(), false)
+
+    private fun pasteTask(items: List<FileEntry>, dest: Location, move: Boolean, conflict: Conflict, st: TransferState, resume: Boolean): OpTask {
         val title = App.plural(if (move) R.plurals.moving_items else R.plurals.copying_items, items.size, items.size)
         val touched = listOf(dest) + if (move) items.map { it.parentLocation } else emptyList()
-        return launch(title, touched, items.mapTo(HashSet()) { it.vfsId } + dest.vfsId, retry = { paste(items, dest, move, conflict, resume = true) }) { t ->
-            val dst = App.vfs.get(dest.vfsId)
-            for (src in items) {
-                if (src.isDir && src.vfsId == dest.vfsId && Paths.isWithin(dest.path, src.path))
-                    throw IOException(App.str(if (move) R.string.cant_move_into_itself else R.string.cant_copy_into_itself, src.name))
-            }
-            // Count what needs copying (moves within one file system are just renames).
+        return launch(title, touched, items.mapTo(HashSet()) { it.vfsId } + dest.vfsId, retry = { pasteTask(items, dest, move, conflict, st, true) }) { t ->
             t.detail = App.str(R.string.counting_files)
-            // A retried move: what was already moved isn't at its old place any more.
-            val todo = if (resume && move) items.filter { runCatching { App.vfs.get(it.vfsId).exists(it.path) }.getOrDefault(true) } else items
-            for (src in todo) {
-                coroutineContext.ensureActive()
-                t.checkPause()
-                if (move && src.vfsId == dest.vfsId) { t.filesTotal++; continue }
-                val (bytes, files) = measure(App.vfs.get(src.vfsId), src)
-                t.bytesTotal += bytes
-                t.filesTotal += files
-            }
-            for (src in todo) {
-                coroutineContext.ensureActive()
-                t.checkPause()
-                val srcVfs = App.vfs.get(src.vfsId)
-                var name = src.name
-                if (!Paths.isSafeName(name)) { t.warnings += App.str(R.string.skipped_unsafe_name, src.name); t.filesDone++; continue }
-                val sameFolder = src.vfsId == dest.vfsId && src.parentLocation.path == dest.path
-                if (sameFolder && move) { t.filesDone++; continue }
-                var target = Paths.join(dest.path, name)
-                // Replacing a folder that contains the item itself would delete the item; never do that.
-                if (src.vfsId == dest.vfsId && target != src.path && Paths.isWithin(src.path, target)) {
-                    t.warnings += App.str(R.string.skipped_it_s_inside_the_item_it, src.name)
-                    t.filesDone++
-                    continue
-                }
-                if (resume && !sameFolder && dst.exists(target) && alreadyThere(srcVfs, src, dst, target)) {
-                    // Retrying: a folder is merged (its files are checked one by one below), a finished file is done.
-                    if (!src.isDir) { t.bytesDone += src.size; t.filesDone++; if (move) deleteTree(srcVfs, src, null); continue }
-                    copyTree(srcVfs, src, dst, target, t, resume = true)
-                    if (move) deleteTree(srcVfs, src, null)
-                    continue
-                }
-                if (dst.exists(target)) {
-                    val policy = if (sameFolder) Conflict.KeepBoth else conflict
-                    when (policy) {
-                        Conflict.Skip -> { t.warnings += App.str(R.string.skipped_2, src.name); t.filesDone++; continue }
-                        Conflict.KeepBoth -> { name = Paths.unique(dest.path, name) { dst.exists(it) }; target = Paths.join(dest.path, name) }
-                        Conflict.Replace -> {
-                            val existing = dst.stat(target)
-                            // Folders onto folders merge; anything else replaces what's there.
-                            if (!(existing.isDir && src.isDir)) deleteTree(dst, existing, null)
-                        }
-                    }
-                }
-                if (move && src.vfsId == dest.vfsId && !dst.exists(target)) {
-                    try {
-                        t.detail = src.name
-                        dst.rename(src.path, target)
-                        t.filesDone++
-                        continue
-                    } catch (_: CrossDeviceException) {
-                        // Different volume: fall through to copy + delete.
-                        val (bytes, files) = measure(srcVfs, src)
-                        t.bytesTotal += bytes; t.filesTotal += files - 1
-                    }
-                }
-                checkInside(dst, target, dest.path)
-                copyTree(srcVfs, src, dst, target, t)
-                if (move) deleteTree(srcVfs, src, null)
-            }
+            transfer(t).paste(items, dest, move, conflict, st, resume)
         }
     }
 
-    private suspend fun measure(vfs: Vfs, e: FileEntry): Pair<Long, Int> {
-        if (!e.isDir || e.isLink) return e.size to 1
-        var bytes = 0L
-        var files = 1
-        for (c in vfs.list(e.path)) {
-            coroutineContext.ensureActive()
-            val (b, f) = measure(vfs, c)
-            bytes += b; files += f
-        }
-        return bytes to files
-    }
-
-    /**
-     * For a retry: [target] already holds [e] (a folder onto a folder, or a file of the same size). Only then is it
-     * left as it is; anything else goes through the usual conflict choice.
-     */
-    private fun alreadyThere(src: Vfs, e: FileEntry, dst: Vfs, target: String): Boolean {
-        val there = try { dst.stat(target) } catch (_: Exception) { return false }
-        return if (e.isDir && !e.isLink) there.isDir else !there.isDir && there.size == e.size
-    }
-
-    private suspend fun copyTree(src: Vfs, e: FileEntry, dst: Vfs, target: String, t: OpTask, resume: Boolean = false) {
-        coroutineContext.ensureActive()
-        t.checkPause()
-        if (e.isLink && e.isDir) {
-            // Following folder links could loop or copy a whole other tree; leave them out.
-            t.warnings += App.str(R.string.skipped_folder_link, e.name)
-            t.filesDone++
-            return
-        }
-        if (e.isDir && !e.isLink) {
-            if (!dst.exists(target)) dst.mkdir(target)
-            t.filesDone++
-            for (c in src.list(e.path)) {
-                // Names come from the source (maybe a remote server): never let one climb out of the target folder.
-                if (!Paths.isSafeName(c.name)) { t.warnings += App.str(R.string.skipped_unsafe_name, c.name); continue }
-                val childTarget = Paths.join(target, c.name)
-                checkInside(dst, childTarget, target)
-                copyTree(src, c, dst, childTarget, t, resume)
-            }
-            dst.setModified(target, e.modified)
-        } else {
-            if (resume && dst.exists(target) && alreadyThere(src, e, dst, target)) {
-                t.bytesDone += e.size
-                t.filesDone++
-                return
-            }
-            try {
-                copyFile(src, e, dst, target, t)
-            } catch (ex: java.io.FileNotFoundException) {
-                if (!e.isLink) throw ex
-                t.warnings += App.str(R.string.skipped_broken_link, e.name)
-            }
-            t.filesDone++
-        }
-    }
-
-    private suspend fun copyFile(src: Vfs, e: FileEntry, dst: Vfs, target: String, t: OpTask) {
-        t.detail = e.name
-        copyStream({ src.openRead(e.path) }, dst, target, t)
-        dst.setModified(target, e.modified)
-    }
-
-    /** Streams [open] into [target] with progress; a half-written target is removed on failure or cancel. */
-    private suspend fun copyStream(open: () -> java.io.InputStream, dst: Vfs, target: String, t: OpTask) {
-        val buf = ByteArray(1024 * 1024)
-        var ok = false
-        var created = false
-        try {
-            open().use { input ->
-                dst.openWrite(target).also { created = true }.use { out ->
-                    var lastUi = 0L
-                    var pending = 0L
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        t.checkPause()
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        pending += n
-                        val now = System.nanoTime()
-                        if (now - lastUi > 150_000_000) { t.bytesDone += pending; pending = 0; lastUi = now }
-                    }
-                    t.bytesDone += pending
-                }
-            }
-            ok = true
-        } finally {
-            // Don't leave half-copied files behind on failure or cancel (only ones this copy created).
-            if (!ok && created) try { dst.delete(target, false) } catch (_: Exception) {}
-        }
-    }
+    private fun transfer(t: OpTask) = Transfer({ App.vfs.get(it) }, object : Progress {
+        override suspend fun step() = t.checkPause()
+        override fun now(name: String) { t.detail = name }
+        override fun bytes(n: Long) { t.bytesDone += n }
+        override fun file() { t.filesDone++ }
+        override fun total(bytes: Long, files: Int) { t.bytesTotal += bytes; t.filesTotal += files }
+        override fun warn(text: String) { t.warnings += text }
+    }) { dst, target, dir -> checkInside(dst, target, dir) }
 
     // ---------- Save shared files ----------
 
@@ -362,6 +214,7 @@ object Ops {
     fun saveIncoming(items: List<IncomingItem>, dest: Location): OpTask =
         launch(App.plural(R.plurals.saving_items, items.size, items.size), listOf(dest), setOf(dest.vfsId)) { t ->
             val dst = App.vfs.get(dest.vfsId)
+            val tr = transfer(t)
             t.filesTotal = items.size
             // Only count bytes when every size is known, so the bar doesn't jump.
             if (items.all { it.size >= 0 }) t.bytesTotal = items.sumOf { it.size }
@@ -374,7 +227,7 @@ object Ops {
                     val target = Paths.join(dest.path, name)
                     checkInside(dst, target, dest.path)
                     try {
-                        copyStream(item.open, dst, target, t)
+                        tr.checkStored(item.name, tr.stream(item.open, dst, target), dst, target)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -403,25 +256,8 @@ object Ops {
             retry = { deleteTask(items, resume = true) },
         ) { t ->
             t.filesTotal = items.size
-            for (e in items) {
-                coroutineContext.ensureActive()
-                t.checkPause()
-                val vfs = App.vfs.get(e.vfsId)
-                if (resume && !vfs.exists(e.path)) { t.filesDone++; continue }
-                deleteTree(vfs, e, t)
-                t.filesDone++
-            }
+            transfer(t).deleteAll(items, resume) { t.detail = it }
         }
-
-    private suspend fun deleteTree(vfs: Vfs, e: FileEntry, t: OpTask?) {
-        coroutineContext.ensureActive()
-        t?.checkPause()
-        t?.detail = e.name
-        if (e.isDir && !e.isLink) {
-            for (c in vfs.list(e.path)) deleteTree(vfs, c, t)
-        }
-        vfs.delete(e.path, e.isDir && !e.isLink)
-    }
 
     // ---------- One-way folder sync ----------
 
@@ -459,7 +295,7 @@ object Ops {
      * the destination is deleted. The plan is worked out again when it starts (the dry run is a preview), but only
      * what the user confirmed in the dry run [confirmed] is ever deleted (see [SyncPlan.deletesAllowedBy]); other
      * deletes are skipped with a warning. A changed file is written next to the old one first and only then put in
-     * its place, so a failed copy never loses the old file. Nothing in [src] is changed.
+     * its place, so a failed copy never loses the old file, and nothing is deleted before every copy was checked. Nothing in [src] is changed.
      */
     fun sync(src: Location, dst: Location, mirror: Boolean, confirmed: SyncPlan): OpTask =
         launch(App.str(R.string.sync_task_title, Paths.name(src.path), Paths.name(dst.path)), listOf(dst), setOf(src.vfsId, dst.vfsId), retry = { sync(src, dst, mirror, confirmed) }) { t ->
@@ -473,51 +309,49 @@ object Ops {
             t.filesTotal = deletes.size + plan.create.size + plan.copy.size + plan.update.size
             if (plan.conflicts.isNotEmpty() && !mirror) plan.conflicts.forEach { t.warnings += App.str(R.string.sync_conflict_skipped, it) }
             if (!to.exists(dst.path)) to.mkdir(dst.path)
-            for (rel in deletes) {
+            val tr = transfer(t)
+            // A folder where a file has to come (or the other way round) is only put aside; it goes at the end.
+            val incoming = (plan.create + plan.copy).toHashSet()
+            val (inTheWay, extra) = deletes.partition { it in incoming }
+            val aside = ArrayList<Pair<String, String>>()
+            for (rel in inTheWay) {
                 coroutineContext.ensureActive()
                 t.checkPause()
                 val target = Paths.join(dst.path, rel)
                 checkInside(to, target, dst.path)
-                t.detail = rel
-                deleteTree(to, to.stat(target), null)
-                t.filesDone++
+                aside += rel to tr.putAside(to, target)
             }
+            // The user didn't agree to losing what is in the way there: leave both as they are.
+            val blocked = skipped.filter { it in incoming }
+            fun isBlocked(rel: String) = blocked.any { rel == it || rel.startsWith("$it/") }
             for (rel in plan.create) {
                 coroutineContext.ensureActive()
+                if (isBlocked(rel)) { t.filesDone++; continue }
                 val target = Paths.join(dst.path, rel)
                 checkInside(to, target, dst.path)
                 if (!to.exists(target)) to.mkdir(target)
                 t.filesDone++
             }
+            var whole = true
             for (rel in plan.copy + plan.update) {
                 coroutineContext.ensureActive()
                 t.checkPause()
+                if (isBlocked(rel)) { t.filesDone++; continue }
                 val source = from.stat(Paths.join(src.path, rel))
                 val target = Paths.join(dst.path, rel)
                 checkInside(to, target, dst.path)
+                // A changed file: the new copy goes next to it first, so a failure leaves the old one as it was.
+                if (!tr.syncFile(from, source, to, target)) whole = false
+            }
+            // Deleting comes last, and only when everything that was copied is known to have arrived.
+            if (!whole && deletes.isNotEmpty()) t.warnings += App.str(R.string.sync_nothing_deleted)
+            for ((rel, path) in aside.map { (r, p) -> r to p } + extra.map { it to Paths.join(dst.path, it) }) {
+                if (!whole) break
+                coroutineContext.ensureActive()
+                t.checkPause()
+                checkInside(to, path, dst.path)
                 t.detail = rel
-                if (!to.exists(target)) {
-                    copyFile(from, source, to, target, t)
-                } else {
-                    // Changed file: the new copy goes next to it first, so a failure leaves the old one as it was.
-                    val dir = Paths.parent(target)
-                    val tmp = Paths.join(dir, Paths.unique(dir, ".filesctrl-sync-${Paths.name(target)}") { to.exists(it) })
-                    copyFile(from, source, to, tmp, t)
-                    try {
-                        to.delete(target, false)
-                    } catch (e: Exception) {
-                        // The old file is still there: the new copy goes away again.
-                        try { to.delete(tmp, false) } catch (_: Exception) {}
-                        throw e
-                    }
-                    try {
-                        to.rename(tmp, target)
-                    } catch (e: Exception) {
-                        // The old file is gone, so the new copy stays, under its temporary name.
-                        throw IOException(App.str(R.string.sync_kept_temporary, rel, Paths.name(tmp)), e)
-                    }
-                    to.setModified(target, source.modified)
-                }
+                tr.deleteTree(to, to.stat(path))
                 t.filesDone++
             }
         }
@@ -550,6 +384,8 @@ object Ops {
                         vfs.rename(e.path, tmp)
                         stage += Triple(vfs, tmp, target)
                     } else if (target.equals(e.path, ignoreCase = true)) {
+                        // Where "a" and "A" are two files, the other one is there under exactly that name.
+                        if (vfs.exists(target) && vfs.list(dir).any { it.name == n }) { t.warnings += App.str(R.string.skipped_2, n); t.filesDone++; continue }
                         // Only the case changes: on storage that ignores case (SD cards, many servers) the new name
                         // "exists" already, so go through a temporary name.
                         val tmp = Paths.join(dir, Paths.unique(dir, ".filesctrl-rename-${t.id}-${e.name}") { vfs.exists(it) })
@@ -609,7 +445,7 @@ object Ops {
         launch(App.str(R.string.compressing_to, name), listOf(dest), items.mapTo(HashSet()) { it.vfsId } + dest.vfsId, retry = if (password == null) { { compressTask(items, dest, name, format, null) } } else null) { t ->
             val dst = App.vfs.get(dest.vfsId)
             for (e in items) {
-                val (b, f) = measure(App.vfs.get(e.vfsId), e)
+                val (b, f) = sizes.measure(App.vfs.get(e.vfsId), e)
                 t.bytesTotal += b; t.filesTotal += f
             }
             val target = Paths.join(dest.path, Paths.unique(dest.path, name) { dst.exists(it) })
@@ -728,6 +564,16 @@ object Ops {
 
     // ---------- Recursive size (for Properties) ----------
 
-    suspend fun folderSize(e: FileEntry): Pair<Long, Int> = measure(App.vfs.get(e.vfsId), e)
+    /** Only counts; there's no task to report to. */
+    private val sizes = Transfer({ App.vfs.get(it) }, object : Progress {
+        override suspend fun step() {}
+        override fun now(name: String) {}
+        override fun bytes(n: Long) {}
+        override fun file() {}
+        override fun total(bytes: Long, files: Int) {}
+        override fun warn(text: String) {}
+    })
+
+    suspend fun folderSize(e: FileEntry): Pair<Long, Int> = sizes.measure(App.vfs.get(e.vfsId), e)
 
 }

@@ -20,6 +20,9 @@ interface RandomFile : Closeable {
     fun sync() {}
 }
 
+/** A change went to the server but no answer came, so nobody knows whether it was carried out. */
+class OutcomeUnknownException(message: String, cause: Throwable) : IOException(message, cause)
+
 /** A file system on a saved network server. */
 interface RemoteVfs : Vfs {
     val server: NetServer
@@ -133,6 +136,8 @@ class TempCopyFile(
     private val path: String,
     cacheDir: File,
     truncate: Boolean,
+    /** Gets the edited copy when it couldn't be saved on the server. It has to keep it somewhere. */
+    private val rescue: (File) -> Unit = {},
 ) : RandomFile {
     private val tmp = File.createTempFile("edit", ".tmp", cacheDir)
     private val raf: RandomAccessFile
@@ -142,7 +147,9 @@ class TempCopyFile(
         raf = try {
             if (!truncate) {
                 try {
-                    vfs.openRead(path).use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+                    val n = vfs.openRead(path).use { input -> tmp.outputStream().use { input.copyTo(it, 1 shl 20) } }
+                    // Editing half a file and saving it would throw the other half away.
+                    if (n < (vfs.fileSize(path) ?: 0)) throw IOException(App.str(R.string.read_ended_early, Paths.name(path)))
                 } catch (_: java.io.FileNotFoundException) {
                     dirty = true // New file.
                 }
@@ -178,12 +185,17 @@ class TempCopyFile(
         if (!dirty) return
         raf.fd.sync()
         tmp.inputStream().use { input -> vfs.openWrite(path).use { input.copyTo(it, 1 shl 20) } }
+        val stored = try { vfs.fileSize(path) } catch (_: IOException) { null }
+        if (stored != null && stored < raf.length()) throw IOException(App.str(R.string.copy_incomplete, Paths.name(path), stored, raf.length()))
         dirty = false
     }
 
     @Synchronized
     override fun close() {
-        try { upload() } finally {
+        try { upload() } catch (e: Throwable) {
+            rescue(tmp)
+            throw e
+        } finally {
             raf.close()
             tmp.delete()
         }

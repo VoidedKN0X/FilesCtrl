@@ -925,4 +925,20 @@
     <string name="server_asks_again">Le mot de passe ou la clé SSH de %1$s ne peut pas être ouvert, rien n\'a donc été envoyé. Modifiez l\'emplacement et saisissez-le de nouveau.</string>
     <string name="server_asks_again_edit">Le mot de passe ou la clé SSH enregistré ne peut pas être ouvert. Il reste sur ce téléphone jusqu\'à ce que vous en saisissiez un nouveau.</string>
     <string name="vault_password_asks_again">Le mot de passe enregistré ne peut pas être ouvert. Saisissez-le de nouveau.</string>
+    <string name="outcome_unknown">%1$s : le serveur n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
+    <string name="copy_incomplete">%1$s n\'est pas arrivé en entier : %2$d octets sur %3$d</string>
+    <string name="read_ended_early">%1$s n\'a pas pu être lu jusqu\'au bout</string>
+    <string name="move_unchecked">%1$s a été copié, mais cela n\'a pas pu être vérifié ; l\'original est donc resté</string>
+    <string name="copy_unchecked">%1$s a été copié, mais n\'a pas pu être vérifié</string>
+    <string name="replace_unchecked">Le nouveau %1$s n\'a pas pu être vérifié ; l\'ancien est donc resté</string>
+    <string name="replace_kept_aside">%1$s n\'a pas pu être déplacé. Ce qui s\'y trouvait s\'appelle maintenant %2$s</string>
+    <string name="move_stayed">%1$s est resté à son ancien emplacement : il a été ajouté ou modifié pendant le déplacement</string>
+    <string name="move_same_place">%1$s y est déjà : les deux dossiers sont le même emplacement</string>
+    <string name="incomplete_left">Un fichier %1$s incomplet peut encore se trouver à destination</string>
+    <string name="save_incomplete">%1$s\nLe fichier sur le serveur est peut-être incomplet. Votre texte est toujours ici : enregistrez-le à nouveau ou enregistrez une copie.</string>
+    <string name="edit_kept">%1$s n\'a pas pu être enregistré sur le serveur</string>
+    <string name="edit_kept_where">Le fichier là-bas est peut-être incomplet. Votre copie modifiée est dans Download, sous le nom %1$s.</string>
+    <string name="edit_not_kept">Le fichier là-bas est peut-être incomplet. Enregistrez-le à nouveau depuis l\'autre application.</string>
+    <string name="sync_nothing_deleted">Rien n\'a été supprimé, car toutes les copies n\'ont pas pu être vérifiées</string>
+    <string name="place_not_writable">Rien ne peut être écrit à cet endroit, donc rien n\'a été remplacé</string>
 </resources>

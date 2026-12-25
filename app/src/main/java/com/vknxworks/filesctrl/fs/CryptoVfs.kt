@@ -5,6 +5,7 @@ import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.crypt.Cryptomator
 import com.vknxworks.filesctrl.crypt.Cryptomator.UnsupportedVaultException
 import com.vknxworks.filesctrl.crypt.VaultCryptor
+import com.vknxworks.filesctrl.crypt.VaultDataException
 import java.io.ByteArrayOutputStream
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -178,7 +179,8 @@ class CryptoVfs(override val id: String, private val innerSource: () -> Vfs, pri
     }
 
     private fun entry(path: String, name: String, kind: Kind, st: FileEntry): FileEntry {
-        val size = if (kind == Kind.File) Cryptomator.cleartextSize(st.size).coerceAtLeast(0) else 0
+        // -1 when the server doesn't say or the encrypted file can't be whole: never 0, that would be an empty file.
+        val size = if (kind == Kind.File) Cryptomator.cleartextSize(st.size) else 0
         return FileEntry(id, path, name, kind == Kind.Dir, size, st.modified)
     }
 
@@ -245,8 +247,13 @@ class CryptoVfs(override val id: String, private val innerSource: () -> Vfs, pri
     override fun openRead(path: String): InputStream {
         val cr = c()
         val (_, n) = nodeOf(path)
-        val (kind, _) = kind(n) ?: throw FileNotFoundException(App.str(R.string.not_found, path))
+        val (kind, st) = kind(n) ?: throw FileNotFoundException(App.str(R.string.not_found, path))
         if (kind != Kind.File) throw IOException(App.str(R.string.that_s_a_folder))
+        // Cut off or damaged: no whole encrypted file has this size. Servers that don't give one show 0, so ask first.
+        if (Cryptomator.cleartextSize(st.size) < 0) {
+            val real = inner.fileSize(n.contentPath)
+            if (real != null && Cryptomator.cleartextSize(real) < 0) throw VaultDataException()
+        }
         val s = inner.openRead(n.contentPath)
         return try { cr.decrypting(s) } catch (e: Throwable) { s.close(); throw e }
     }
@@ -379,6 +386,15 @@ class CryptoVfs(override val id: String, private val innerSource: () -> Vfs, pri
         inner.setModified(if (k.first == Kind.File) n.contentPath else n.path, time)
     }
 
+    /** From the size of the encrypted file; null when that isn't known or can't be right. */
+    override fun fileSize(path: String): Long? {
+        c()
+        val (_, n) = nodeOf(path)
+        val (kind, _) = kind(n) ?: throw FileNotFoundException(App.str(R.string.not_found, path))
+        if (kind != Kind.File) return null
+        return inner.fileSize(n.contentPath)?.let { Cryptomator.cleartextSize(it) }?.takeIf { it >= 0 }
+    }
+
     override fun space(path: String): Space? = inner.space(root)
 
     companion object {
@@ -404,6 +420,9 @@ class VaultPasswordException(val wrong: Boolean) :
 
 /** Random reads of a vault file for other apps: keeps one decrypting stream and reopens it at the chunk on seeks. */
 class VaultFileReader(private val vfs: CryptoVfs, private val path: String, private val length: Long) : RandomFile {
+    // Without a size it would be an empty file to the other app.
+    init { if (length < 0) throw IOException(App.str(R.string.failed_2, App.str(R.string.reading))) }
+
     private var stream: InputStream? = null
     private var pos = 0L
 

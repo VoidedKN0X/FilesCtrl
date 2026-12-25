@@ -925,4 +925,20 @@
     <string name="server_asks_again">Das Passwort oder der SSH-Schlüssel für %1$s lässt sich nicht öffnen, deshalb wurde nichts gesendet. Bearbeite den Ort und gib es erneut ein.</string>
     <string name="server_asks_again_edit">Das gespeicherte Passwort oder der SSH-Schlüssel lässt sich nicht öffnen. Es bleibt auf diesem Smartphone, bis du ein neues eingibst.</string>
     <string name="vault_password_asks_again">Das gespeicherte Passwort lässt sich nicht öffnen. Gib es erneut ein.</string>
+    <string name="outcome_unknown">%1$s: Der Server hat nicht geantwortet, daher ist nicht bekannt, ob das ausgeführt wurde. Sieh zuerst nach, bevor du es wiederholst.</string>
+    <string name="copy_incomplete">%1$s ist nicht vollständig angekommen: %2$d von %3$d Bytes</string>
+    <string name="read_ended_early">%1$s konnte nicht bis zum Ende gelesen werden</string>
+    <string name="move_unchecked">%1$s wurde kopiert, aber das ließ sich nicht prüfen, deshalb ist das Original geblieben</string>
+    <string name="copy_unchecked">%1$s wurde kopiert, konnte aber nicht geprüft werden</string>
+    <string name="replace_unchecked">Die neue Version von %1$s konnte nicht geprüft werden, deshalb ist die alte geblieben</string>
+    <string name="replace_kept_aside">%1$s konnte nicht verschoben werden. Was dort war, heißt jetzt %2$s</string>
+    <string name="move_stayed">%1$s ist am alten Ort geblieben: Es wurde während des Verschiebens hinzugefügt oder geändert</string>
+    <string name="move_same_place">%1$s ist schon dort: Beide Ordner sind derselbe Ort</string>
+    <string name="incomplete_left">Am Ziel kann noch eine unvollständige Datei %1$s liegen</string>
+    <string name="save_incomplete">%1$s\nDie Datei auf dem Server ist vielleicht unvollständig. Dein Text ist noch hier: Speichere ihn erneut oder speichere eine Kopie.</string>
+    <string name="edit_kept">%1$s konnte nicht auf dem Server gespeichert werden</string>
+    <string name="edit_kept_where">Die Datei dort ist vielleicht unvollständig. Deine bearbeitete Kopie liegt in Download und heißt %1$s.</string>
+    <string name="edit_not_kept">Die Datei dort ist vielleicht unvollständig. Speichere sie in der anderen App noch einmal.</string>
+    <string name="sync_nothing_deleted">Es wurde nichts gelöscht, weil nicht jede Kopie geprüft werden konnte</string>
+    <string name="place_not_writable">Dort lässt sich nichts schreiben, deshalb wurde nichts ersetzt</string>
 </resources>

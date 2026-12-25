@@ -233,7 +233,9 @@ class NfsOutputStream(private val session: NfsSession, private val path: String)
         if (closed) throw IOException(App.str(R.string.stream_closed))
         session.call { h ->
             if (gen != session.generation) {
-                // Reconnected mid-write: reopen without truncating and carry on at the same offset.
+                // Reconnected: what was sent before may never have been stored (NFS 3 only promises that at the end), and
+                // carrying on would leave a hole nobody notices. Only a file nothing was written to yet can go on.
+                if (pos > 0) throw IOException(App.str(R.string.connection_lost_while_saving, Paths.name(path)))
                 fh = NfsNative.open(h, path, NfsNative.O_WRITE, 0)
                 if (fh == 0L) session.fail(h, App.str(R.string.writing), Paths.name(path))
                 gen = session.generation
@@ -274,6 +276,8 @@ class NfsRandomFile(
     private var fh = 0L
     private var gen = 0
     private var length = 0L
+    /** Written but not yet confirmed as stored by the server. */
+    @Volatile private var unsaved = false
     @Volatile private var closed = false
     private val closing = java.util.concurrent.atomic.AtomicBoolean(false)
 
@@ -320,6 +324,7 @@ class NfsRandomFile(
         session.callRetry { h ->
             session.ok(h, NfsNative.pwrite(h, handle(h), offset, buf, 0, len), App.str(R.string.writing), Paths.name(path))
         }
+        unsaved = true
         if (offset + len > length) length = offset + len
     }
 
@@ -329,6 +334,7 @@ class NfsRandomFile(
             if (gen != session.generation) throw IOException(App.str(R.string.connection_lost_while_saving, Paths.name(path)))
             session.ok(h, NfsNative.fsync(h, fh), App.str(R.string.saving), Paths.name(path))
         }
+        unsaved = false
     }
 
     override fun close() {
@@ -341,10 +347,11 @@ class NfsRandomFile(
             val f = fh
             fh = 0L
             if (f != 0L && gen == session.generation) {
-                if (write) NfsNative.fsync(h, f)
+                if (write && NfsNative.fsync(h, f) >= 0) unsaved = false
                 NfsNative.close(h, f)
             }
         }
         fh = 0L
+        if (unsaved) throw IOException(App.str(R.string.connection_lost_while_saving, Paths.name(path)))
     }
 }

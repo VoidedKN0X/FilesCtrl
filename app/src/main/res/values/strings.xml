@@ -931,4 +931,20 @@
     <string name="server_asks_again">The password or SSH key saved for %1$s can\'t be opened, so nothing was sent. Edit the location and enter it again.</string>
     <string name="server_asks_again_edit">The saved password or SSH key can\'t be opened. It stays on this phone until you enter a new one.</string>
     <string name="vault_password_asks_again">The saved password can\'t be opened. Enter it again.</string>
+    <string name="outcome_unknown">%1$s: the server didn\'t answer, so it isn\'t known whether this was done. Look first before you do it again.</string>
+    <string name="copy_incomplete">%1$s didn\'t arrive whole: %2$d of %3$d bytes</string>
+    <string name="read_ended_early">%1$s couldn\'t be read to its end</string>
+    <string name="move_unchecked">%1$s was copied, but that couldn\'t be checked, so the original stayed</string>
+    <string name="copy_unchecked">%1$s was copied, but it couldn\'t be checked</string>
+    <string name="replace_unchecked">The new %1$s couldn\'t be checked, so the old one stayed</string>
+    <string name="replace_kept_aside">%1$s couldn\'t be moved. What was there is now called %2$s</string>
+    <string name="move_stayed">%1$s stayed at its old place: it was added or changed during the move</string>
+    <string name="move_same_place">%1$s is already there: both folders are the same place</string>
+    <string name="incomplete_left">An incomplete %1$s may still be at the destination</string>
+    <string name="save_incomplete">%1$s\nThe file on the server may be incomplete. Your text is still here: save it again, or save a copy.</string>
+    <string name="edit_kept">%1$s couldn\'t be saved on the server</string>
+    <string name="edit_kept_where">The file there may be incomplete. Your edited copy is in Download, called %1$s.</string>
+    <string name="edit_not_kept">The file there may be incomplete. Save it again from the other app.</string>
+    <string name="sync_nothing_deleted">Nothing was deleted, because not every copy could be checked</string>
+    <string name="place_not_writable">Nothing can be written there, so nothing was replaced</string>
 </resources>

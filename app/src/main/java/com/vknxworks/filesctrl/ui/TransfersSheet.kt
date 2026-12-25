@@ -121,7 +121,7 @@ private fun TaskRow(t: OpTask) {
         }
         if (t.warnings.isNotEmpty() && t.state != TaskState.Running) {
             Text(
-                t.warnings.take(3).joinToString("\n") + if (t.warnings.size > 3) "\n…" else "",
+                t.warnings.take(10).joinToString("\n") + if (t.warnings.size > 10) "\n…" else "",
                 style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, modifier = Modifier.padding(top = 4.dp),
             )
         }
