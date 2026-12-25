@@ -477,10 +477,17 @@ fun migrate(pin: String) {
 /** Turns the lock off (the PIN was just confirmed): saved passwords go back to Keystore-only encryption. */
 fun disableLock() {
     App.vaultPasswords.checkUnsealable()
-    App.servers.unsealAll()
-    App.vaultPasswords.unsealAll()
-    // Passwords in a list that was kept aside still need this lock's key.
-    if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
+    try {
+        App.servers.unsealAll()
+        App.vaultPasswords.unsealAll()
+        // Passwords in a list that was kept aside still need this lock's key.
+        if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
+    } catch (e: Exception) {
+        // Still on: sealed again at once.
+        runCatching { App.servers.sealAll() }
+        runCatching { App.vaultPasswords.sealAll() }
+        throw e
+    }
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }
@@ -739,7 +746,8 @@ fun PinRequestScreen(request: PinRequest) {
             onDone = {
                 // While a saved password can't be opened, the lock stays: turning it off would lose that password.
                 val failed = withContext(Dispatchers.Default) { runCatching { disableLock() }.exceptionOrNull() }
-                if (failed != null) android.widget.Toast.makeText(App.context, failed.message, android.widget.Toast.LENGTH_LONG).show()
+                val why = App.str(R.string.lock_off_not_now).takeIf { it == failed?.message } ?: App.str(R.string.lock_off_failed)
+                if (failed != null) android.widget.Toast.makeText(App.context, why, android.widget.Toast.LENGTH_LONG).show()
                 done()
             },
             onCancel = done,

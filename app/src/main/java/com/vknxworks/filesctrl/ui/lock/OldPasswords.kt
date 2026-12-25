@@ -56,7 +56,7 @@ object OldPasswords {
         // While FilesCtrl is locked it can't be told what is whose: nothing goes then.
         val servers = App.servers.sealedByOther() ?: return
         val sealed = servers || App.vaultPasswords.sealedByOther()
-        if (!sealed && !mayHoldMore()) before.forEach(locks::drop)
+        if (!sealed && !mayHoldMore()) before.forEach { old -> runCatching { locks.drop(old) } }
         waiting = sealed && locks.aside.isNotEmpty()
     }
 
@@ -69,7 +69,7 @@ object OldPasswords {
             val servers = App.servers.openWith(old.vault)
             val vaults = App.vaultPasswords.openWith(old.vault)
             // Saved and read back. The old lock stays only for what can't be looked at now.
-            if (!mayHoldMore()) App.locks.drop(old)
+            if (!mayHoldMore()) runCatching { App.locks.drop(old) }
             return servers || vaults
         } finally {
             old.vault.close()
@@ -158,7 +158,7 @@ fun OldPasswordsScreen(onClose: () -> Unit) {
             enabled = !busy,
             onClick = {
                 error = null
-                val cipher = old.vault.biometricUnlockCipher()
+                val cipher = runCatching { old.vault.biometricUnlockCipher() }.getOrNull()
                 if (cipher == null) error = context.getString(R.string.old_passwords_fingerprint_failed)
                 else runCatching {
                     showBiometricPrompt(activity!!, context.getString(R.string.old_passwords), cipher, onError = { error = it }) { unlocked ->

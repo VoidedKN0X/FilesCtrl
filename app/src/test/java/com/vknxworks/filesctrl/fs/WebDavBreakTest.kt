@@ -28,9 +28,17 @@ class WebDavBreakTest {
     @Volatile private var breakUploadAt = -1
     /** Carries out the next request with this method and ends the connection without an answer. */
     @Volatile private var loseAnswer = ""
+    /** Only for a request with at least this many bytes. */
+    @Volatile private var loseFrom = 0
+    /** How many uploads of more than a megabyte came in. */
+    @Volatile private var bigOnes = 0
     @Volatile private var givesSizes = true
     /** Answers every request with a sign-in page and "200 OK", without doing anything. */
     @Volatile private var page = false
+    /** Answers only changes with that page; what is there can be looked at. */
+    @Volatile private var pageForChanges = false
+    /** Carries out changes, but answers with that page. */
+    @Volatile private var doneWithPage = false
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val data = ByteArray(3 * 1024 * 1024).also { Random(3).nextBytes(it) }
 
@@ -57,12 +65,13 @@ class WebDavBreakTest {
                 if (n == 0) break
                 if (body.size() >= stop) return
             } else body.write(i.readNBytes(h["content-length"]?.toInt() ?: 0))
-            if (page) { val t = "<html>Sign in</html>"; o.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${t.length}\r\n\r\n$t".toByteArray()); o.flush(); continue }
+            val changes = method in setOf("PUT", "MKCOL", "DELETE", "MOVE")
+            if (page || pageForChanges && changes) { val t = "<html>Sign in</html>"; o.write("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${t.length}\r\n\r\n$t".toByteArray()); o.flush(); continue }
             val p = path.trimEnd('/')
             var out = ""; var file: ByteArray? = null
             val code = when (method) {
                 "GET" -> { file = files[p]; if (file == null) 404 else 200 }
-                "PUT" -> { files[p] = body.toByteArray(); 201 }
+                "PUT" -> { if (body.size() > 1_000_000) bigOnes++; files[p] = body.toByteArray(); 201 }
                 "MKCOL" -> if (p in files) 405 else { files[p] = ByteArray(0); 201 }
                 "DELETE" -> if (files.keys.removeAll { it == p || it.startsWith("$p/") }) 204 else 404
                 "MOVE" -> if (p !in files) 404 else { files[h["destination"]!!.substringAfter("//").substringAfter('/').let { "/$it" }] = files.remove(p)!!; 201 }
@@ -73,7 +82,8 @@ class WebDavBreakTest {
                 }
                 else -> 405
             }
-            if (method == loseAnswer) { loseAnswer = ""; return }
+            if (doneWithPage && changes) { o.write("HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 0\r\n\r\n".toByteArray()); o.flush(); continue }
+            if (method == loseAnswer && body.size() >= loseFrom) { loseAnswer = ""; return }
             o.write("HTTP/1.1 $code X\r\nContent-Length: ${file?.size ?: out.length}\r\n\r\n$out".toByteArray()); file?.let(o::write); o.flush()
         }
     }
@@ -139,10 +149,73 @@ class WebDavBreakTest {
         val v = vfs("127.0.0.1"); files["/one"] = data
         for (what in listOf<() -> Unit>({ v.delete("/one", false) }, { v.rename("/one", "/two") }, { v.openWrite("/new").use { it.write(data) } })) {
             page = true
-            try { what(); throw AssertionError("taken for done") } catch (_: IOException) {}
+            // The look afterwards gets the page too, so nobody knows.
+            val e = try { what(); null } catch (e: IOException) { e }
             page = false
+            assertTrue("$e", e is OutcomeUnknownException)
             assertEquals(setOf("/one"), files.keys.toSet())
         }
+    }
+
+    @Test fun nothingWasChangedIsOnlySaidWhenItWasSeen() {
+        val v = vfs("127.0.0.1"); files["/one"] = data; pageForChanges = true
+        for (what in listOf<() -> Unit>({ v.delete("/one", false) }, { v.rename("/one", "/two") }, { v.mkdir("/new") }, { v.openWrite("/new").use { it.write(data) } })) {
+            val e = try { what(); null } catch (e: IOException) { e }
+            assertTrue("$e", e != null && e !is OutcomeUnknownException)
+        }
+    }
+
+    /** The old file with the same name, also with the same size, is not the one that was sent. */
+    @Test fun anOlderFileIsNoProofOfAnUpload() {
+        val v = vfs("127.0.0.1"); pageForChanges = true
+        for (old in listOf(data.copyOf(10), data.copyOf().also { it[5]++ })) for (sized in listOf(true, false)) {
+            files["/one"] = old; givesSizes = sized
+            val e = try { v.openWrite("/one").use { it.write(data) }; null } catch (e: IOException) { e }
+            assertTrue("${old.size} $sized: $e", e != null)
+        }
+    }
+
+    @Test fun aChangeThatWasDoneIsDoneWhateverThePageSays() {
+        val v = vfs("127.0.0.1"); files["/one"] = data.copyOf(10); doneWithPage = true
+        for (sized in listOf(true, false)) { givesSizes = sized; v.openWrite("/one").use { it.write(data) }; assertArrayEquals(data, files["/one"]) }
+        v.rename("/one", "/two"); v.delete("/two", false)
+        assertTrue(files.isEmpty())
+    }
+
+    /** A big file isn't read back, so whether it arrived isn't known: a move keeps the original, and the old file it would replace. */
+    @Test fun movingABigFileKeepsTheOriginalWhenTheOutcomeIsNotKnown() {
+        val dir = java.nio.file.Files.createTempDirectory("s").toFile()
+        val big = ByteArray(9 * 1024 * 1024).also { Random(5).nextBytes(it) }; val old = data.copyOf(10)
+        val from = object : Vfs by DirVfs(dir) { override val id = "net:from"; override fun stat(path: String) = DirVfs(dir).stat(path).copy(vfsId = id) }
+        val to = vfs("127.0.0.1")
+        val quiet = object : com.vknxworks.filesctrl.ops.Progress {
+            override suspend fun step() {}
+            override fun now(name: String) {}
+            override fun bytes(n: Long) {}
+            override fun file() {}
+            override fun total(bytes: Long, files: Int) {}
+            override fun warn(text: String) {}
+        }
+        for (lost in listOf(false, true)) for (replace in listOf(false, true)) {
+            files.clear(); files["/d"] = ByteArray(0); if (replace) files["/d/one"] = old
+            java.io.File(dir, "one").writeBytes(big); log.clear(); bigOnes = 0; loseFrom = 1_000_000
+            if (lost) loseAnswer = "PUT" else doneWithPage = true
+            val e = try {
+                kotlinx.coroutines.runBlocking {
+                    com.vknxworks.filesctrl.ops.Transfer({ if (it == from.id) from else to }, quiet).paste(
+                        listOf(from.stat("/one")), Location(to.id, "/d"), true, com.vknxworks.filesctrl.ops.Conflict.Replace, com.vknxworks.filesctrl.ops.TransferState(), false,
+                    )
+                }
+                null
+            } catch (e: IOException) { e }
+            doneWithPage = false
+            val at = "lost=$lost replace=$replace: $e"
+            assertTrue(at, e is OutcomeUnknownException)
+            assertArrayEquals(at, big, java.io.File(dir, "one").readBytes())
+            assertEquals(at, 1, bigOnes); assertEquals(at, 0, log.count { it == "GET" })
+            if (replace) assertArrayEquals(at, old, files["/d/one"])
+        }
+        dir.deleteRecursively()
     }
 
     @Test fun lostConnectionInTheAppsOwnWords() {

@@ -104,7 +104,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         } catch (e: IOException) {
             pinTm?.explain()?.let { throw it }
             // The change went out, only the answer is missing. OkHttp doesn't send it again (see Once).
-            if ((req.body as? Once)?.sent == true) throw OutcomeUnknownException(App.str(R.string.outcome_unknown, what), e)
+            if ((req.body as? Once)?.sent == true || (req.body as? Upload)?.sent == true) throw OutcomeUnknownException(App.str(R.string.outcome_unknown, what), e)
             throw friendly(e, what)
         }
         if (resp.isSuccessful) return resp
@@ -136,6 +136,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     }
 
     private companion object {
+        const val READ_BACK = 8L * 1024 * 1024
         /** The base client: one connection pool and thread pool for all WebDAV servers. */
         val sharedHttp: OkHttpClient by lazy { OkHttpClient() }
 
@@ -270,12 +271,16 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
      */
     private class Upload(private val pipe: Pipe) : RequestBody() {
         private var used = false
+        /** All of it went out; without an answer nobody knows whether the server has it. */
+        @Volatile var sent = false
+            private set
         override fun contentType() = "application/octet-stream".toMediaType()
         override fun isOneShot() = true
         override fun writeTo(sink: BufferedSink) {
             if (used) throw IOException(App.str(R.string.failed_2, App.str(R.string.saving)))
             used = true
             sink.writeAll(pipe.source)
+            sent = true
         }
     }
 
@@ -299,16 +304,20 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         val pipe = Pipe(1L shl 20)
         var error: IOException? = null
         val req = Request.Builder().url(url(path)).put(Upload(pipe)).build()
+        // What was sent, to tell it from an older file with this name. Whole before the server gets the end of the upload.
+        val sum = java.util.zip.CRC32()
+        var sent = 0L
         val worker = thread(name = "webdav-put") {
-            try { change(req, App.str(R.string.saving), path) { exists(path) } } catch (e: IOException) { error = e } finally {
+            try { change(req, App.str(R.string.saving), path) { arrived(path, sent, sum.value) } } catch (e: IOException) { error = e } finally {
                 try { pipe.source.close() } catch (_: Exception) {}
             }
         }
         val sink = pipe.sink.buffer()
         return object : OutputStream() {
-            override fun write(b: Int) { error?.let { throw it }; sink.writeByte(b) }
+            override fun write(b: Int) { error?.let { throw it }; sum.update(b); sent++; sink.writeByte(b) }
             override fun write(b: ByteArray, off: Int, len: Int) {
                 error?.let { throw it }
+                sum.update(b, off, len); sent += len
                 try { sink.write(b, off, len) } catch (e: IOException) { throw error ?: e }
             }
             override fun flush() = sink.flush()
@@ -318,6 +327,24 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
                 error?.let { throw it }
             }
         }
+    }
+
+    /**
+     * Whether the file on the server is what was sent: an older one with this name is no proof. Reads it back, so only for a
+     * doubtful answer, and not a big one (null): that can't be stopped here, and may go over mobile data.
+     */
+    private fun arrived(path: String, sent: Long, sum: Long): Boolean? {
+        if (!exists(path)) return false
+        val size = fileSize(path)
+        if (size != null && size != sent) return false
+        if (sent > READ_BACK) return null
+        val there = java.util.zip.CRC32()
+        var n = 0L
+        openRead(path).use { i ->
+            val b = ByteArray(1 shl 16)
+            while (true) { val r = i.read(b); if (r < 0) break; there.update(b, 0, r); n += r; if (n > sent) return false }
+        }
+        return n == sent && there.value == sum
     }
 
     override fun mkdir(path: String) {
@@ -343,7 +370,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
             .header("Destination", url(to, dir).toString())
             .header("Overwrite", "F")
             .build()
-        change(req, App.str(R.string.renaming), from) { exists(to) && !exists(from) }
+        change(req, App.str(R.string.renaming), from) { if (exists(from) == exists(to)) null else exists(to) }
     }
 
     override fun space(path: String): Space? = try {
@@ -370,11 +397,14 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     /**
      * Sends a change that needs no answer but "done". Servers say that with 201 or 204. A 200 with a page can be something in
      * between, such as a sign-in page, and a 207 can say that it failed for a part: then [done] looks whether it's so.
+     * Null, or looking that fails: it isn't known. Only a clean "no" says that nothing was changed.
      */
-    private fun change(req: Request, what: String, path: String, done: () -> Boolean) {
+    private fun change(req: Request, what: String, path: String, done: () -> Boolean?) {
         val unsure = exec(req, what, path).use { it.code == 207 || it.code == 200 && it.body?.contentType()?.subtype?.contains("html") == true }
         if (!unsure) return
-        val really = try { done() } catch (_: IOException) { false }
+        val unknown = App.str(R.string.outcome_unknown, what)
+        val really = try { done() } catch (e: IOException) { throw OutcomeUnknownException(unknown, e) }
+        if (really == null) throw OutcomeUnknownException(unknown, IOException("the old and the new name don't tell"))
         if (!really) throw IOException(App.str(R.string.not_the_file_server, what))
     }
 }

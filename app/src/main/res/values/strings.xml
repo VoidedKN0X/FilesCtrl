@@ -58,6 +58,7 @@
     <string name="lock_too_easy">Too easy to guess. Try a less obvious PIN.</string>
     <string name="lock_mismatch">The PINs didn\'t match. Start again.</string>
     <string name="lock_save_failed">Couldn\'t save the PIN. Try again.</string>
+    <string name="lock_off_failed">The lock couldn\'t be turned off and is still on. Try again.</string>
     <string name="lock_next">Next</string>
     <string name="lock_done">Done</string>
     <string name="lock_ok">OK</string>
@@ -933,7 +934,7 @@
     <string name="server_asks_again">The password or SSH key saved for %1$s can\'t be opened, so nothing was sent. Edit the location and enter it again.</string>
     <string name="server_asks_again_edit">The saved password or SSH key can\'t be opened. It stays on this phone until you enter a new one.</string>
     <string name="vault_password_asks_again">The saved password can\'t be opened. Enter it again.</string>
-    <string name="outcome_unknown">%1$s: the server didn\'t answer, so it isn\'t known whether this was done. Look first before you do it again.</string>
+    <string name="outcome_unknown">%1$s: the server gave no usable answer, so it isn\'t known whether this was done. Look first before you do it again.</string>
     <string name="copy_incomplete">%1$s didn\'t arrive whole: %2$d of %3$d bytes</string>
     <string name="read_ended_early">%1$s couldn\'t be read to its end</string>
     <string name="move_unchecked">%1$s was copied, but that couldn\'t be checked, so the original stayed</string>

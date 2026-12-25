@@ -4,6 +4,16 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.10 (2026-12-25)
+
+Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up WebDAV server that ended the connection right after an upload, without a crash: 1.21.9 then said "Saving failed" although the whole file had arrived. This version says that it isn't known and to look first, both when the file had arrived and when it hadn't; the text stayed in the editor, and a file being moved stayed on the phone. Also seen: updating from 1.21.9 with the app lock on, turning the lock off and on again, and "Forgot PIN?" to the end. **Only in automatic tests:** something other than the server answering, comparing with an older file of the same name, and a lock that can't be turned off because nothing can be saved. **Not tried:** a real server.
+
+### Fixed
+- When something other than the WebDAV server answers a change, FilesCtrl only says that nothing was changed when it has seen that. If it can't look, it says that it isn't known, and to look first.
+- When a WebDAV upload went out whole but the connection ended before the answer, FilesCtrl said that saving failed. It now says that it isn't known. A move keeps the original.
+- **An older file with the same name is no longer taken as proof that saving over it worked.** In such a case FilesCtrl compares what is on the server with what it sent.
+- Turning the app lock off only counts once that is saved. When it can't be, the lock stays on, your PIN keeps working and FilesCtrl says so.
+
 ## 1.21.9 (2026-12-25)
 
 Checked on a test phone (Galaxy S9, Android 16) with made-up servers, bookmarks and vault passwords. 1.21.8 showed empty lists when their files were damaged, and saving a new server then wrote over them. After the update to 1.21.9 everything was still there. With one of the two copies damaged, everything stayed. With both damaged, FilesCtrl said so, saved nothing over them and refused a backup; once the files were readable again, everything was back. "Start over" with the settings and "Start without them" with the servers kept the damaged files. With both copies of the app lock damaged FilesCtrl stayed locked, and the same PIN opened it once they were readable. Not tried on the phone: a real network server, "Forgot PIN?", restoring a backup, and a full storage.

@@ -38,6 +38,7 @@ import org.w3c.dom.Element
  * - nothing else writes to these preferences: the checksum would no longer fit, and the older copy would hold.
  *
  * The lock:
+ * - another PIN or "off" that can't be saved changes nothing in memory either: the lock there was is in use, as on the disk;
  * - preferences that are damaged, empty or gone while the copy says "on": the lock is on at once, and the PIN and the
  *   fingerprint are checked against the copy. The wrong tries go on counting there. The preferences are only written
  *   again once the lock was [opened], got a new PIN or was turned off;
@@ -80,6 +81,9 @@ class TwicePrefs internal constructor(
 
     /** What the preferences have on the disk would hold without the copy. */
     private var prefsHold = false
+
+    /** False: the last save only reached the copy. The preferences still say what was there before, and hold if the copy gets lost. */
+    val inBoth: Boolean get() = prefsHold
 
     /** The start (or the last [reload]) could read neither, and nothing was written since. */
     private var nothingRead = false
@@ -345,6 +349,8 @@ class TwicePrefs internal constructor(
             !wait -> true
             else -> runCatching { writeCopy(values, number + 1) }.onSuccess { number++ }.isSuccess
         }
+        // Neither place has it, so the lock from before holds: its PIN goes on working, and this can be done again.
+        if (!done && wait && pinKey != null && now[pinKey] != before[pinKey]) values = before
         // Turned off: nothing of an earlier lock stays either.
         if (done && wait && pinKey != null && pinKey in before && pinKey !in now) dropAsides()
         return done
