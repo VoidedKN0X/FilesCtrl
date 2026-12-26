@@ -2,6 +2,8 @@ package com.vknxworks.filesctrl.fs
 
 import com.vknxworks.filesctrl.data.NetServer
 import com.vknxworks.filesctrl.data.Once
+import com.vknxworks.filesctrl.data.forChanges
+import com.vknxworks.filesctrl.data.forUploads
 import okhttp3.Credentials
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -95,12 +97,23 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
 
     override fun close() { used = false }
 
+    /** When the last upload ended here, to tell files that follow each other from a single one. */
+    @Volatile private var uploadedAt = 0L
+
+    /** What goes out once doesn't use a connection that was idle: the server may have ended it. */
+    private fun clientFor(req: Request): OkHttpClient = when (req.body) {
+        is Once -> client.forChanges()
+        // Files of a folder, right after each other, share a connection.
+        is Upload -> if (uploadedAt != 0L && System.nanoTime() - uploadedAt < TimeUnit.SECONDS.toNanos(1)) client.forUploads() else client.forChanges()
+        else -> client
+    }
+
     private fun exec(req: Request, what: String, path: String, redirects: Int = 0): Response {
         // Nothing (not even the request without a password) goes to an http:// server the user hasn't accepted.
         if (server.isPlainHttp && !server.httpAccepted) throw IOException(App.str(R.string.webdav_http_not_accepted, server.host.trim()))
         used = true
         val resp = try {
-            client.newCall(req).execute()
+            clientFor(req).newCall(req).execute()
         } catch (e: IOException) {
             pinTm?.explain()?.let { throw it }
             // The change went out, only the answer is missing. OkHttp doesn't send it again (see Once).
@@ -309,6 +322,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         var sent = 0L
         val worker = thread(name = "webdav-put") {
             try { change(req, App.str(R.string.saving), path) { arrived(path, sent, sum.value) } } catch (e: IOException) { error = e } finally {
+                uploadedAt = System.nanoTime()
                 try { pipe.source.close() } catch (_: Exception) {}
             }
         }

@@ -4,6 +4,13 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.12 (2026-12-26)
+
+CHECKED_LINE
+
+### Fixed
+- **A change or an upload no longer fails because the WebDAV server closed an idle connection.** Many servers close a connection after a few seconds without a request. The next change was then sent on it and never arrived, and FilesCtrl showed an error, also for a file it wanted to send. Every change and every single file now gets a new connection, and still goes out once. Many small files after each other share one.
+
 ## 1.21.11 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with test builds shrunk like the released ones and a made-up WebDAV server, without a crash. A file was moved to that server, which ended the connection instead of confirming it. 1.21.10 deleted the file on the server again although it had arrived whole, and said to look first. This version left it there and said so. When only half of it had arrived, or nothing, it said that it isn't there whole and removed what there was. The original stayed on the phone each time, and a move that the server did confirm went as before. The whole message could be read in Transfers. Also seen: updating from 1.21.10 with the app lock on, turning the lock off and on again, and "Forgot PIN?" to the end. **Only in automatic tests:** a server that doesn't answer the second question either. **Not tried:** a real server, other kinds of servers than WebDAV, and a whole folder.

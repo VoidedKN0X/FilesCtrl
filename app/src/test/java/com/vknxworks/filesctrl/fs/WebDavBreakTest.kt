@@ -39,6 +39,9 @@ class WebDavBreakTest {
     @Volatile private var pageForChanges = false
     /** Carries out changes, but answers with that page. */
     @Volatile private var doneWithPage = false
+    /** Ends a connection after this many milliseconds without a request. */
+    @Volatile private var idle = 0
+    private val connections = java.util.concurrent.atomic.AtomicInteger()
     private val server = ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"))
     private val data = ByteArray(3 * 1024 * 1024).also { Random(3).nextBytes(it) }
 
@@ -51,6 +54,8 @@ class WebDavBreakTest {
     }
 
     private fun serve(s: Socket) {
+        connections.incrementAndGet()
+        s.soTimeout = idle
         val i = BufferedInputStream(s.getInputStream()); val o = s.getOutputStream()
         while (true) {
             val (method, path) = (line(i) ?: return).split(' ')
@@ -114,6 +119,30 @@ class WebDavBreakTest {
         v.openWrite("/big").use { it.write(data) }
         assertArrayEquals(data, files["/big"]); assertEquals(data.size.toLong(), v.fileSize("/big"))
         v.createFile("/none"); assertEquals(0L, v.fileSize("/none"))
+    }
+
+    @Test fun aServerThatEndsIdleConnectionsGetsEveryChangeOnce() {
+        idle = 200
+        val v = vfs("127.0.0.1")
+        val steps = mapOf<String, () -> Unit>(
+            "MKCOL" to { v.mkdir("/new") }, "MOVE" to { v.rename("/one", "/two") }, "DELETE" to { v.delete("/one", false) },
+            "PUT" to { v.openWrite("/big").use { it.write(data) } },
+        )
+        for ((method, step) in steps) {
+            files.clear(); files["/one"] = data; v.stat("/one"); log.clear()
+            Thread.sleep(500)
+            step()
+            assertEquals(method, 1, log.count { it == method })
+        }
+        assertArrayEquals(data, files["/big"])
+    }
+
+    @Test fun filesAfterEachOtherShareAConnection() {
+        val v = vfs("127.0.0.1")
+        repeat(6) { n -> v.openWrite("/f$n").use { it.write(data, 0, 1000) } }
+        // The first gets its own, like a single file.
+        assertEquals(2, connections.get())
+        repeat(6) { assertEquals(1000, files["/f$it"]?.size) }
     }
 
     @Test fun changeWithoutAnswerGoesOutOnce() {
