@@ -121,45 +121,45 @@ dependencies {
     constraints {
         // Libraries pulled in by the SMB share list (dcerpc) and the archive readers, raised to the first releases
         // without known flaws: Guava (GHSA-xxph-c9ww-hj94) and Commons Lang (GHSA-j288-q9x7-2f5v).
-        implementation("com.google.guava:guava:33.7.2-android")
-        implementation("org.apache.commons:commons-lang3:3.18.0")
+        implementation("com.google.guava:guava:33.8.0-android")
+        implementation("org.apache.commons:commons-lang3:3.22.0")
     }
-    val composeBom = platform("androidx.compose:compose-bom:2026.09.00")
+    val composeBom = platform("androidx.compose:compose-bom:2026.12.00")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("dev.chrisbanes.haze:haze:1.7.2")
+    implementation("dev.chrisbanes.haze:haze:2.3.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.10.0")
     implementation("androidx.lifecycle:lifecycle-service:2.10.0")
-    implementation("androidx.navigation:navigation-compose:2.9.8")
+    implementation("androidx.navigation:navigation-compose:2.10.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
 
     // App lock (fingerprint) and window helpers.
-    implementation("androidx.biometric:biometric:1.1.0")
-    implementation("androidx.fragment:fragment-ktx:1.8.6")
+    implementation("androidx.biometric:biometric:1.4.0")
+    implementation("androidx.fragment:fragment-ktx:1.9.2")
     implementation("androidx.window:window:1.3.0")
 
     // Network file systems (NFS is native, via libnfs).
-    implementation("com.hierynomus:smbj:0.13.0")
+    implementation("com.hierynomus:smbj:0.15.0")
     implementation("com.rapid7.client:dcerpc:0.12.13") // SMB share listing
-    implementation("com.hierynomus:sshj:0.40.0")
-    implementation("commons-net:commons-net:3.11.1")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.86")
+    implementation("com.hierynomus:sshj:0.50.0")
+    implementation("commons-net:commons-net:3.13.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 
     // Archives: browse, extract and create zip, 7z, rar (RAR4), tar and compressed files.
-    implementation("org.apache.commons:commons-compress:1.27.1")
-    implementation("org.tukaani:xz:1.10") // xz, lzma and 7z's LZMA/LZMA2
-    implementation("com.github.luben:zstd-jni:1.5.6-9@aar") // Zstandard (.zst)
+    implementation("org.apache.commons:commons-compress:1.28.0")
+    implementation("org.tukaani:xz:1.13") // xz, lzma and 7z's LZMA/LZMA2
+    implementation("com.github.luben:zstd-jni:1.6.0-2@aar") // Zstandard (.zst)
     implementation("org.brotli:dec:0.1.2") // Brotli (.br)
-    implementation("net.lingala.zip4j:zip4j:2.11.5") // zip with ZipCrypto/AES passwords
-    implementation("com.github.junrar:junrar:7.6.1") // RAR (RAR4)
+    implementation("net.lingala.zip4j:zip4j:2.12.0") // zip with ZipCrypto/AES passwords
+    implementation("com.github.junrar:junrar:8.1.2") // RAR (RAR4)
 
     // Optional Shizuku support: Android/data and Android/obb.
     val shizuku = "13.1.5"
@@ -167,9 +167,9 @@ dependencies {
     implementation("dev.rikka.shizuku:provider:$shizuku")
 
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.slf4j:slf4j-simple:2.0.13")
+    testImplementation("org.slf4j:slf4j-simple:2.0.20")
 
-    val coil = "3.1.0"
+    val coil = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coil")
     implementation("io.coil-kt.coil3:coil-video:$coil")
     implementation("io.coil-kt.coil3:coil-gif:$coil") // animated GIF/WebP in the picture viewer
