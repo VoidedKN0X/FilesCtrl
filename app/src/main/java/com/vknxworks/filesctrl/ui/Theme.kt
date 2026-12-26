@@ -22,7 +22,7 @@ fun isAppInDarkTheme(): Boolean = isSystemInDarkTheme()
 @Composable
 fun FilesTheme(content: @Composable () -> Unit) {
     val pulseContext = androidx.compose.ui.platform.LocalContext.current
-    androidx.compose.runtime.remember(pulseContext.resources.configuration) { PulseAccent.load(pulseContext); 0 }
+    androidx.compose.runtime.remember(androidx.compose.ui.platform.LocalConfiguration.current) { PulseAccent.load(pulseContext); 0 }
     val dark = isAppInDarkTheme()
     val palette = if (dark) CtrlColors.Dark else CtrlColors.Light
     val scheme = remember(palette) { ctrlColorScheme(palette) }

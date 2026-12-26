@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">FilesCtrl</string>
+    <string name="app_name" translatable="false">FilesCtrl</string>
     <string name="editor_name">FilesCtrl Text Editor</string>
     <string name="group_about">About</string>
     <string name="support_title">Support FilesCtrl</string>
@@ -8,9 +8,9 @@
     <string name="bugs_title">Report a bug</string>
     <string name="bugs_subtitle">Found a problem or have an idea? Open an issue on GitHub</string>
     <string name="source_title">Source code</string>
-    <string name="source_subtitle">github.com/VoidedKN0X/FilesCtrl</string>
+    <string name="source_subtitle" translatable="false">github.com/VoidedKN0X/FilesCtrl</string>
     <string name="licence_title">Licence</string>
-    <string name="licence_subtitle">GNU General Public License v3.0</string>
+    <string name="licence_subtitle" translatable="false">GNU General Public License v3.0</string>
     <string name="about_footer">FilesCtrl %1$s · VKNXWorks</string>
 
     <!-- Ctrl / Signal look -->
@@ -585,11 +585,11 @@
     <string name="auto_lower">auto</string>
 
     <!-- Whole sentences instead of joined pieces -->
-    <string name="list_separator">" · "</string>
-    <string name="list_separator_wide">"  ·  "</string>
+    <string name="list_separator" translatable="false">" · "</string>
+    <string name="list_separator_wide" translatable="false">"  ·  "</string>
 
     <!-- Whole sentences instead of joined pieces -->
-    <string name="archive_format_with_compressor">%1$s · %2$s</string>
+    <string name="archive_format_with_compressor" translatable="false">%1$s · %2$s</string>
 
     <!-- 1.6.0: Save to (share target) -->
     <string name="share_target_label">Save to FilesCtrl</string>
