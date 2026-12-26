@@ -9,7 +9,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 CHECKED_LINE
 
 ### Fixed
-- **A change or an upload no longer fails because the WebDAV server closed an idle connection.** Many servers close a connection after a few seconds without a request. The next change was then sent on it and never arrived, and FilesCtrl showed an error, also for a file it wanted to send. Every change and every single file now gets a new connection, and still goes out once. Files sent right after each other share one.
+- **A change or an upload no longer fails because the WebDAV server closed an idle connection.** Many servers close a connection after a few seconds without a request. The next change could then be sent on it and never arrive, and FilesCtrl showed an error, also for a file it wanted to send. Every change and every single file now gets a new connection, and still goes out once. Files sent right after each other share one.
 
 ## 1.21.11 (2026-12-25)
 
