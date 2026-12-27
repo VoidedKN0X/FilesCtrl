@@ -966,5 +966,5 @@
     <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt.</string>
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
-    <string name="copy_text_gone">Es wurde keine Kopie gespeichert. Android hat FilesCtrl hinter der Dateiauswahl beendet, und der geänderte Text war zu lang zum Behalten.</string>
+    <string name="copy_text_gone">Es wurde keine Kopie gespeichert. Android hat FilesCtrl hinter der Dateiauswahl beendet, und der geänderte Text konnte nicht behalten werden.</string>
 </resources>

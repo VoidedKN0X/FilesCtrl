@@ -82,7 +82,7 @@ class EditorActivity : FragmentActivity() {
                     else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
                 val lockVm: AppLockViewModel = viewModel()
-                val source = remember { UriTextSource(this, uri, writable, from) }
+                val source = remember { UriTextSource(this, uri, writable, from, secret = OwnUris.isOwn(this, uri)) }
                 val locked = lockVm.locked
                 val focus = LocalFocusManager.current
                 val keyboard = LocalSoftwareKeyboardController.current

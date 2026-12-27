@@ -83,6 +83,8 @@ interface TextSource {
     val name: String
     val subtitle: String
     val readOnly: Boolean
+    /** From a vault, or it may be: its text never leaves the app unencrypted by itself. */
+    val secret: Boolean
     fun read(): ByteArray
     fun write(bytes: ByteArray)
     /** Called when the editor closes. */
@@ -94,6 +96,8 @@ class VfsTextSource(private val loc: Location) : TextSource {
     override val subtitle: String get() = runCatching { App.vfs.find(loc.vfsId)?.title }.getOrNull() ?: ""
     override val readOnly: Boolean = loc.vfsId.startsWith(com.vknxworks.filesctrl.fs.ArchiveVfs.PREFIX) ||
         App.servers.get(loc.vfsId.removePrefix(RemoteVfs.PREFIX))?.readOnly == true
+
+    override val secret: Boolean = com.vknxworks.filesctrl.fs.CryptoVfs.fromVault(loc.vfsId)
 
     override fun read(): ByteArray {
         val vfs = App.vfs.get(loc.vfsId)
@@ -122,7 +126,7 @@ class VfsTextSource(private val loc: Location) : TextSource {
 }
 
 /** A file another app asked us to open ("Open with" / "Edit with"). */
-class UriTextSource(private val ctx: Context, private val uri: Uri, writable: Boolean, from: String?) : TextSource {
+class UriTextSource(private val ctx: Context, private val uri: Uri, writable: Boolean, from: String?, override val secret: Boolean) : TextSource {
     override val name: String = displayName() ?: uri.lastPathSegment?.substringAfterLast('/') ?: App.str(R.string.text_file)
     override val subtitle: String = listOfNotNull(from?.let { App.str(R.string.from, it) }, if (writable) null else App.str(R.string.read_only_lower)).joinToString(App.str(R.string.list_separator))
     override val readOnly: Boolean = !writable
@@ -184,7 +188,7 @@ private data class Encoding(val charset: Charset, val bom: Boolean) {
     }
 }
 
-/** A changed text up to this length is kept by Android while its file page is open; a longer one doesn't fit there. */
+/** A changed text up to this length is kept by Android while its file page is open; a longer one doesn't fit there. One from a vault never is. */
 private const val MAX_KEPT_CHARS = 100_000
 
 /** A plain text editor for small files from FilesCtrl or from other apps. */
@@ -207,8 +211,8 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     var kept by rememberSaveable { mutableStateOf<String?>(null) }
     var keptCharset by rememberSaveable { mutableStateOf(Charsets.UTF_8.name()) }
     var keptBom by rememberSaveable { mutableStateOf(false) }
-    /** The changed text was too long for that. */
-    var tooLong by rememberSaveable { mutableStateOf(false) }
+    /** The changed text couldn't be kept. */
+    var notKept by rememberSaveable { mutableStateOf(false) }
     /** The file page was opened since this start. */
     var pageOpened by remember { mutableStateOf(false) }
     /** The changed text from before a new start. */
@@ -275,9 +279,9 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
                 }
             })
         }
-        val gone = !pageOpened && tooLong
+        val gone = !pageOpened && notKept
         kept = null
-        tooLong = false
+        notKept = false
         if (uri == null) return@rememberLauncherForActivityResult
         if (gone) {
             scope.launch {
@@ -297,8 +301,8 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     fun askCopy() {
         val t = text
         val changed = t != null && t != original
-        tooLong = changed && t!!.length > MAX_KEPT_CHARS
-        kept = if (changed && !tooLong) t else null
+        notKept = changed && (source.secret || t!!.length > MAX_KEPT_CHARS)
+        kept = if (changed && !notKept) t else null
         keptCharset = encoding.charset.name()
         keptBom = encoding.bom
         pageOpened = true

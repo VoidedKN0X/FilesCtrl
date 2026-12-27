@@ -408,6 +408,13 @@ class CryptoVfs(override val id: String, private val innerSource: () -> Vfs, pri
             Location.fromKey(String(Base64.getUrlDecoder().decode(id.removePrefix(PREFIX))))
         } catch (_: Exception) { null }
 
+        /** Whether what is at a place with this id comes out of a vault, also from an archive in one. */
+        fun fromVault(id: String): Boolean = when {
+            id.startsWith(PREFIX) -> true
+            id.startsWith(ArchiveVfs.PREFIX) -> ArchiveVfs.archiveOf(id)?.let { fromVault(it.vfsId) } ?: true
+            else -> false
+        }
+
         /** A folder listing that looks like a Cryptomator vault (the two files every password vault has). */
         fun looksLikeVault(entries: List<FileEntry>): Boolean =
             entries.any { !it.isDir && it.name == Cryptomator.VAULT_FILE } && entries.any { !it.isDir && it.name == Cryptomator.MASTERKEY_FILE }
