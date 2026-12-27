@@ -845,7 +845,7 @@
 
     <string name="not_removed">Kon niet van deze telefoon verwijderd worden, dus er is niets veranderd. Is de opslag vol?</string>
     <string name="not_saved">Niet bewaard: de beveiligde opslag van de telefoon geeft de sleutel niet. Probeer het zo meteen opnieuw.</string>
-    <string name="lock_off_not_now">De vergrendeling blijft aan: sommige bewaarde wachtwoorden kunnen nu niet geopend worden, en ze zouden verloren gaan als je haar uitzet. Probeer het later opnieuw.</string>
+    <string name="lock_off_not_now">De vergrendeling blijft aan: een wachtwoord gaat nu niet open.</string>
     <string name="lock_key_lost">Je pincode is niet fout: deze telefoon kan de beveiligde sleutel erachter niet meer gebruiken. Dat kan na een update van de telefoon gebeuren. Er is niets verwijderd.</string>
     <string name="lock_key_lost_fingerprint">Ontgrendel met je vingerafdruk en kies daarna opnieuw een pincode. Het mag dezelfde zijn.</string>
     <string name="lock_key_lost_forgot">Een latere update van de telefoon kan de sleutel terugbrengen. Zonder sleutel kom je er alleen in met \"Pincode vergeten?\". Daar staat eerst wat je zou verliezen.</string>

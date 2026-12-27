@@ -892,7 +892,7 @@
 
     <string name="not_removed">Impossible de le supprimer de ce téléphone : rien n\'a changé. Le stockage est-il plein ?</string>
     <string name="not_saved">Non enregistré : le stockage sécurisé du téléphone ne donne pas la clé. Réessayez dans un instant.</string>
-    <string name="lock_off_not_now">Le verrouillage reste actif : certains mots de passe enregistrés ne peuvent pas être ouverts pour l\'instant, et le désactiver les ferait perdre. Réessayez plus tard.</string>
+    <string name="lock_off_not_now">Verrouillage toujours actif : un mot de passe ne s\'ouvre pas.</string>
     <string name="lock_key_lost">Votre code PIN n\'est pas faux : ce téléphone ne peut plus utiliser la clé sécurisée qui se trouve derrière. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé.</string>
     <string name="lock_key_lost_fingerprint">Déverrouillez avec votre empreinte, puis choisissez à nouveau un code PIN. Il peut être le même.</string>
     <string name="lock_key_lost_forgot">Une prochaine mise à jour du téléphone peut rétablir la clé. Sans elle, le seul moyen d\'entrer est \"Code PIN oublié ?\", qui indique d\'abord ce qui serait perdu.</string>
