@@ -898,7 +898,7 @@
 
     <string name="not_removed">Couldn\'t be deleted from this phone, so nothing changed. Is the storage full?</string>
     <string name="not_saved">Not saved: the phone\'s secure storage doesn\'t give the key. Try again in a moment.</string>
-    <string name="lock_off_not_now">The lock stays on: a saved password can\'t be opened. Try again later.</string>
+    <string name="lock_off_not_now">The lock stays on: a saved password can\'t be opened. Try later or save it again.</string>
     <string name="lock_key_lost">Your PIN isn\'t wrong: this phone can\'t use the secure key behind it any more. That can happen after a phone update. Nothing was deleted.</string>
     <string name="lock_key_lost_fingerprint">Unlock with your fingerprint, then choose a PIN again. It can be the same one.</string>
     <string name="lock_key_lost_forgot">A later phone update may bring the key back. Without it, the only way in is \"Forgot PIN?\". It first says what would be lost.</string>

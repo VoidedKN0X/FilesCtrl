@@ -104,9 +104,11 @@ class LockSettings(context: Context) {
     }
 
     /** The lock was being turned on or off: some saved passwords may not be encrypted with its key. Cleared when all are, or it is off. */
-    var sealAgain: Boolean
-        get() = prefs.getBoolean(KEY_SEAL_AGAIN, false)
-        set(v) { prefs.edit().apply { if (v) putBoolean(KEY_SEAL_AGAIN, true) else remove(KEY_SEAL_AGAIN) }.commit() }
+    val sealAgain: Boolean get() = prefs.getBoolean(KEY_SEAL_AGAIN, false)
+
+    /** False: it couldn't be saved. */
+    fun markSealAgain(on: Boolean): Boolean =
+        prefs.edit().apply { if (on) putBoolean(KEY_SEAL_AGAIN, true) else remove(KEY_SEAL_AGAIN) }.commit()
 
     fun clearPin() {
         prefs.edit()

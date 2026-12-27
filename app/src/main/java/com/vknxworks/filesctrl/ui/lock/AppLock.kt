@@ -467,8 +467,8 @@ class AppLockViewModel : ViewModel() {
  * Turns the lock on with [pin] (or moves an old lock to it): makes the vault, encrypts the saved passwords with it,
  * and deletes the old PIN hash and fingerprint key. Slow; call off the main thread.
  */
-fun migrate(pin: String) = synchronized(Sealing) {
-    App.lock.sealAgain = true
+fun migrate(pin: String): Unit = synchronized(Sealing) {
+    App.lock.markSealAgain(true)
     App.vault.setUp(pin)
     sealEverything()
     if (App.lock.pinSet) App.lock.clearPin()
@@ -478,10 +478,11 @@ fun migrate(pin: String) = synchronized(Sealing) {
 /** One at a time: turning the lock on, turning it off, and [sealWhatIsLeft]. */
 private object Sealing
 
+/** The mark goes only when really everything is sealed and saved. Otherwise the next unlock tries again. */
 private fun sealEverything() {
-    App.servers.sealAll()
-    App.vaultPasswords.sealAll()
-    App.lock.sealAgain = false
+    val servers = App.servers.sealAll()
+    val vaults = App.vaultPasswords.sealAll()
+    if (servers && vaults && App.vault.isOpen) App.lock.markSealAgain(false)
 }
 
 /** The app is unlocked: what a change of the lock that was cut off left without its key gets it now. */
@@ -490,12 +491,13 @@ fun sealWhatIsLeft() = synchronized(Sealing) {
 }
 
 /** Turns the lock off (the PIN was just confirmed): saved passwords go back to Keystore-only encryption. */
-fun disableLock() = synchronized(Sealing) {
+fun disableLock(): Unit = synchronized(Sealing) {
     App.vaultPasswords.checkUnsealable()
     // Locked since the PIN was checked: what is still sealed couldn't be opened, and would be lost with the lock.
     if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
+    // Without the mark, a change that is cut off would never be finished.
+    if (!App.lock.markSealAgain(true)) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
     try {
-        App.lock.sealAgain = true
         App.servers.unsealAll()
         App.vaultPasswords.unsealAll()
         if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
@@ -506,7 +508,7 @@ fun disableLock() = synchronized(Sealing) {
         runCatching { sealEverything() }
         throw e
     }
-    App.lock.sealAgain = false
+    App.lock.markSealAgain(false)
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }

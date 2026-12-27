@@ -9,6 +9,7 @@ import com.vknxworks.filesctrl.data.crypto.SealedPrefs
 import com.vknxworks.filesctrl.data.crypto.SealedText
 import com.vknxworks.filesctrl.data.lock.LockVault
 import com.vknxworks.filesctrl.data.lock.Locks
+import com.vknxworks.filesctrl.data.lock.SealRest
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
@@ -412,10 +413,18 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         ids.forEach { id -> listeners.forEach { it(id) } }
     }
 
-    /** The app lock was turned on (vault open): encrypt everything with its key too. */
-    fun sealAll() {
+    private val rest = SealRest(::storedSecrets, secrets::decrypt) { if (unreadableNow) false else { persist(); true } }
+
+    /** The passwords and keys as they are saved; null when the list can't be read. */
+    private fun storedSecrets(): List<String>? = if (unreadableNow) null else runCatching {
+        val arr = JSONArray(entry.read() ?: "[]")
+        (0 until arr.length()).flatMap { i -> arr.getJSONObject(i).let { listOf(it.optString("password"), it.optString("privateKey")) } }
+    }.getOrNull()
+
+    /** The app lock is on (vault open): encrypts everything with its key too. True when all of it is, and saved. */
+    fun sealAll(): Boolean {
         awaitLoaded()
-        persist()
+        return rest.run()
     }
 
     /** The app lock is being turned off (still unlocked): save with the Keystore key only. */

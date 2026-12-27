@@ -12,6 +12,7 @@ import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.data.lock.LockVault
 import com.vknxworks.filesctrl.data.lock.Locks
+import com.vknxworks.filesctrl.data.lock.SealRest
 import com.vknxworks.filesctrl.data.lock.TwicePrefs
 import java.io.IOException
 import java.security.KeyStore
@@ -83,8 +84,12 @@ class VaultPasswords(context: Context, private val locks: Locks) {
         return gone
     }
 
-    /** The app lock was turned on (its vault is open): encrypt every saved password with its key too. */
-    fun sealAll() = rewrite { plain -> if (LockVault.isSealed(plain)) plain else vault.seal(plain) }
+    private val rest = SealRest({ if (unreadable) null else sp.all.values.map { it as? String ?: "?" } }, ::decrypt) {
+        rewrite { plain -> if (LockVault.isSealed(plain)) plain else vault.seal(plain) }
+    }
+
+    /** The app lock is on (its vault is open): encrypts every saved password with its key too. True when all of them are, and saved. */
+    fun sealAll(): Boolean = rest.run()
 
     /**
      * The app lock is being turned off (still unlocked): back to Keystore-only encryption. Each is read once, and all are
@@ -145,7 +150,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
         count = sp.all.size
     }
 
-    private fun rewrite(change: (String) -> String?) {
+    private fun rewrite(change: (String) -> String?): Boolean {
         val edit = sp.edit()
         for ((k, v) in sp.all) {
             val plain = (v as? String)?.let(::decrypt)
@@ -153,8 +158,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
             val next = plain?.let(change) ?: continue
             edit.putString(k, encrypt(next))
         }
-        edit.commit()
-        count = sp.all.size
+        return edit.commit().also { count = sp.all.size }
     }
 
     private val secrets = com.vknxworks.filesctrl.data.crypto.KeystoreText("filesctrl_vault_passwords")
