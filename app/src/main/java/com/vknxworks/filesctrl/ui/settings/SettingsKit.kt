@@ -59,7 +59,6 @@ import com.vknxworks.filesctrl.ui.components.CtrlSwitch
 import com.vknxworks.filesctrl.ui.components.topDivider
 import com.vknxworks.filesctrl.ui.theme.CtrlColors
 import com.vknxworks.filesctrl.ui.theme.CtrlShapes
-import com.vknxworks.filesctrl.ui.theme.CtrlType
 
 // The grouped settings rows every Ctrl app uses (as in MemoCtrl, ProxCtrl and TrueCtrl).
 
@@ -173,12 +172,8 @@ fun <T> GroupChoice(
 ) {
     var open by remember { mutableStateOf(false) }
     val current = options.firstOrNull { it.first == selected }?.second.orEmpty()
-    GroupRow(title, null, icon, onClick = { open = true }, trailing = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(current, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = CtrlColors.Muted)
-        }
-    })
+    // Under the title: beside it, a long value left no room for the title.
+    GroupRow(title, current, icon, showChevron = true, onClick = { open = true })
     if (open) {
         ChoiceSheet(title, options, selected, footer, onDismiss = { open = false }) { onPick(it); open = false }
     }
