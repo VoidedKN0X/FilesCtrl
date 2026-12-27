@@ -266,7 +266,14 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
         val made: (() -> ByteArray)? = when {
             pageOpened -> null
             before != null -> Encoding(Charset.forName(keptCharset), keptBom).let { e -> { e.encode(before) } }
-            else -> ({ source.read() })
+            else -> ({
+                try {
+                    source.read()
+                } catch (e: Exception) {
+                    if (uri != null) ChosenFile.deleteIfEmpty(ctx.contentResolver, uri)
+                    throw e
+                }
+            })
         }
         val gone = !pageOpened && tooLong
         kept = null
