@@ -56,7 +56,9 @@ object SettingsBackup {
                 .put("lockTimeoutSeconds", lock.lockTimeoutSeconds).put("hideScreenshots", lock.hideScreenshots).put("hideRecents", lock.hideRecents),
         )
         if (includePlaces) {
-            // A file without them would look as if there were none.
+            // A file without them would look as if there were none. After a new start they may only be read now.
+            App.servers.awaitLoaded()
+            App.bookmarks.awaitLoaded()
             if (App.servers.unreadable || App.bookmarks.unreadable) throw java.io.IOException(App.str(R.string.unreadable_title))
             o.put("servers", JSONArray().apply { App.servers.all.forEach { put(cleanServer(it).toJson { "" }) } })
             o.put("bookmarks", JSONArray().apply { App.bookmarks.all.forEach { put(JSONObject().put("name", it.name).put("loc", it.location.key)) } })

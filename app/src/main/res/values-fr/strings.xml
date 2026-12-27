@@ -966,4 +966,5 @@
     <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé.</string>
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
+    <string name="copy_text_gone">Aucune copie n\'a été enregistrée. Android a fermé FilesCtrl derrière le sélecteur de fichiers, et le texte modifié était trop long pour être gardé.</string>
 </resources>

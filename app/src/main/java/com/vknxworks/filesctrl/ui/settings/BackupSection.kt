@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui.settings
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -52,7 +53,8 @@ fun BackupSection() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var askExport by remember { mutableStateOf(false) }
-    var includePlaces by remember { mutableStateOf(false) }
+    // Kept, because Android can end FilesCtrl behind its file page: the file would be saved without them and not say so.
+    var includePlaces by rememberSaveable { mutableStateOf(false) }
     var pending by remember { mutableStateOf<SettingsBackup.Contents?>(null) }
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
@@ -68,7 +70,7 @@ fun BackupSection() {
                         ChosenFile.deleteIfEmpty(ctx.contentResolver, uri)
                         throw e
                     }
-                    ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException("no stream")
+                    ChosenFile.write(ctx.contentResolver, uri) { it.write(text.toByteArray()) }
                 }
             }
             val shut = places && (App.servers.unreadable || App.bookmarks.unreadable)

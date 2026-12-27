@@ -12,6 +12,8 @@ CHECKED_LINE
 - **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
 
 ### Fixed
+- **A backup keeps your servers and bookmarks when Android closes FilesCtrl while you choose the file.** Before, it was then saved without them and didn't say so. Found by reading the code.
+- "Save a copy" in the text editor also works when Android closes FilesCtrl while you choose the file. Before, that left an empty file and your changes were gone. Found by reading the code.
 - When the phone's secure storage doesn't answer for a moment while you turn the lock off, the lock stays on. Before, a saved vault password could be left behind that could never be opened again. This was found by reading the code, never seen.
 - Turning the lock off is refused when the app locks at that same moment.
 - When turning the lock on or off is cut off halfway, saved passwords that were left without the lock's own encryption get it back at the next unlock. Also found by reading the code.

@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.data.ChosenFile
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Context
 import android.net.Uri
@@ -182,6 +184,9 @@ private data class Encoding(val charset: Charset, val bom: Boolean) {
     }
 }
 
+/** A changed text up to this length is kept by Android while its file page is open; a longer one doesn't fit there. */
+private const val MAX_KEPT_CHARS = 100_000
+
 /** A plain text editor for small files from FilesCtrl or from other apps. */
 @Composable
 fun EditorScreen(source: TextSource, onBack: () -> Unit) {
@@ -198,6 +203,16 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     var askDiscard by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var afterCopy by remember { mutableStateOf<(() -> Unit)?>(null) }
+    // "Save a copy": Android can end FilesCtrl behind its file page. Until that page answers, the changed text is kept.
+    var kept by rememberSaveable { mutableStateOf<String?>(null) }
+    var keptCharset by rememberSaveable { mutableStateOf(Charsets.UTF_8.name()) }
+    var keptBom by rememberSaveable { mutableStateOf(false) }
+    /** The changed text was too long for that. */
+    var tooLong by rememberSaveable { mutableStateOf(false) }
+    /** The file page was opened since this start. */
+    var pageOpened by remember { mutableStateOf(false) }
+    /** The changed text from before a new start. */
+    val before = remember { kept }
 
     LaunchedEffect(source) {
         try {
@@ -207,7 +222,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
                 error = App.str(R.string.this_looks_like_a_binary_file_not)
             } else {
                 val (s, enc) = Encoding.decode(bytes)
-                text = s
+                text = before ?: s
                 original = s
                 encoding = enc
             }
@@ -220,19 +235,21 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
 
     val dirty = text != null && text != original
 
-    fun saveTo(write: (ByteArray) -> Unit, then: (() -> Unit)? = null, markClean: Boolean = true) {
-        val t = text ?: return
+    /** Saves the text on the screen, or what [made] gives. */
+    fun saveTo(write: (ByteArray) -> Unit, then: (() -> Unit)? = null, made: (() -> ByteArray)? = null) {
+        val t = text
+        if (t == null && made == null) return
         saving = true
         scope.launch {
             val err = withContext(Dispatchers.IO) {
-                try { write(encoding.encode(t)); null }
+                try { write(made?.invoke() ?: encoding.encode(t!!)); null }
                 catch (e: SecurityException) { App.str(R.string.not_allowed_to_save_here_use_save_a) }
                 catch (e: Exception) { e.message ?: App.str(R.string.save_failed) }
             }
             saving = false
             if (err != null) saveError = err
             else {
-                if (markClean) original = t
+                if (made == null) original = t!! else if (text != null && text == before) original = text!!
                 Toast.makeText(ctx, App.str(R.string.saved), Toast.LENGTH_SHORT).show()
                 then?.invoke()
             }
@@ -245,11 +262,41 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
     val saveCopy = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri: Uri? ->
         val next = afterCopy
         afterCopy = null
-        if (uri != null) {
-            saveTo({ bytes ->
-                (ctx.contentResolver.openOutputStream(uri, "wt") ?: throw IOException(App.str(R.string.couldn_t_create_the_copy))).use { it.write(bytes) }
-            }, next)
+        // After a new start the text on the screen is the file's own, or not there yet: what was changed is in [before].
+        val made: (() -> ByteArray)? = when {
+            pageOpened -> null
+            before != null -> Encoding(Charset.forName(keptCharset), keptBom).let { e -> { e.encode(before) } }
+            else -> ({ source.read() })
         }
+        val gone = !pageOpened && tooLong
+        kept = null
+        tooLong = false
+        if (uri == null) return@rememberLauncherForActivityResult
+        if (gone) {
+            scope.launch {
+                withContext(Dispatchers.IO) { ChosenFile.deleteIfEmpty(ctx.contentResolver, uri) }
+                saveError = App.str(R.string.copy_text_gone)
+            }
+            return@rememberLauncherForActivityResult
+        }
+        saveTo({ bytes ->
+            try {
+                ChosenFile.write(ctx.contentResolver, uri) { it.write(bytes) }
+            } catch (e: IOException) {
+                throw if (e.message == "no stream") IOException(App.str(R.string.couldn_t_create_the_copy)) else e
+            }
+        }, next, made)
+    }
+    fun askCopy() {
+        val t = text
+        val changed = t != null && t != original
+        tooLong = changed && t!!.length > MAX_KEPT_CHARS
+        kept = if (changed && !tooLong) t else null
+        keptCharset = encoding.charset.name()
+        keptBom = encoding.bom
+        pageOpened = true
+        com.vknxworks.filesctrl.ui.lock.AppLockState.expectReturn()
+        saveCopy.launch(source.name)
     }
 
     BackHandler(enabled = dirty) { askDiscard = true }
@@ -270,7 +317,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
                     }
                     if (saving) CircularProgressIndicator(Modifier.padding(12.dp).padding(end = 4.dp).size(20.dp), strokeWidth = 2.dp, color = CtrlColors.AccentText)
                     else if (!source.readOnly) IconButton(onClick = { save() }, enabled = dirty) { Icon(Icons.Outlined.Save, stringResource(R.string.save)) }
-                    else IconButton(onClick = { run { com.vknxworks.filesctrl.ui.lock.AppLockState.expectReturn(); saveCopy.launch(source.name) } }, enabled = text != null) { Icon(Icons.Outlined.SaveAs, stringResource(R.string.save_a_copy)) }
+                    else IconButton(onClick = { askCopy() }, enabled = text != null) { Icon(Icons.Outlined.SaveAs, stringResource(R.string.save_a_copy)) }
                     Box {
                         IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, stringResource(R.string.more)) }
                         CtrlDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
@@ -278,7 +325,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
                                 text = { Text(stringResource(R.string.save_a_copy)) },
                                 leadingIcon = { Icon(Icons.Outlined.SaveAs, null) },
                                 enabled = text != null,
-                                onClick = { menu = false; run { com.vknxworks.filesctrl.ui.lock.AppLockState.expectReturn(); saveCopy.launch(source.name) } },
+                                onClick = { menu = false; askCopy() },
                             )
                         }
                     }
@@ -337,7 +384,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = {
                     askDiscard = false
-                    if (source.readOnly) { afterCopy = onBack; run { com.vknxworks.filesctrl.ui.lock.AppLockState.expectReturn(); saveCopy.launch(source.name) } } else save(onBack)
+                    if (source.readOnly) { afterCopy = onBack; askCopy() } else save(onBack)
                 }) { Text(if (source.readOnly) stringResource(R.string.save_a_copy) else stringResource(R.string.save)) }
             },
             dismissButton = {
