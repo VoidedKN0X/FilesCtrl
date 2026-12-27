@@ -467,31 +467,46 @@ class AppLockViewModel : ViewModel() {
  * Turns the lock on with [pin] (or moves an old lock to it): makes the vault, encrypts the saved passwords with it,
  * and deletes the old PIN hash and fingerprint key. Slow; call off the main thread.
  */
-fun migrate(pin: String) {
+fun migrate(pin: String) = synchronized(Sealing) {
+    App.lock.sealAgain = true
     App.vault.setUp(pin)
-    App.servers.sealAll()
-    App.vaultPasswords.sealAll()
+    sealEverything()
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }
 
+/** One at a time: turning the lock on, turning it off, and [sealWhatIsLeft]. */
+private object Sealing
+
+private fun sealEverything() {
+    App.servers.sealAll()
+    App.vaultPasswords.sealAll()
+    App.lock.sealAgain = false
+}
+
+/** The app is unlocked: what a change of the lock that was cut off left without its key gets it now. */
+fun sealWhatIsLeft() = synchronized(Sealing) {
+    if (App.lock.sealAgain && App.vault.enabled && App.vault.isOpen) runCatching { sealEverything() }
+}
+
 /** Turns the lock off (the PIN was just confirmed): saved passwords go back to Keystore-only encryption. */
-fun disableLock() {
+fun disableLock() = synchronized(Sealing) {
     App.vaultPasswords.checkUnsealable()
     // Locked since the PIN was checked: what is still sealed couldn't be opened, and would be lost with the lock.
     if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
     try {
+        App.lock.sealAgain = true
         App.servers.unsealAll()
         App.vaultPasswords.unsealAll()
         if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
         // Passwords in a list that was kept aside still need this lock's key.
         if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
     } catch (e: Exception) {
-        // Still on: sealed again at once.
-        runCatching { App.servers.sealAll() }
-        runCatching { App.vaultPasswords.sealAll() }
+        // Still on: sealed again at once, or at the next unlock.
+        runCatching { sealEverything() }
         throw e
     }
+    App.lock.sealAgain = false
     if (App.lock.pinSet) App.lock.clearPin()
     clearLegacyBiometricKey()
 }

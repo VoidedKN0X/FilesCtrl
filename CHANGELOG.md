@@ -14,6 +14,7 @@ CHECKED_LINE
 ### Fixed
 - When the phone's secure storage doesn't answer for a moment while you turn the lock off, the lock stays on. Before, a saved vault password could be left behind that could never be opened again. This was found by reading the code, never seen.
 - Turning the lock off is refused when the app locks at that same moment.
+- When turning the lock on or off is cut off halfway, saved passwords that were left without the lock's own encryption get it back at the next unlock. Also found by reading the code.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
 - The PIN keys no longer move when a longer message comes or goes.
 - With the phone on its side, the PIN keys are beside the title. Before, some or all of them were below the edge of the screen.

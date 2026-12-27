@@ -236,6 +236,7 @@ object App {
         servers.unlockSecrets()
         notifyRoots()
         lookForOldPasswords()
+        if (lock.sealAgain) scope.launch { com.vknxworks.filesctrl.ui.lock.sealWhatIsLeft() }
     }
 
     /** After a reset of the lock: whether something is left that only the old one opens. */

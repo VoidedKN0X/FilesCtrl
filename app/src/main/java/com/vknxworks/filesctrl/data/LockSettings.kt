@@ -103,6 +103,11 @@ class LockSettings(context: Context) {
         _pinSet = true
     }
 
+    /** The lock was being turned on or off: some saved passwords may not be encrypted with its key. Cleared when all are, or it is off. */
+    var sealAgain: Boolean
+        get() = prefs.getBoolean(KEY_SEAL_AGAIN, false)
+        set(v) { prefs.edit().apply { if (v) putBoolean(KEY_SEAL_AGAIN, true) else remove(KEY_SEAL_AGAIN) }.commit() }
+
     fun clearPin() {
         prefs.edit()
             .remove(KEY_PIN_LENGTH).remove(KEY_PIN_HASH).remove(KEY_PIN_SALT)
@@ -179,6 +184,7 @@ class LockSettings(context: Context) {
         const val KEY_PIN_SALT = "pin_salt"
         const val KEY_PIN_LENGTH = "pin_length"
         const val KEY_BIOMETRIC = "biometric"
+        const val KEY_SEAL_AGAIN = "seal_again"
         const val KEY_LOCK_AFTER = "lock_after"
         const val KEY_LOCK_TIMEOUT = "lock_timeout"
         const val KEY_HIDE = "hide_content"
