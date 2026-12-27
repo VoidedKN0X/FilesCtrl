@@ -21,6 +21,7 @@ CHECKED_LINE
 - When your settings, or your servers and bookmarks, can't be read, saving them to a file says so and leaves no empty file behind.
 - When a server doesn't confirm a copied or moved file and nothing of it is there, FilesCtrl says just that. Before, it said that what was there of it was removed.
 - With large text, long texts in the settings are no longer cut off with dots.
+- Some long messages at the bottom of the screen are shorter, so the outcome can be read whole.
 
 ## 1.21.12 (2026-12-26)
 

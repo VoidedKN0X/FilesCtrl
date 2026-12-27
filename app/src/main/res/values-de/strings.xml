@@ -665,7 +665,7 @@
     <string name="vault_files_read_only_elsewhere">Andere Apps können Dateien in einem Tresor nur lesen. Bearbeite sie in FilesCtrl.</string>
 
     <!-- Encryption at rest: the saved servers or bookmarks can't be opened -->
-    <string name="unreadable_title">Deine gespeicherten Server und Lesezeichen können nicht geöffnet werden</string>
+    <string name="unreadable_title">Gespeicherte Server und Lesezeichen lassen sich nicht öffnen</string>
     <string name="unreadable_body">Sie sind auf diesem Smartphone verschlüsselt gespeichert, und der sichere Speicher des Smartphones gibt den Schlüssel nicht heraus. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht oder geändert, und FilesCtrl versucht es weiter. Ein Neustart des Smartphones kann auch helfen. Dateien auf diesem Smartphone funktionieren wie gewohnt.</string>
     <string name="unreadable_retry">Erneut versuchen</string>
     <string name="unreadable_start_empty">Ohne sie beginnen</string>
@@ -867,7 +867,7 @@
     <string name="lock_repeat_pin">Gib dieselbe PIN noch einmal ein</string>
     <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es noch einmal.</string>
-    <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
+    <string name="lock_off_failed">Die Sperre ist noch an: Ausschalten hat nicht geklappt.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Weiter</string>
     <string name="lock_done">Fertig</string>
@@ -929,7 +929,7 @@
     <string name="server_asks_again">Das Passwort oder der SSH-Schlüssel für %1$s lässt sich nicht öffnen, deshalb wurde nichts gesendet. Bearbeite den Ort und gib es erneut ein.</string>
     <string name="server_asks_again_edit">Das gespeicherte Passwort oder der SSH-Schlüssel lässt sich nicht öffnen. Es bleibt auf diesem Smartphone, bis du ein neues eingibst.</string>
     <string name="vault_password_asks_again">Das gespeicherte Passwort lässt sich nicht öffnen. Gib es erneut ein.</string>
-    <string name="outcome_unknown">%1$s: Der Server gab keine brauchbare Antwort, daher ist nicht bekannt, ob das ausgeführt wurde. Sieh erst nach, bevor du es noch einmal tust.</string>
+    <string name="outcome_unknown">Unklar, ob das geklappt hat, sieh erst nach. %1$s: keine brauchbare Antwort.</string>
     <string name="copy_incomplete">%1$s ist nicht vollständig angekommen: %2$d von %3$d Bytes</string>
     <string name="read_ended_early">%1$s konnte nicht bis zum Ende gelesen werden</string>
     <string name="move_unchecked">%1$s wurde kopiert, aber das ließ sich nicht prüfen, deshalb ist das Original geblieben</string>
@@ -939,9 +939,9 @@
     <string name="move_stayed">%1$s ist am alten Ort geblieben: Es wurde während des Verschiebens hinzugefügt oder geändert</string>
     <string name="move_same_place">%1$s ist schon dort: Beide Ordner sind derselbe Ort</string>
     <string name="incomplete_left">Am Ziel kann noch eine unvollständige Datei %1$s liegen</string>
-    <string name="unanswered_left">Der Server hat %1$s nicht bestätigt, aber es ist dort in voller Größe vorhanden und wurde dort gelassen. Das Original wurde nicht gelöscht.</string>
-    <string name="unanswered_nothing">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vorhanden. Das Original wurde nicht gelöscht.</string>
-    <string name="unanswered_removed">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vollständig, deshalb wurde das, was davon da war, entfernt. Das Original wurde nicht gelöscht.</string>
+    <string name="unanswered_left">Der Server hat %1$s nicht bestätigt, aber es ist dort in voller Größe vorhanden und wurde dort gelassen. Das Original ist noch da.</string>
+    <string name="unanswered_nothing">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vorhanden. Das Original ist noch da.</string>
+    <string name="unanswered_removed">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vollständig, deshalb wurde das, was davon da war, entfernt. Das Original ist noch da.</string>
     <string name="unanswered_old_stays">Der Server hat die neue Kopie nicht bestätigt, deshalb wurde sie nicht verwendet. Die vorhandene Datei und das Original wurden nicht geändert.</string>
     <string name="save_incomplete">%1$s\nDie Datei auf dem Server ist vielleicht unvollständig. Dein Text ist noch hier: Speichere ihn erneut oder speichere eine Kopie.</string>
     <string name="edit_kept">%1$s konnte nicht auf dem Server gespeichert werden</string>

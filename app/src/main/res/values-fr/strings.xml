@@ -867,7 +867,7 @@
     <string name="lock_repeat_pin">Saisissez à nouveau le même code PIN</string>
     <string name="lock_saving">Enregistrement…</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
-    <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
+    <string name="lock_off_failed">Le verrouillage reste actif : échec de la désactivation.</string>
     <string name="lock_ok">OK</string>
     <string name="lock_next">Suivant</string>
     <string name="lock_done">Terminé</string>
@@ -929,7 +929,7 @@
     <string name="server_asks_again">Le mot de passe ou la clé SSH de %1$s ne peut pas être ouvert, rien n\'a donc été envoyé. Modifiez l\'emplacement et saisissez-le de nouveau.</string>
     <string name="server_asks_again_edit">Le mot de passe ou la clé SSH enregistré ne peut pas être ouvert. Il reste sur ce téléphone jusqu\'à ce que vous en saisissiez un nouveau.</string>
     <string name="vault_password_asks_again">Le mot de passe enregistré ne peut pas être ouvert. Saisissez-le de nouveau.</string>
-    <string name="outcome_unknown">%1$s : le serveur n\'a pas donné de réponse utilisable, on ne sait donc pas si c\'est fait. Vérifiez d\'abord avant de recommencer.</string>
+    <string name="outcome_unknown">Résultat inconnu, vérifiez d\'abord. %1$s : pas de réponse utilisable.</string>
     <string name="copy_incomplete">%1$s n\'est pas arrivé en entier : %2$d octets sur %3$d</string>
     <string name="read_ended_early">%1$s n\'a pas pu être lu jusqu\'au bout</string>
     <string name="move_unchecked">%1$s a été copié, mais cela n\'a pas pu être vérifié ; l\'original est donc resté</string>
@@ -939,9 +939,9 @@
     <string name="move_stayed">%1$s est resté à son ancien emplacement : il a été ajouté ou modifié pendant le déplacement</string>
     <string name="move_same_place">%1$s y est déjà : les deux dossiers sont le même emplacement</string>
     <string name="incomplete_left">Un fichier %1$s incomplet peut encore se trouver à destination</string>
-    <string name="unanswered_left">Le serveur n\'a pas confirmé %1$s, mais il s\'y trouve avec sa taille complète et y a été laissé. L\'original n\'a pas été supprimé.</string>
-    <string name="unanswered_nothing">Le serveur n\'a pas confirmé %1$s, et il ne s\'y trouve pas. L\'original n\'a pas été supprimé.</string>
-    <string name="unanswered_removed">Le serveur n\'a pas confirmé %1$s, et il n\'y est pas en entier, ce qui s\'y trouvait a donc été supprimé. L\'original n\'a pas été supprimé.</string>
+    <string name="unanswered_left">Le serveur n\'a pas confirmé %1$s, mais il s\'y trouve avec sa taille complète et y a été laissé. L\'original est toujours là.</string>
+    <string name="unanswered_nothing">Le serveur n\'a pas confirmé %1$s, et il ne s\'y trouve pas. L\'original est toujours là.</string>
+    <string name="unanswered_removed">Le serveur n\'a pas confirmé %1$s, et il n\'y est pas en entier, ce qui s\'y trouvait a donc été supprimé. L\'original est toujours là.</string>
     <string name="unanswered_old_stays">Le serveur n\'a pas confirmé la nouvelle copie, elle n\'a donc pas été utilisée. Le fichier déjà présent et l\'original n\'ont pas été modifiés.</string>
     <string name="save_incomplete">%1$s\nLe fichier sur le serveur est peut-être incomplet. Votre texte est toujours ici : enregistrez-le à nouveau ou enregistrez une copie.</string>
     <string name="edit_kept">%1$s n\'a pas pu être enregistré sur le serveur</string>
