@@ -892,7 +892,7 @@
 
     <string name="not_removed">Konnte nicht von diesem Telefon gelöscht werden, es wurde nichts geändert. Ist der Speicher voll?</string>
     <string name="not_saved">Nicht gespeichert: Der sichere Speicher des Smartphones gibt den Schlüssel nicht heraus. Versuche es gleich noch einmal.</string>
-    <string name="lock_off_not_now">Sperre bleibt an: Ein Passwort geht nicht auf. Später versuchen oder neu speichern.</string>
+    <string name="lock_off_not_now">Sperre bleibt an: Ein Passwort geht nicht auf.</string>
     <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Smartphone kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht.</string>
     <string name="lock_key_lost_fingerprint">Entsperre mit deinem Fingerabdruck und wähle dann erneut eine PIN. Es darf dieselbe sein.</string>
     <string name="lock_key_lost_forgot">Ein späteres Smartphone-Update kann den Schlüssel zurückbringen. Ohne ihn kommst du nur mit \"PIN vergessen?\" hinein. Dort steht zuerst, was verloren ginge.</string>
