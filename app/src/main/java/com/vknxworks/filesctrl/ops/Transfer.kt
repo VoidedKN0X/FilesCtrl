@@ -442,13 +442,14 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
 
     /**
      * An upload went out and no answer came; the whole file has [all] bytes. Looks once what [target] is now, so that what is said fits what
-     * someone finds there: whole by its size, it stays; less, it goes; no answer to that either, nothing is touched.
+     * someone finds there: whole by its size, it stays; nothing, nothing is done; less, it goes; no answer to that either, nothing is touched.
      */
     private fun afterNoAnswer(dst: Vfs, target: String, all: Long, quiet: Boolean, why: OutcomeUnknownException): IOException {
         val name = Paths.name(target)
         if (quiet) return IOException(App.str(R.string.unanswered_old_stays), why)
         val size = try { dst.fileSize(target) } catch (_: FileNotFoundException) { -1L } catch (_: IOException) { null }
         if (size == null) { p.warn(App.str(R.string.incomplete_left, name)); return why }
+        if (size < 0) return IOException(App.str(R.string.unanswered_nothing, name), why)
         if (size == all) return IOException(App.str(R.string.unanswered_left, name), why)
         try { remove(dst, target, false) } catch (_: Exception) { p.warn(App.str(R.string.incomplete_left, name)); return why }
         return IOException(App.str(R.string.unanswered_removed, name), why)

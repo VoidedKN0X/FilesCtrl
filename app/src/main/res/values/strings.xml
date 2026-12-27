@@ -57,6 +57,7 @@
     <string name="lock_repeat_pin">Enter the same PIN again</string>
     <string name="lock_too_easy">Too easy to guess. Try a less obvious PIN.</string>
     <string name="lock_mismatch">The PINs didn\'t match. Start again.</string>
+    <string name="lock_saving">Saving…</string>
     <string name="lock_save_failed">Couldn\'t save the PIN. Try again.</string>
     <string name="lock_off_failed">The lock couldn\'t be turned off and is still on. Try again.</string>
     <string name="lock_next">Next</string>
@@ -105,7 +106,7 @@
     <string name="lock_erase_continue">Continue</string>
     <string name="lock_erase_sure_title">Erase it for good?</string>
     <string name="lock_erase_sure_body">This can\'t be undone. FilesCtrl closes and starts as if it was just installed.</string>
-    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear FilesCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_erase_failed">The app lock is still on: not everything could be deleted. Try again.</string>
     <string name="lock_choose_intro">At least %1$d digits, different from your phone\'s PIN. If you forget it, everything FilesCtrl keeps on this phone has to be erased.</string>
     <string name="lock_migrate_intro">PINs now need at least %1$d digits, different from your phone\'s PIN. Your saved passwords and keys are encrypted with it while the app is locked.</string>
     <string name="lock_app_subtitle">Ask for an app PIN (and optionally your fingerprint) when opening FilesCtrl. While locked, saved passwords and keys stay encrypted with the PIN, and your servers don\'t show in other apps\' file pickers. Copies and moves that are already running finish.</string>
@@ -945,6 +946,7 @@
     <string name="move_same_place">%1$s is already there: both folders are the same place</string>
     <string name="incomplete_left">An incomplete %1$s may still be at the destination</string>
     <string name="unanswered_left">The server didn\'t confirm %1$s, but it is there with its whole size and was left there. The original wasn\'t deleted.</string>
+    <string name="unanswered_nothing">The server didn\'t confirm %1$s, and it isn\'t there. The original wasn\'t deleted.</string>
     <string name="unanswered_removed">The server didn\'t confirm %1$s, and it isn\'t there whole, so what was there of it was removed. The original wasn\'t deleted.</string>
     <string name="unanswered_old_stays">The server didn\'t confirm the new copy, so it wasn\'t used. The file that was there and the original weren\'t changed.</string>
     <string name="save_incomplete">%1$s\nThe file on the server may be incomplete. Your text is still here: save it again, or save a copy.</string>

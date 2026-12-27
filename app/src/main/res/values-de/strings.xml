@@ -56,7 +56,7 @@
     <string name="lock_erase_continue">Weiter</string>
     <string name="lock_erase_sure_title">Endgültig löschen?</string>
     <string name="lock_erase_sure_body">Das lässt sich nicht rückgängig machen. FilesCtrl schließt sich und startet wie frisch installiert.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von FilesCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die Sperre ist noch an: Nicht alles ist gelöscht. Versuche es erneut.</string>
     <string name="lock_choose_intro">Mindestens %1$d Ziffern, nicht dieselbe wie die PIN deines Smartphones. Wenn du sie vergisst, muss alles gelöscht werden, was FilesCtrl auf diesem Handy speichert.</string>
     <string name="lock_migrate_intro">PINs brauchen jetzt mindestens %1$d Ziffern und dürfen nicht dieselben wie die PIN deines Smartphones sein. Deine gespeicherten Passwörter und Schlüssel werden damit verschlüsselt, solange die App gesperrt ist.</string>
     <string name="lock_app_subtitle">Beim Öffnen von FilesCtrl nach einer App-PIN (und optional deinem Fingerabdruck) fragen. Solange gesperrt, bleiben gespeicherte Passwörter und Schlüssel mit der PIN verschlüsselt, und deine Server erscheinen nicht in den Dateiauswahlen anderer Apps. Bereits laufende Kopier- und Verschiebevorgänge werden abgeschlossen.</string>
@@ -865,6 +865,7 @@
     <string name="lock_change_intro">Mindestens %1$d Ziffern, nicht dieselbe wie die PIN deines Smartphones.</string>
     <string name="lock_change_pin_subtitle">Mindestens %1$d Ziffern, getrennt von der PIN des Smartphones</string>
     <string name="lock_repeat_pin">Gib dieselbe PIN noch einmal ein</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es noch einmal.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_ok">OK</string>
@@ -939,6 +940,7 @@
     <string name="move_same_place">%1$s ist schon dort: Beide Ordner sind derselbe Ort</string>
     <string name="incomplete_left">Am Ziel kann noch eine unvollständige Datei %1$s liegen</string>
     <string name="unanswered_left">Der Server hat %1$s nicht bestätigt, aber es ist dort in voller Größe vorhanden und wurde dort gelassen. Das Original wurde nicht gelöscht.</string>
+    <string name="unanswered_nothing">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vorhanden. Das Original wurde nicht gelöscht.</string>
     <string name="unanswered_removed">Der Server hat %1$s nicht bestätigt, und es ist dort nicht vollständig, deshalb wurde das, was davon da war, entfernt. Das Original wurde nicht gelöscht.</string>
     <string name="unanswered_old_stays">Der Server hat die neue Kopie nicht bestätigt, deshalb wurde sie nicht verwendet. Die vorhandene Datei und das Original wurden nicht geändert.</string>
     <string name="save_incomplete">%1$s\nDie Datei auf dem Server ist vielleicht unvollständig. Dein Text ist noch hier: Speichere ihn erneut oder speichere eine Kopie.</string>

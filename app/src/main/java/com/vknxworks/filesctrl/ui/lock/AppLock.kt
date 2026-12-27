@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.WindowInfo
 import androidx.compose.ui.text.font.FontWeight
@@ -477,9 +478,12 @@ fun migrate(pin: String) {
 /** Turns the lock off (the PIN was just confirmed): saved passwords go back to Keystore-only encryption. */
 fun disableLock() {
     App.vaultPasswords.checkUnsealable()
+    // Locked since the PIN was checked: what is still sealed couldn't be opened, and would be lost with the lock.
+    if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
     try {
         App.servers.unsealAll()
         App.vaultPasswords.unsealAll()
+        if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
         // Passwords in a list that was kept aside still need this lock's key.
         if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
     } catch (e: Exception) {
@@ -752,6 +756,34 @@ fun PinRequestScreen(request: PinRequest) {
             },
             onCancel = done,
         )
+        // With the PIN first: an app left open must not let somebody else's finger in for good.
+        PinRequest.FINGERPRINT -> {
+            val context = LocalContext.current
+            val texts = LocalResources.current
+            val activity = context.lockActivity() as? FragmentActivity
+            PinSetupScreen(
+                vault = vault,
+                title = stringResource(R.string.lock_fingerprint_enable_title),
+                intro = "",
+                verifyCurrent = true,
+                verifyOnly = true,
+                cancellable = true,
+                checkPin = vault::allowFingerprint,
+                failed = R.string.lock_fingerprint_setup_failed,
+                onDone = {
+                    // A fresh key each time, bound to the fingerprints the phone knows now.
+                    val cipher = checkNotNull(withContext(Dispatchers.Default) { vault.biometricEnrolCipher() })
+                    showBiometricPrompt(
+                        checkNotNull(activity), texts.getString(R.string.lock_fingerprint_enable_title), cipher, texts.getString(R.string.lock_fingerprint_enable_subtitle),
+                        onError = { if (it != null) android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show() },
+                    ) { unlocked ->
+                        if (!vault.finishBiometricEnrol(unlocked)) android.widget.Toast.makeText(context, R.string.lock_fingerprint_setup_failed, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                    done()
+                },
+                onCancel = done,
+            )
+        }
     }
 }
 

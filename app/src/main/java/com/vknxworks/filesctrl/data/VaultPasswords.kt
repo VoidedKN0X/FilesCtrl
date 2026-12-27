@@ -86,10 +86,17 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     /** The app lock was turned on (its vault is open): encrypt every saved password with its key too. */
     fun sealAll() = rewrite { plain -> if (LockVault.isSealed(plain)) plain else vault.seal(plain) }
 
-    /** The app lock is being turned off (still unlocked): back to Keystore-only encryption. */
+    /**
+     * The app lock is being turned off (still unlocked): back to Keystore-only encryption. Each is read once, and all are
+     * saved together. Throws, with nothing changed, when one can't be opened now or can't be saved: the lock's key would go.
+     */
     fun unsealAll() {
-        checkUnsealable()
-        rewrite { plain -> if (LockVault.isSealed(plain)) vault.open(plain) else plain }
+        if (unreadable) throw IOException(App.str(R.string.lock_off_not_now))
+        val next = unsealed(sp.all, locks.aside.isNotEmpty(), ::decrypt, vault::open) ?: throw IOException(App.str(R.string.lock_off_not_now))
+        val edit = sp.edit()
+        next.forEach { (k, plain) -> edit.putString(k, encrypt(plain)) }
+        if (!edit.commit()) throw notSaved()
+        count = sp.all.size
     }
 
     /** Throws while a password can't be opened: the lock's key may still be needed for it. */
@@ -153,4 +160,19 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     private val secrets = com.vknxworks.filesctrl.data.crypto.KeystoreText("filesctrl_vault_passwords")
     private fun encrypt(plain: String): String = secrets.encrypt(plain)
     private fun decrypt(stored: String): String? = if (com.vknxworks.filesctrl.data.crypto.KeystoreText.isEncrypted(stored)) secrets.decrypt(stored) else null
+}
+
+/**
+ * What [all] says without the lock, for turning it off: each value opened with [decrypt], and with [open] when it is sealed.
+ * Null when one can't be opened now. With an older lock kept ([aside]), what is sealed and doesn't open is that one's, and
+ * stays as it is.
+ */
+internal fun unsealed(all: Map<String, *>, aside: Boolean, decrypt: (String) -> String?, open: (String) -> String?): Map<String, String>? {
+    val next = HashMap<String, String>()
+    for ((k, v) in all) {
+        val plain = (v as? String)?.let(decrypt) ?: return null
+        val opened = if (LockVault.isSealed(plain)) open(plain) else plain
+        if (opened != null) next[k] = opened else if (!aside) return null
+    }
+    return next
 }

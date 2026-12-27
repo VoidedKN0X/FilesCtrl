@@ -28,6 +28,7 @@ import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.BuildConfig
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.data.BackupFormatException
+import com.vknxworks.filesctrl.data.ChosenFile
 import com.vknxworks.filesctrl.data.SettingsBackup
 import com.vknxworks.filesctrl.ui.NavItem
 import com.vknxworks.filesctrl.ui.SettingsSection
@@ -60,12 +61,18 @@ fun BackupSection() {
         scope.launch {
             val done = runCatching {
                 withContext(Dispatchers.IO) {
-                    val text = SettingsBackup.export(places, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
+                    val text = try {
+                        SettingsBackup.export(places, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
+                    } catch (e: Exception) {
+                        // Nothing to write: the empty file that Android's file page made goes again.
+                        ChosenFile.deleteIfEmpty(ctx.contentResolver, uri)
+                        throw e
+                    }
                     ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: throw IOException("no stream")
                 }
             }
             val shut = places && (App.servers.unreadable || App.bookmarks.unreadable)
-            Toast.makeText(ctx, if (done.isSuccess) R.string.backup_saved else if (shut) R.string.unreadable_title else R.string.backup_save_failed, Toast.LENGTH_LONG).show()
+            Toast.makeText(ctx, if (done.isSuccess) R.string.backup_saved else if (shut) R.string.unreadable_title else if (!App.settingsKept()) R.string.settings_unreadable else R.string.backup_save_failed, Toast.LENGTH_LONG).show()
         }
     }
 

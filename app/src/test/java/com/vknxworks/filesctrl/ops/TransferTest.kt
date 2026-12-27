@@ -177,9 +177,11 @@ class TransferTest {
         failing { paste("/f") }
         assertFalse(File(bDir, "f").exists())
         a.readOnly = -1; b.storeOnly = 1000
-        // Nothing of it there at all: nothing to say beside that.
+        // Nothing of it there at all: nothing to delete, and nothing to say beside that.
         b.afterWrite = { File(bDir, "f").delete() }
+        val deletes = b.deleted.size
         failing { paste("/f") }
+        assertEquals(deletes, b.deleted.size)
         assertFalse(File(bDir, "f").exists())
         assertEquals(emptyList<String>(), warnings)
         // It can't be removed: then it isn't called removed.

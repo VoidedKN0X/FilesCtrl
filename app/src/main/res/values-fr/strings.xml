@@ -56,7 +56,7 @@
     <string name="lock_erase_continue">Continuer</string>
     <string name="lock_erase_sure_title">Effacer définitivement ?</string>
     <string name="lock_erase_sure_body">C\'est irréversible. FilesCtrl se ferme et redémarre comme après l\'installation.</string>
-    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de FilesCtrl dans les paramètres Android.</string>
+    <string name="lock_erase_failed">Verrouillage toujours actif : tout n\'a pas été supprimé. Réessayez.</string>
     <string name="lock_choose_intro">Au moins %1$d chiffres, différent du code PIN de votre téléphone. Si vous l\'oubliez, tout ce que FilesCtrl conserve sur ce téléphone devra être effacé.</string>
     <string name="lock_migrate_intro">Les codes PIN doivent maintenant comporter au moins %1$d chiffres, différents du code PIN de votre téléphone. Vos mots de passe et clés enregistrés sont chiffrés avec ce code tant que l\'application est verrouillée.</string>
     <string name="lock_app_subtitle">Demander un code PIN (et éventuellement votre empreinte) à l\'ouverture de FilesCtrl. Tant qu\'il est verrouillé, les mots de passe et clés enregistrés restent chiffrés avec le code PIN, et vos serveurs n\'apparaissent pas dans les sélecteurs de fichiers des autres applications. Les copies et déplacements déjà en cours se terminent.</string>
@@ -865,6 +865,7 @@
     <string name="lock_change_intro">Au moins %1$d chiffres, différent du code PIN de votre téléphone.</string>
     <string name="lock_change_pin_subtitle">Au moins %1$d chiffres, distinct du code PIN du téléphone</string>
     <string name="lock_repeat_pin">Saisissez à nouveau le même code PIN</string>
+    <string name="lock_saving">Enregistrement…</string>
     <string name="lock_save_failed">Impossible d\'enregistrer le code PIN. Réessayez.</string>
     <string name="lock_off_failed">Le verrouillage n\'a pas pu être désactivé et reste actif. Réessayez.</string>
     <string name="lock_ok">OK</string>
@@ -939,6 +940,7 @@
     <string name="move_same_place">%1$s y est déjà : les deux dossiers sont le même emplacement</string>
     <string name="incomplete_left">Un fichier %1$s incomplet peut encore se trouver à destination</string>
     <string name="unanswered_left">Le serveur n\'a pas confirmé %1$s, mais il s\'y trouve avec sa taille complète et y a été laissé. L\'original n\'a pas été supprimé.</string>
+    <string name="unanswered_nothing">Le serveur n\'a pas confirmé %1$s, et il ne s\'y trouve pas. L\'original n\'a pas été supprimé.</string>
     <string name="unanswered_removed">Le serveur n\'a pas confirmé %1$s, et il n\'y est pas en entier, ce qui s\'y trouvait a donc été supprimé. L\'original n\'a pas été supprimé.</string>
     <string name="unanswered_old_stays">Le serveur n\'a pas confirmé la nouvelle copie, elle n\'a donc pas été utilisée. Le fichier déjà présent et l\'original n\'ont pas été modifiés.</string>
     <string name="save_incomplete">%1$s\nLe fichier sur le serveur est peut-être incomplet. Votre texte est toujours ici : enregistrez-le à nouveau ou enregistrez une copie.</string>

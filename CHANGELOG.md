@@ -4,6 +4,24 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.13 (2026-12-27)
+
+CHECKED_LINE
+
+### Changed
+- **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
+
+### Fixed
+- When the phone's secure storage doesn't answer for a moment while you turn the lock off, the lock stays on. Before, a saved vault password could be left behind that could never be opened again. This was found by reading the code, never seen.
+- Turning the lock off is refused when the app locks at that same moment.
+- Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
+- The PIN keys no longer move when a longer message comes or goes.
+- With the phone on its side, the PIN keys are beside the title. Before, some or all of them were below the edge of the screen.
+- The message when "Forgot PIN?" couldn't delete everything is short enough to be read whole.
+- When your settings, or your servers and bookmarks, can't be read, saving them to a file says so and leaves no empty file behind.
+- When a server doesn't confirm a copied or moved file and nothing of it is there, FilesCtrl says just that. Before, it said that what was there of it was removed.
+- With large text, long texts in the settings are no longer cut off with dots.
+
 ## 1.21.12 (2026-12-26)
 
 Checked before this release was published, with test builds shrunk like the released ones and a made-up WebDAV server on a computer that closes a connection after one second without a request; no crash was logged. Each change was made at least three seconds after the last request. **On a Samsung Galaxy S9:** after updating from 1.21.11 with the app lock on, the PIN and the server were kept, and after a wrong PIN the keys looked whole. One file, a folder of five files and a new folder each arrived once and whole. A file that the server refused was reported in Transfers, and nothing of it stayed on the server; a refused new folder was reported too. When the server took a file without an answer, FilesCtrl found it there with its whole size and said so; for a new folder it said that it isn't known. The file sent after that arrived whole. The Files, Places and You pages were opened, and the app lock was turned on and off, each time with a restart. **On an Android emulator:** the same, in a build without the NFS part, which doesn't run there; after the change without an answer a folder of five was sent instead of one file. Only there: the first page in Dutch, German and French, and the Files and Places pages with large text and in the light theme. The fault itself wasn't seen: in three tries with 1.21.11 on the emulator the change arrived. **Not tried:** a real server, NFS and the fingerprint.

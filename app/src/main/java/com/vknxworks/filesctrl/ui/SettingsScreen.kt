@@ -67,7 +67,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -81,10 +80,8 @@ import com.vknxworks.filesctrl.ui.lock.disableLock
 import com.vknxworks.filesctrl.ui.lock.migrate
 import com.vknxworks.filesctrl.ui.lock.PinRequest
 import com.vknxworks.filesctrl.ui.lock.PinRequests
-import com.vknxworks.filesctrl.ui.lock.lockActivity
 import com.vknxworks.filesctrl.data.lock.LockVault
 import com.vknxworks.filesctrl.shizuku.ShellFiles
-import com.vknxworks.filesctrl.ui.lock.showBiometricPrompt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -157,21 +154,7 @@ fun SettingsScreen() {
                         stringResource(if (bioAvailable || vault.biometricEnabled) R.string.lock_fingerprint_settings_subtitle else R.string.lock_fingerprint_unavailable),
                         vault.biometricEnabled, enabled = bioAvailable || vault.biometricEnabled,
                     ) { on ->
-                        val act = ctx.lockActivity() as? FragmentActivity
-                        if (on && act != null) {
-                            val cipher = vault.biometricEnrolCipher()
-                            if (cipher == null) Toast.makeText(ctx, R.string.lock_fingerprint_setup_failed, Toast.LENGTH_SHORT).show()
-                            else try {
-                                showBiometricPrompt(act, ctx.getString(R.string.lock_fingerprint_enable_title), cipher, subtitle = ctx.getString(R.string.lock_fingerprint_enable_subtitle)) { unlocked ->
-                                    if (!vault.finishBiometricEnrol(unlocked)) {
-                                        Toast.makeText(ctx, R.string.lock_fingerprint_setup_failed, Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            } catch (_: Exception) {
-                                // The system refused to show the prompt (e.g. while leaving the app).
-                                Toast.makeText(ctx, R.string.lock_fingerprint_setup_failed, Toast.LENGTH_SHORT).show()
-                            }
-                        } else if (!on) vault.disableBiometric()
+                        if (!on) vault.disableBiometric() else if (bioAvailable) PinRequests.request = PinRequest.FINGERPRINT
                     }
                     val afters = listOf(0, 60, 300, 900, 3600, -1)
                     ChoiceItem(

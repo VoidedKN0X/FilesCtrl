@@ -1,5 +1,8 @@
 package com.vknxworks.filesctrl.ui.lock
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
@@ -82,7 +85,7 @@ import kotlin.math.roundToInt
 // changing and confirming the app PIN. Each app keeps its own colours through its theme.
 
 /** What a PIN screen on top of the app is for. */
-enum class PinRequest { ENABLE, CHANGE, DISABLE }
+enum class PinRequest { ENABLE, CHANGE, DISABLE, FINGERPRINT }
 
 /** The PIN screen shown on top of the app (from Settings), or null. Cleared when the app locks. */
 object PinRequests {
@@ -167,8 +170,9 @@ fun ForgotPinDialog(body: String, confirm: String, onDismiss: () -> Unit, onConf
 }
 
 /**
- * Choosing a PIN (twice), changing it (current, then new twice) or confirming it to turn the lock off.
- * [onDone] runs in a coroutine; a failure shows "Couldn't save the PIN".
+ * Choosing a PIN (twice), changing it (current, then new twice) or confirming it, to turn the lock off or the fingerprint
+ * on. [onDone] runs in a coroutine; when it fails, the page stays and says [failed]. While a PIN is checked or saved, Back
+ * and Cancel do nothing: it would go on underneath, and count.
  */
 @Composable
 fun PinSetupScreen(
@@ -182,9 +186,10 @@ fun PinSetupScreen(
     verifyOnly: Boolean = false,
     /** Asks for the PIN that is checked first; not given: the app's own. */
     current: String? = null,
+    checkPin: (String) -> LockVault.PinResult = vault::unlockWithPin,
+    failed: Int = if (verifyOnly) R.string.lock_off_failed else R.string.lock_save_failed,
 ) {
-    val context = LocalContext.current
-    val activity = context.lockActivity()
+    val activity = LocalContext.current.lockActivity()
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
     val shake = remember { Animatable(0f) }
@@ -192,8 +197,9 @@ fun PinSetupScreen(
     var step by remember { mutableIntStateOf(if (verifyCurrent) 0 else 1) }
     var pin by remember { mutableStateOf("") }
     var first by remember { mutableStateOf("") }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<Int?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     // Only checking the current PIN waits; choosing a new one after the lock was opened another way does not.
     var lockout by remember { mutableLongStateOf(if (verifyCurrent) vault.lockoutRemaining() else 0L) }
 
@@ -204,9 +210,12 @@ fun PinSetupScreen(
         }
     }
 
-    BackHandler { if (cancellable) onCancel() else activity?.moveTaskToBack(true) }
+    BackHandler {
+        if (busy) return@BackHandler
+        if (cancellable) onCancel() else activity?.moveTaskToBack(true)
+    }
 
-    fun wrong(text: String) {
+    fun wrong(text: Int) {
         message = text
         pin = ""
         scope.shakePin(shake, haptics)
@@ -214,8 +223,13 @@ fun PinSetupScreen(
 
     fun finish(newPin: String) {
         busy = true
+        saving = true
         scope.launch {
-            runCatching { onDone(newPin) }.onFailure { busy = false; wrong(context.getString(if (verifyOnly) R.string.lock_off_failed else R.string.lock_save_failed)) }
+            runCatching { onDone(newPin) }.onFailure {
+                busy = false
+                saving = false
+                wrong(failed)
+            }
         }
     }
 
@@ -228,7 +242,7 @@ fun PinSetupScreen(
                 busy = true
                 scope.launch {
                     // Slow on purpose (it makes guessing slow too), and counts towards the wrong-PIN wait.
-                    val result = withContext(Dispatchers.Default) { vault.unlockWithPin(entered) }
+                    val result = withContext(Dispatchers.Default) { checkPin(entered) }
                     busy = false
                     if (result == LockVault.PinResult.Ok) {
                         pin = ""
@@ -236,14 +250,14 @@ fun PinSetupScreen(
                         if (verifyOnly) finish(entered) else step = 1
                     } else {
                         lockout = vault.lockoutRemaining()
-                        wrong(context.getString(if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin))
+                        wrong(if (result == LockVault.PinResult.NotTried) R.string.lock_no_answer else R.string.lock_wrong_pin)
                     }
                 }
             }
             1 -> {
                 if (pin.length < LockVault.PIN_MIN) return
                 if (isObviousPin(pin)) {
-                    wrong(context.getString(R.string.lock_too_easy))
+                    wrong(R.string.lock_too_easy)
                     return
                 }
                 first = pin
@@ -255,7 +269,7 @@ fun PinSetupScreen(
                 if (pin != first) {
                     first = ""
                     step = 1
-                    wrong(context.getString(R.string.lock_mismatch))
+                    wrong(R.string.lock_mismatch)
                     return
                 }
                 finish(pin)
@@ -266,13 +280,14 @@ fun PinSetupScreen(
     PinPadScreen(
         title = title,
         message = when {
+            saving -> stringResource(R.string.lock_saving)
             lockout > 0 -> lockoutText(lockout)
-            message != null -> message!!
+            message != null -> stringResource(message!!)
             step == 0 -> current ?: stringResource(R.string.lock_current_pin)
             step == 1 -> intro
             else -> stringResource(R.string.lock_repeat_pin)
         },
-        isError = lockout > 0 || message != null,
+        isError = !saving && (lockout > 0 || message != null),
         pin = pin,
         shake = shake.value,
         checking = busy,
@@ -283,7 +298,7 @@ fun PinSetupScreen(
         showConfirm = pin.length >= LockVault.PIN_MIN,
         confirmLabel = stringResource(if (step == 2 || (step == 0 && verifyOnly)) R.string.lock_done else R.string.lock_next),
         bottom = {
-            if (cancellable) TextButton(onClick = onCancel, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.Muted)) {
+            if (cancellable) TextButton(onClick = onCancel, enabled = !busy, colors = ButtonDefaults.textButtonColors(contentColor = CtrlColors.Muted)) {
                 Text(stringResource(R.string.lock_cancel))
             }
         },
@@ -320,17 +335,16 @@ fun PinPadScreen(
     KeepOutOfScreenshots()
     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            val minH = maxHeight
-            Column(
-                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH)
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(40.dp))
-                    LockBadge()
-                    Spacer(Modifier.height(28.dp))
+            // Low and wide (the phone on its side): the digits next to the dots, or they would be below the edge.
+            val low = maxHeight < 480.dp && maxWidth > maxHeight
+            val gap = if (low) 8.dp else 12.dp
+            val head: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!low) {
+                        Spacer(Modifier.height(40.dp))
+                        LockBadge()
+                        Spacer(Modifier.height(28.dp))
+                    }
                     Text(stringResource(R.string.lock_brand), style = CtrlType.Label.copy(letterSpacing = 0.18.em), color = CtrlColors.Muted)
                     Spacer(Modifier.height(8.dp))
                     Text(
@@ -345,7 +359,8 @@ fun PinPadScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (isError) CtrlColors.Error else CtrlColors.Muted,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.widthIn(max = 340.dp),
+                        minLines = 2,
+                        modifier = Modifier.widthIn(max = 340.dp).keepsHeight(),
                     )
                     Spacer(Modifier.height(28.dp))
                     Box(Modifier.height(20.dp).offset { IntOffset(shake.roundToInt(), 0) }, contentAlignment = Alignment.Center) {
@@ -363,11 +378,13 @@ fun PinPadScreen(
                         }
                     }
                 }
-                Column(Modifier.widthIn(max = 380.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(28.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            }
+            val keys: @Composable (Modifier) -> Unit = { modifier ->
+                Column(modifier.widthIn(max = 380.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!low) Spacer(Modifier.height(28.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(gap)) {
                         listOf("123", "456", "789").forEach { row ->
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                                 row.forEach { d ->
                                     DigitKey(d.toString(), enabled, Modifier.weight(1f)) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -376,7 +393,7 @@ fun PinPadScreen(
                                 }
                             }
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
                             val corner = Modifier.weight(1f)
                             when {
                                 showConfirm -> PadKey(
@@ -399,13 +416,60 @@ fun PinPadScreen(
                             ) { Icon(Icons.AutoMirrored.Outlined.Backspace, stringResource(R.string.lock_delete), Modifier.size(24.dp), tint = CtrlColors.Muted) }
                         }
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(gap))
                     bottom()
+                }
+            }
+            if (low) {
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), contentAlignment = Alignment.Center) { head(Modifier.fillMaxWidth()) }
+                    Box(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                        CompositionLocalProvider(LocalKeyHeight provides 56.dp) { keys(Modifier) }
+                    }
+                }
+            } else {
+                val minH = maxHeight
+                Column(
+                    Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = minH)
+                        .padding(horizontal = 32.dp, vertical = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    head(Modifier)
+                    keys(Modifier)
                 }
             }
         }
     }
 }
+
+/** As tall as the tallest it was at this width: a long message that goes away at the first digit doesn't move the keys under your finger. */
+@Composable
+internal fun Modifier.keepsHeight(): Modifier {
+    val was = remember { TallestAtWidth() }
+    return layout { content, room ->
+        val p = content.measure(room)
+        layout(p.width, was.with(room.maxWidth, p.height)) { p.place(0, 0) }
+    }
+}
+
+internal class TallestAtWidth {
+    private var width = -1
+    private var height = 0
+
+    fun with(atWidth: Int, tall: Int): Int {
+        height = if (atWidth == width) maxOf(height, tall) else tall
+        width = atWidth
+        return height
+    }
+}
+
+/** How tall the keys are: lower when the phone is on its side. */
+private val LocalKeyHeight = compositionLocalOf { 68.dp }
 
 @Composable
 private fun PadKey(
@@ -419,7 +483,7 @@ private fun PadKey(
     val shape = RoundedCornerShape(22.dp)
     Box(
         modifier
-            .height(68.dp)
+            .height(LocalKeyHeight.current)
             .background(fill, shape)
             .then(if (border != null) Modifier.border(1.dp, border, shape) else Modifier)
             // After the background: drawn inside the clip, it was gone once a pressed key had been disabled and enabled again.

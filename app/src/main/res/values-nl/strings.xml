@@ -48,6 +48,7 @@
     <string name="lock_repeat_pin">Voer dezelfde pincode nog eens in</string>
     <string name="lock_too_easy">Te makkelijk te raden. Probeer een minder voor de hand liggende pincode.</string>
     <string name="lock_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_save_failed">De pincode kon niet bewaard worden. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_next">Volgende</string>
@@ -96,7 +97,7 @@
     <string name="lock_erase_continue">Doorgaan</string>
     <string name="lock_erase_sure_title">Definitief wissen?</string>
     <string name="lock_erase_sure_body">Dit kan niet ongedaan gemaakt worden. FilesCtrl sluit en begint alsof het net geïnstalleerd is.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van FilesCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De vergrendeling staat nog aan: niet alles is gewist. Probeer opnieuw.</string>
     <string name="lock_choose_intro">Minstens %1$d cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, moet alles wat FilesCtrl op deze telefoon bewaart gewist worden.</string>
     <string name="lock_migrate_intro">Pincodes hebben nu minstens %1$d cijfers nodig, anders dan de pincode van je telefoon. Je bewaarde wachtwoorden en sleutels worden ermee versleuteld zolang de app vergrendeld is.</string>
     <string name="lock_app_subtitle">Vraag een app-pincode (en eventueel je vingerafdruk) wanneer je FilesCtrl opent. Zolang de app vergrendeld is, blijven bewaarde wachtwoorden en sleutels versleuteld met de pincode en verschijnen je servers niet in de bestandskiezers van andere apps. Kopieën en verplaatsingen die al bezig zijn, worden afgewerkt.</string>
@@ -892,6 +893,7 @@
     <string name="move_same_place">%1$s staat er al: beide mappen zijn dezelfde plaats</string>
     <string name="incomplete_left">Er kan nog een onvolledige %1$s op de bestemming staan</string>
     <string name="unanswered_left">De server bevestigde %1$s niet, maar het staat er met zijn volledige grootte en is daar gelaten. Het origineel is niet verwijderd.</string>
+    <string name="unanswered_nothing">De server bevestigde %1$s niet, en het staat er niet. Het origineel is niet verwijderd.</string>
     <string name="unanswered_removed">De server bevestigde %1$s niet en het staat er niet volledig, dus wat er al van stond is verwijderd. Het origineel is niet verwijderd.</string>
     <string name="unanswered_old_stays">De server bevestigde de nieuwe kopie niet, dus die is niet gebruikt. Het bestand dat er stond en het origineel zijn niet gewijzigd.</string>
     <string name="save_incomplete">%1$s\nHet bestand op de server kan onvolledig zijn. Je tekst staat hier nog: bewaar hem opnieuw, of bewaar een kopie.</string>
