@@ -164,6 +164,30 @@ class ArchiveTest {
         }
     }
 
+    private fun sample(name: String) = File(dir, name).also { f -> javaClass.getResourceAsStream("/archives/$name")!!.use { i -> f.outputStream().use { i.copyTo(it) } } }
+
+    @Test fun brotli() {
+        val line = "This is a made-up text about the weather in the mountains, with common words from the English language.\n"
+        val v = vfs(sample("small.tar.br"))
+        assertEquals(setOf("docs", "a.txt"), v.list("/").map { it.name }.toSet())
+        assertEquals(line, v.openRead("/docs/notes.txt").use { it.readBytes() }.decodeToString())
+        assertEquals("small", v.baseName)
+        val single = vfs(sample("notes.txt.br"))
+        assertTrue(single.isSingleFile)
+        assertEquals(listOf("notes.txt"), single.list("/").map { it.name })
+        assertEquals(line, single.openRead("/notes.txt").use { it.readBytes() }.decodeToString())
+    }
+
+    @Test fun onlyNamedBrotliIsRefused() {
+        val cut = File(dir, "cut.txt.br").also { it.writeBytes(sample("notes.txt.br").readBytes().dropLast(20).toByteArray()) }
+        val other = File(dir, "text.br").also { it.writeBytes(text) }
+        for (f in listOf(cut, other)) try { vfs(f).list("/"); fail("${f.name} opened as an archive") } catch (e: java.io.IOException) {
+            assertTrue(e.message, e.message.orEmpty().contains("isn't an archive"))
+        }
+        // An archive with a wrong name still opens by its content.
+        val zip = File(dir, "really-a-zip.br"); write(ZipSink(zip.outputStream())); checkTree(vfs(zip), "zip named br")
+    }
+
     @Test fun notAnArchive() {
         val f = File(dir, "plain.txt"); f.writeBytes(text)
         try { vfs(f).list("/"); fail("plain text opened as an archive") } catch (e: java.io.IOException) {

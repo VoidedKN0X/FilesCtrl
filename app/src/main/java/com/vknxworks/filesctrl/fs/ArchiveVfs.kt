@@ -197,8 +197,28 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
             if (archiver == "7z") { format = Format.SEVENZ; return }
             if (archiver != null) { format = Format.STREAM; return }
         }
+        // Brotli has no mark at its start: there the name decides, and only when it really unpacks.
+        if (source.name.endsWith(".br", ignoreCase = true) && unpacksAsBrotli()) return
         throw IOException(App.str(R.string.isn_t_an_archive_filesctrl_can_open, source.name))
     }
+
+    /** Tries the file as Brotli, and keeps what it found when it unpacks. */
+    private fun unpacksAsBrotli(): Boolean = try {
+        val name = CompressorStreamFactory.BROTLI
+        BufferedInputStream(CompressorStreamFactory().createCompressorInputStream(name, BufferedInputStream(source.openStream(), 64 * 1024), true), 64 * 1024).use { s ->
+            val inside = try { ArchiveStreamFactory.detect(s) } catch (_: Exception) { null }
+            // A single file is read to its end (a very big one only at its start), so that something else named .br is refused.
+            if (inside == null) {
+                val buf = ByteArray(256 * 1024)
+                var left = if (source.size > 64L * 1024 * 1024) buf.size.toLong() else Long.MAX_VALUE
+                while (left > 0) { val r = s.read(buf); if (r < 0) break; left -= r }
+            }
+            compressor = name
+            archiver = inside
+            format = if (inside != null) Format.STREAM else Format.SINGLE
+        }
+        true
+    } catch (_: Exception) { false }
 
     private fun singleName(): String {
         val n = source.name
