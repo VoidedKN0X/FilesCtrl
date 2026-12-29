@@ -3,6 +3,7 @@ package com.vknxworks.filesctrl.ui
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,7 +84,8 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Under each other when they don't fit beside each other.
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                     listOf(RenameCase.Keep to R.string.batch_case_keep, RenameCase.Lower to R.string.batch_case_lower, RenameCase.Upper to R.string.batch_case_upper).forEach { (c, label) ->
                         Row(Modifier.clickable { case = c }, verticalAlignment = Alignment.CenterVertically) {
                             RadioButton(case == c, { case = c })
