@@ -178,6 +178,15 @@ class ArchiveTest {
         assertEquals(line, single.openRead("/notes.txt").use { it.readBytes() }.decodeToString())
     }
 
+    /** A few hundred bytes that unpack to 1 GB: opened without unpacking it all, and its size isn't counted. */
+    @Test(timeout = 20_000) fun brotliThatUnpacksToAnEnormousAmount() {
+        val v = vfs(sample("zeros.bin.br"))
+        val e = v.list("/").single()
+        assertEquals("zeros.bin", e.name)
+        assertEquals(0L, e.size)
+        assertEquals(0, v.openRead("/zeros.bin").use { it.read() })
+    }
+
     @Test fun onlyNamedBrotliIsRefused() {
         val cut = File(dir, "cut.txt.br").also { it.writeBytes(sample("notes.txt.br").readBytes().dropLast(20).toByteArray()) }
         val other = File(dir, "text.br").also { it.writeBytes(text) }

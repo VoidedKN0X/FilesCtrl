@@ -933,6 +933,7 @@
     <string name="old_passwords_delete_confirm">Delete</string>
     <string name="server_asks_again_short">Asks for the password again</string>
     <string name="server_asks_again">The password or SSH key saved for %1$s can\'t be opened, so nothing was sent. Edit the location and enter it again.</string>
+    <string name="server_secret_not_kept">The password or SSH key you entered wasn\'t kept. Enter it again.</string>
     <string name="server_asks_again_edit">The saved password or SSH key can\'t be opened. It stays on this phone until you enter a new one.</string>
     <string name="vault_password_asks_again">The saved password can\'t be opened. Enter it again.</string>
     <string name="outcome_unknown">Not known whether this worked, look first. %1$s: no usable answer.</string>

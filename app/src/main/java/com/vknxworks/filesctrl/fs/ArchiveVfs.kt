@@ -202,16 +202,21 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
         throw IOException(App.str(R.string.isn_t_an_archive_filesctrl_can_open, source.name))
     }
 
+    /** A single Brotli file that unpacks to more than was read: its size isn't counted. */
+    private var veryLong = false
+
     /** Tries the file as Brotli, and keeps what it found when it unpacks. */
     private fun unpacksAsBrotli(): Boolean = try {
         val name = CompressorStreamFactory.BROTLI
         BufferedInputStream(CompressorStreamFactory().createCompressorInputStream(name, BufferedInputStream(source.openStream(), 64 * 1024), true), 64 * 1024).use { s ->
             val inside = try { ArchiveStreamFactory.detect(s) } catch (_: Exception) { null }
-            // A single file is read to its end (a very big one only at its start), so that something else named .br is refused.
+            // A single file is read to its end, so that something else named .br is refused. One that goes on for longer than
+            // this is taken as good: a small file can unpack to an enormous amount.
             if (inside == null) {
                 val buf = ByteArray(256 * 1024)
-                var left = if (source.size > 64L * 1024 * 1024) buf.size.toLong() else Long.MAX_VALUE
+                var left = 64L * 1024 * 1024
                 while (left > 0) { val r = s.read(buf); if (r < 0) break; left -= r }
+                veryLong = left <= 0
             }
             compressor = name
             archiver = inside
@@ -230,7 +235,7 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
 
     /** Size of a single compressed file, by decompressing it (only for small ones; 0 = unknown). */
     private fun singleSize(): Long = try {
-        if (source.size > 64L * 1024 * 1024) 0 else decompressed().use { s ->
+        if (veryLong || source.size > 64L * 1024 * 1024) 0 else decompressed().use { s ->
             val buf = ByteArray(256 * 1024)
             var total = 0L
             while (true) { val r = s.read(buf); if (r < 0) break; total += r }

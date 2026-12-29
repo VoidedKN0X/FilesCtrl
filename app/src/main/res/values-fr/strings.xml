@@ -927,6 +927,7 @@
     <string name="old_passwords_delete_confirm">Supprimer</string>
     <string name="server_asks_again_short">Redemande le mot de passe</string>
     <string name="server_asks_again">Le mot de passe ou la clé SSH de %1$s ne peut pas être ouvert, rien n\'a donc été envoyé. Modifiez l\'emplacement et saisissez-le de nouveau.</string>
+    <string name="server_secret_not_kept">Le mot de passe ou la clé SSH que vous aviez saisi n\'a pas été conservé. Saisissez-le à nouveau.</string>
     <string name="server_asks_again_edit">Le mot de passe ou la clé SSH enregistré ne peut pas être ouvert. Il reste sur ce téléphone jusqu\'à ce que vous en saisissiez un nouveau.</string>
     <string name="vault_password_asks_again">Le mot de passe enregistré ne peut pas être ouvert. Saisissez-le de nouveau.</string>
     <string name="outcome_unknown">Résultat inconnu, vérifiez d\'abord. %1$s : pas de réponse utilisable.</string>

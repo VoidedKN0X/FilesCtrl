@@ -52,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -111,6 +112,9 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     // And no other apps' floating windows over the password fields, hidden from apps that misuse accessibility.
     com.vknxworks.filesctrl.ui.lock.SensitiveWindowEffect()
     val ctx = LocalContext.current
+    // The saved server isn't there (removed, or the list can't be opened) when Android brings this page back: no form that would
+    // save it as a new one without its host key. Asked once: "Remove" closes the page itself.
+    if (remember { serverId != null && App.servers.get(serverId) == null }) { LaunchedEffect(Unit) { onDone(null) }; return }
     val existing = serverId?.let { App.servers.get(it) }
     val base = existing ?: NetServer(type = Proto.SMB, path = "")
     val scope = rememberCoroutineScope()
@@ -121,10 +125,17 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     var port by rememberSaveable { mutableStateOf(if (base.port > 0) base.port.toString() else "") }
     var path by rememberSaveable { mutableStateOf(base.path) }
     var username by rememberSaveable { mutableStateOf(base.username) }
-    var password by remember { mutableStateOf(base.password) }
+    // A typed password or key is never saved with the page. After Android ended the app only this is left of it: the field is
+    // empty then and says so, instead of showing the old one beside a changed address.
+    var secretTyped by rememberSaveable { mutableStateOf(false) }
+    val secretLost = remember { secretTyped }
+    // Null: not touched here, so the saved one, also when the app lock only opens after this page came back.
+    var typedPassword by remember { mutableStateOf<String?>(null) }
+    val password = typedPassword ?: if (secretLost) "" else base.password
     var showPassword by remember { mutableStateOf(false) }
     var domain by rememberSaveable { mutableStateOf(base.domain) }
-    var privateKey by remember { mutableStateOf(base.privateKey) }
+    var typedKey by remember { mutableStateOf<String?>(null) }
+    val privateKey = typedKey ?: if (secretLost) "" else base.privateKey
     var hostKey by remember { mutableStateOf(base.hostKey) }
     var jumpId by rememberSaveable { mutableStateOf(base.jumpId) }
     var jumpSheet by remember { mutableStateOf(false) }
@@ -164,7 +175,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
             val bytes = ctx.contentResolver.openInputStream(uri)!!.use { it.readNBytes(MAX_KEY_BYTES + 1) }
             val text = bytes.toString(Charsets.UTF_8)
             if (bytes.size > MAX_KEY_BYTES || !text.contains("PRIVATE KEY")) message = App.str(R.string.that_doesn_t_look_like_a_private_key)
-            else privateKey = text
+            else { typedKey = text; secretTyped = true }
         } catch (e: Exception) { message = App.str(R.string.couldn_t_read_the_key, e.message) }
     }
 
@@ -544,7 +555,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (type != Proto.SMB || !guest) CtrlTextField(
-                    value = password, onValueChange = { password = it },
+                    value = password, onValueChange = { typedPassword = it; secretTyped = true },
                     label = { Text(if (type == Proto.SFTP && privateKey.isNotBlank()) stringResource(R.string.key_passphrase) else stringResource(R.string.password)) },
                     singleLine = true,
                     visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -556,14 +567,15 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth(),
                 )
-                if (existing != null && App.servers.asksAgain(build())) Text(stringResource(R.string.server_asks_again_edit), style = hint, color = CtrlColors.Error)
+                if (secretLost && password.isEmpty() && privateKey.isEmpty()) Text(stringResource(R.string.server_secret_not_kept), style = hint, color = CtrlColors.Error)
+                else if (existing != null && App.servers.asksAgain(build())) Text(stringResource(R.string.server_asks_again_edit), style = hint, color = CtrlColors.Error)
                 Text(stringResource(R.string.saved_encrypted_on_this_phone), style = hint, color = hintColor)
                 if (type == Proto.SFTP) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Key, null, tint = hintColor)
                         Spacer(Modifier.width(12.dp))
                         Text(if (privateKey.isBlank()) stringResource(R.string.no_private_key) else stringResource(R.string.private_key_loaded), Modifier.weight(1f))
-                        if (privateKey.isNotBlank()) TextButton(onClick = { privateKey = "" }) { Text(stringResource(R.string.remove)) }
+                        if (privateKey.isNotBlank()) TextButton(onClick = { typedKey = ""; secretTyped = true }) { Text(stringResource(R.string.remove)) }
                         CtrlSecondaryButton(onClick = { com.vknxworks.filesctrl.ui.lock.AppLockState.expectReturn(); keyPicker.launch(arrayOf("*/*")) }) { Text(if (privateKey.isBlank()) stringResource(R.string.choose_key) else stringResource(R.string.replace)) }
                     }
                     // Jump host (like ssh -J): another saved SFTP server this one is reached through.

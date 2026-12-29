@@ -927,6 +927,7 @@
     <string name="old_passwords_delete_confirm">Löschen</string>
     <string name="server_asks_again_short">Fragt erneut nach dem Passwort</string>
     <string name="server_asks_again">Das Passwort oder der SSH-Schlüssel für %1$s lässt sich nicht öffnen, deshalb wurde nichts gesendet. Bearbeite den Ort und gib es erneut ein.</string>
+    <string name="server_secret_not_kept">Das eingegebene Passwort oder der SSH-Schlüssel wurde nicht behalten. Gib es noch einmal ein.</string>
     <string name="server_asks_again_edit">Das gespeicherte Passwort oder der SSH-Schlüssel lässt sich nicht öffnen. Es bleibt auf diesem Smartphone, bis du ein neues eingibst.</string>
     <string name="vault_password_asks_again">Das gespeicherte Passwort lässt sich nicht öffnen. Gib es erneut ein.</string>
     <string name="outcome_unknown">Unklar, ob das geklappt hat, sieh erst nach. %1$s: keine brauchbare Antwort.</string>
