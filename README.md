@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/FilesCtrl?label=download)](https://github.com/VoidedKN0X/FilesCtrl/releases/latest) ![Android 15+](https://img.shields.io/badge/Android-15%2B-3DDC84?logo=android&logoColor=white) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE) ![Telemetry-free](https://img.shields.io/badge/telemetry-none-brightgreen) [![Sponsor](https://img.shields.io/badge/sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/VoidedKN0X)
 
-FilesCtrl is a high-contrast file manager for Android, in the spirit of [Material Files](https://github.com/zhanghai/MaterialFiles), with network storage built in: **NFS, SMB, SFTP, FTP and WebDAV**. No root needed.
+FilesCtrl is a file manager for Android, in the spirit of [Material Files](https://github.com/zhanghai/MaterialFiles), with network storage built in: **NFS, SMB, SFTP, FTP and WebDAV**. No root needed.
 
 Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
@@ -49,7 +49,8 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Back up and restore settings** to a file, optionally with servers and bookmarks (never passwords, keys or trusted host keys and certificates)
 - Passwords and keys are stored encrypted; **app lock** with its own PIN and optional fingerprint unlock, which keeps saved passwords and keys encrypted while the app is locked
 - **English, Dutch, French and German**, following your phone's language (French uses the formal "vous" like Android itself, German the informal "du"); you can also pick one for FilesCtrl alone under Android's Settings > Apps > FilesCtrl > Language
-- The Ctrl / Pulse look shared by every Ctrl app: dark and light modes that follow your phone's dark theme, one accent colour per app (or your wallpaper's), your phone's own fonts (no bundled fonts), and a tablet layout
+- The Ctrl Tonal look shared by every Ctrl app: dark and light modes that follow your phone's dark theme, one accent colour per app (or your wallpaper's), your phone's own fonts (no bundled fonts), and a tablet layout
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one after a wrong PIN. They are Android's own touch feedback, which has its setting in Android
 
 ## Requirements
 
@@ -202,8 +203,6 @@ Gradle downloads the Android NDK and CMake it needs automatically on the first b
 FilesCtrl is free and open source. If it's useful to you, you can support development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). In the app, tap your profile picture: the You page has a **Support FilesCtrl** button at the bottom, and **Report a bug** under **About**, which opens the [issue tracker](https://github.com/VoidedKN0X/FilesCtrl/issues). Starring the repo helps too.
 
 Found a bug or have an idea? [Open an issue](https://github.com/VoidedKN0X/FilesCtrl/issues/new/choose) and pick **Bug report** or **Feature request**; the form asks for what's needed.
-
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 
