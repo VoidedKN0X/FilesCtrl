@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import androidx.compose.runtime.saveable.rememberSaveable
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -114,37 +115,37 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     val base = existing ?: NetServer(type = Proto.SMB, path = "")
     val scope = rememberCoroutineScope()
 
-    var type by remember { mutableStateOf(base.type) }
-    var name by remember { mutableStateOf(base.name) }
-    var host by remember { mutableStateOf(base.host) }
-    var port by remember { mutableStateOf(if (base.port > 0) base.port.toString() else "") }
-    var path by remember { mutableStateOf(base.path) }
-    var username by remember { mutableStateOf(base.username) }
+    var type by rememberSaveable { mutableStateOf(base.type) }
+    var name by rememberSaveable { mutableStateOf(base.name) }
+    var host by rememberSaveable { mutableStateOf(base.host) }
+    var port by rememberSaveable { mutableStateOf(if (base.port > 0) base.port.toString() else "") }
+    var path by rememberSaveable { mutableStateOf(base.path) }
+    var username by rememberSaveable { mutableStateOf(base.username) }
     var password by remember { mutableStateOf(base.password) }
     var showPassword by remember { mutableStateOf(false) }
-    var domain by remember { mutableStateOf(base.domain) }
+    var domain by rememberSaveable { mutableStateOf(base.domain) }
     var privateKey by remember { mutableStateOf(base.privateKey) }
     var hostKey by remember { mutableStateOf(base.hostKey) }
-    var jumpId by remember { mutableStateOf(base.jumpId) }
+    var jumpId by rememberSaveable { mutableStateOf(base.jumpId) }
     var jumpSheet by remember { mutableStateOf(false) }
     var certPin by remember { mutableStateOf(base.certPin) }
-    var smbSigning by remember { mutableStateOf(base.smbSigning) }
-    var smbEncrypt by remember { mutableStateOf(base.smbEncrypt) }
-    var guest by remember { mutableStateOf(base.guest) }
+    var smbSigning by rememberSaveable { mutableStateOf(base.smbSigning) }
+    var smbEncrypt by rememberSaveable { mutableStateOf(base.smbEncrypt) }
+    var guest by rememberSaveable { mutableStateOf(base.guest) }
     var untrusted by remember { mutableStateOf<com.vknxworks.filesctrl.fs.UntrustedIdentityException?>(null) }
-    var secure by remember { mutableStateOf(base.secure) }
-    var insecureTls by remember { mutableStateOf(base.insecureTls) }
+    var secure by rememberSaveable { mutableStateOf(base.secure) }
+    var insecureTls by rememberSaveable { mutableStateOf(base.insecureTls) }
     /** The address the user accepted plain HTTP for (WebDAV only). */
     var httpOkHost by remember { mutableStateOf(base.httpAcceptedHost) }
     /** Waiting for "Use HTTP" / Cancel: what to do once accepted (Cancel does nothing). */
     var askHttp by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var readOnly by remember { mutableStateOf(base.readOnly) }
-    var timeout by remember { mutableStateOf(base.timeoutSec.toString()) }
-    var version by remember { mutableStateOf(base.version) }
-    var uid by remember { mutableStateOf(base.uid.toString()) }
-    var gid by remember { mutableStateOf(base.gid.toString()) }
-    var mountPort by remember { mutableStateOf(if (base.mountPort > 0) base.mountPort.toString() else "") }
-    var advanced by remember { mutableStateOf(base.mountPort > 0 || base.timeoutSec != 10 || base.domain.isNotBlank()) }
+    var readOnly by rememberSaveable { mutableStateOf(base.readOnly) }
+    var timeout by rememberSaveable { mutableStateOf(base.timeoutSec.toString()) }
+    var version by rememberSaveable { mutableStateOf(base.version) }
+    var uid by rememberSaveable { mutableStateOf(base.uid.toString()) }
+    var gid by rememberSaveable { mutableStateOf(base.gid.toString()) }
+    var mountPort by rememberSaveable { mutableStateOf(if (base.mountPort > 0) base.mountPort.toString() else "") }
+    var advanced by rememberSaveable { mutableStateOf(base.mountPort > 0 || base.timeoutSec != 10 || base.domain.isNotBlank()) }
 
     var test by remember { mutableStateOf<TestResult?>(null) }
     var exports by remember { mutableStateOf<List<String>?>(null) }

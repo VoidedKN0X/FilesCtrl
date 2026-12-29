@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl.viewer
 
+import com.vknxworks.filesctrl.ui.components.SheetBars
+import androidx.compose.runtime.rememberUpdatedState
 import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -151,10 +153,13 @@ fun ImageViewerScreen(start: Location, onBack: () -> Unit) {
     }
 
     // Light status and navigation bar icons on the black background, whatever the theme; back to normal after.
-    val dark = isAppInDarkTheme()
+    val dark by rememberUpdatedState(isAppInDarkTheme())
+    // Again after a change between light and dark, for which the app sets its own icons.
+    LaunchedEffect(dark) {
+        (ctx as? ComponentActivity)?.enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
+    }
     DisposableEffect(Unit) {
         val act = ctx as? ComponentActivity
-        act?.enableEdgeToEdge(SystemBarStyle.dark(android.graphics.Color.TRANSPARENT), SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         onDispose { act?.enableEdgeToEdge(signalBarStyle(dark), signalBarStyle(dark)) }
     }
 
@@ -417,6 +422,7 @@ private fun InfoSheet(e: FileEntry, onDismiss: () -> Unit) {
         }
     }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface, tonalElevation = 0.dp) {
+        SheetBars()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             Text(e.name, style = CtrlType.Title, color = CtrlColors.Text, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(12.dp))

@@ -1,4 +1,19 @@
 package com.vknxworks.filesctrl.ui.components
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.core.view.WindowCompat
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.LocalContentColor
+import com.vknxworks.filesctrl.ui.theme.LocalCtrlColors
 import com.vknxworks.filesctrl.ui.theme.islandToggle
 import com.vknxworks.filesctrl.ui.theme.islandTrack
 import com.vknxworks.filesctrl.ui.theme.islandBar
@@ -531,17 +546,24 @@ fun CtrlAlertDialog(
     // The app lock's own dialogs ("Forgot PIN?"): also hidden from apps that misuse accessibility.
     lockDialog: Boolean = false,
 ) {
+    // In a low window (a phone on its side) title and text scroll together: with large text the title alone left no room for the text.
+    val low = text != null && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = {
             if (sensitive || lockDialog) com.vknxworks.filesctrl.ui.lock.SensitiveWindowEffect(sensitiveData = lockDialog)
-            confirmButton()
+            // Under each other when they don't fit beside each other. Material's own row lets a button of two lines touch the next.
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                dismissButton?.invoke()
+                confirmButton()
+            }
         },
-        modifier = modifier.border(1.dp, CtrlColors.CardBorder, CtrlShapes.Dialog),
-        dismissButton = dismissButton,
-        icon = icon,
-        title = title,
-        text = text,
+        modifier = (if (low) modifier.padding(horizontal = 16.dp) else modifier).border(1.dp, CtrlColors.CardBorder, CtrlShapes.Dialog),
+        // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+        properties = DialogProperties(usePlatformDefaultWidth = !low),
+        icon = icon.takeUnless { low },
+        title = title.takeUnless { low },
+        text = if (low) ({ AllScrolls(title, text) }) else text,
         shape = CtrlShapes.Dialog,
         containerColor = CtrlColors.Surface,
         iconContentColor = CtrlColors.AccentText,
@@ -549,6 +571,27 @@ fun CtrlAlertDialog(
         textContentColor = CtrlColors.Muted,
         tonalElevation = 0.dp,
     )
+}
+
+@Composable
+private fun AllScrolls(title: (@Composable () -> Unit)?, text: (@Composable () -> Unit)?) {
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        title?.let { CompositionLocalProvider(LocalContentColor provides CtrlColors.Text) { ProvideTextStyle(MaterialTheme.typography.headlineSmall, it) } }
+        // A part of the text that scrolls by itself needs a limit here. A list longer than this one scrolls by itself.
+        Box(Modifier.heightIn(max = 4000.dp)) { text?.invoke() }
+    }
+}
+
+/** A sheet is a window of its own, and Material sets the colour of its status bar letters only once: they follow a change between light and dark here. */
+@Composable
+fun SheetBars() {
+    val view = LocalView.current
+    val dark = LocalCtrlColors.current.isDark
+    SideEffect {
+        (view.parent as? DialogWindowProvider)?.window?.let { w ->
+            WindowCompat.getInsetsController(w, view).run { isAppearanceLightStatusBars = !dark; isAppearanceLightNavigationBars = !dark }
+        }
+    }
 }
 
 /** Draws the list-row divider along the top of a row, inset by [inset] on both sides. */

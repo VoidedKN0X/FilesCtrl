@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ops
 
+import androidx.annotation.StringRes
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionMethod
@@ -21,13 +22,13 @@ import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.R
 
 /** Formats FilesCtrl can create. [passwords]: the archive can be password-protected (AES-256). */
-enum class ArchiveFormat(val label: String, val ext: String, val passwords: Boolean, val hint: String) {
-    ZIP("ZIP", ".zip", true, App.str(R.string.opens_everywhere)),
-    SEVENZ("7z", ".7z", true, App.str(R.string.smallest_password_also_hides_file)),
-    TAR_GZ("TAR.GZ", ".tar.gz", false, App.str(R.string.usual_on_linux_keeps_permissions)),
-    TAR_XZ("TAR.XZ", ".tar.xz", false, App.str(R.string.smaller_than_tar_gz_slower)),
-    TAR_ZST("TAR.ZST", ".tar.zst", false, App.str(R.string.fast_and_small)),
-    TAR("TAR", ".tar", false, App.str(R.string.no_compression)),
+enum class ArchiveFormat(val label: String, val ext: String, val passwords: Boolean, @param:StringRes val hint: Int) {
+    ZIP("ZIP", ".zip", true, R.string.opens_everywhere),
+    SEVENZ("7z", ".7z", true, R.string.smallest_password_also_hides_file),
+    TAR_GZ("TAR.GZ", ".tar.gz", false, R.string.usual_on_linux_keeps_permissions),
+    TAR_XZ("TAR.XZ", ".tar.xz", false, R.string.smaller_than_tar_gz_slower),
+    TAR_ZST("TAR.ZST", ".tar.zst", false, R.string.fast_and_small),
+    TAR("TAR", ".tar", false, R.string.no_compression),
 }
 
 /** Receives folders and files, in order, and writes them into an archive. */

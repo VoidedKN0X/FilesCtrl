@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.SheetBars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,6 +57,7 @@ fun TransfersSheet(onDismiss: () -> Unit) {
         tonalElevation = 0.dp,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(CtrlColors.ControlBorder)) },
     ) {
+        SheetBars()
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             CtrlSectionLabel(stringResource(R.string.transfers_title), Modifier.weight(1f))
             if (Ops.tasks.any { it.state != TaskState.Running }) TextButton(onClick = { Ops.clearFinished() }) {

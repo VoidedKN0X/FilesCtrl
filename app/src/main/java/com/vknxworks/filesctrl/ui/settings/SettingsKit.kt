@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 
 package com.vknxworks.filesctrl.ui.settings
+import com.vknxworks.filesctrl.ui.components.SheetBars
 import com.vknxworks.filesctrl.ui.theme.glass
 
 import com.vknxworks.filesctrl.ui.theme.PulseColors
@@ -195,6 +196,7 @@ fun <T> ChoiceSheet(
         tonalElevation = 0.dp,
         dragHandle = { Box(Modifier.padding(top = 10.dp, bottom = 6.dp).size(width = 36.dp, height = 4.dp).clip(RoundedCornerShape(2.dp)).background(CtrlColors.ControlBorder)) },
     ) {
+        SheetBars()
         CtrlSectionLabel(title, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
         LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
             items(options, key = { it.second }) { (value, label) ->

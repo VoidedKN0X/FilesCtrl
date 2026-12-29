@@ -2,7 +2,6 @@ package com.vknxworks.filesctrl.ui
 
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -14,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.filesctrl.R
+import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
 import java.io.IOException
 import kotlinx.coroutines.launch
 
@@ -43,7 +43,7 @@ fun SettingsNotice(onDismiss: () -> Unit, tryAgain: suspend () -> Boolean, start
         }
     }
 
-    AlertDialog(
+    CtrlAlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(stringResource(if (sure) R.string.settings_unreadable_sure else R.string.settings_unreadable)) },
         text = {

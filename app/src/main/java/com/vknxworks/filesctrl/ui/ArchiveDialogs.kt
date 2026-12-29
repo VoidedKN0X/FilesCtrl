@@ -128,7 +128,7 @@ fun CompressDialog(baseName: String, onDismiss: () -> Unit, onConfirm: (name: St
                         RadioButton(selected = format == f, onClick = { format = f })
                         Column(Modifier.padding(start = 4.dp)) {
                             Text(f.label)
-                            Text(f.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(stringResource(f.hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
