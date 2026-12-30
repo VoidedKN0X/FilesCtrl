@@ -1,6 +1,5 @@
 package com.vknxworks.filesctrl.ui
 
-import com.vknxworks.filesctrl.ui.components.textLines
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,7 +46,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vknxworks.filesctrl.App
 import com.vknxworks.filesctrl.fs.FileEntry
@@ -136,7 +134,6 @@ fun ConflictDialog(names: List<String>, onDismiss: () -> Unit, onChoose: (Confli
                         names.take(5).joinToString(", ") + if (names.size > 5) ", …" else "",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = textLines(3), overflow = TextOverflow.Ellipsis,
                     )
                     Spacer(Modifier.height(8.dp))
                 }
@@ -200,7 +197,7 @@ fun PropertiesDialog(entry: FileEntry, onDismiss: () -> Unit, onChanged: () -> U
 
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(e.name, maxLines = textLines(2), overflow = TextOverflow.Ellipsis) },
+        title = { Text(e.name) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 PropRow(stringResource(R.string.location), if (e.path == "/") displayPath(e) else Paths.parent(displayPath(e)), mono = true)

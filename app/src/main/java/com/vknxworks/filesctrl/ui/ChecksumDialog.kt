@@ -1,6 +1,5 @@
 package com.vknxworks.filesctrl.ui
 
-import com.vknxworks.filesctrl.ui.components.textLines
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.vknxworks.filesctrl.App
@@ -79,7 +77,7 @@ fun ChecksumDialog(e: FileEntry, onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.checksums)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(e.name, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
+                Text(e.name, style = CtrlType.Meta, color = CtrlColors.Muted)
                 val r = results
                 when {
                     error != null -> Text(stringResource(R.string.checksum_failed, error.orEmpty()), color = CtrlColors.Error)

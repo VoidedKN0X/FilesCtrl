@@ -1,6 +1,5 @@
 package com.vknxworks.filesctrl.ui
 
-import com.vknxworks.filesctrl.ui.components.textLines
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vknxworks.filesctrl.R
 import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
@@ -84,7 +82,7 @@ fun VaultUnlockDialog(
         sensitive = true,
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Lock, null) },
-        title = { Text(stringResource(R.string.vault_unlock_title, title), maxLines = textLines(2), overflow = TextOverflow.Ellipsis) },
+        title = { Text(stringResource(R.string.vault_unlock_title, title)) },
         text = {
             Column {
                 val (text, isError) = when {
