@@ -88,6 +88,11 @@ fun placeLabel(loc: Location): String {
     return if (rest.isEmpty()) head else "$head / $rest"
 }
 
+/** Large text on a screen that is high enough: two buttons beside each other would break or cut their words, so they go under each other. */
+@Composable
+internal fun stackButtons(): Boolean =
+    androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >= 480
+
 /**
  * Full-screen folder chooser over every place FilesCtrl knows: this phone's storage, SD cards and USB drives,
  * saved network locations and bookmarks. Shows folders only; can make a new folder; [onPick] gets the folder
@@ -172,15 +177,10 @@ fun FolderPicker(
             }
         }
         // The main button: save (or move/copy) into the folder that's open.
-        Row(
-            Modifier.fillMaxWidth().topDivider().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CtrlSecondaryButton(onClick = onCancel, height = 52.dp) { Text(stringResource(R.string.lock_cancel)) }
-            val loc = current
-            val writable = loc != null && canWriteTo(loc) && error == null
-            CtrlButton(onClick = { if (loc != null) onPick(loc) }, enabled = writable, height = 52.dp, modifier = Modifier.weight(1f)) {
+        val loc = current
+        val writable = loc != null && canWriteTo(loc) && error == null
+        val pick: @Composable (Modifier) -> Unit = { m ->
+            CtrlButton(onClick = { if (loc != null) onPick(loc) }, enabled = writable, height = 52.dp, modifier = m) {
                 Text(
                     when {
                         loc == null -> stringResource(R.string.picker_open_a_folder)
@@ -190,6 +190,14 @@ fun FolderPicker(
                     maxLines = textLines(1), textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+        val bar = Modifier.fillMaxWidth().topDivider().navigationBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)
+        if (stackButtons()) Column(bar, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            pick(Modifier.fillMaxWidth())
+            CtrlSecondaryButton(onClick = onCancel, height = 52.dp, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.lock_cancel)) }
+        } else Row(bar, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            CtrlSecondaryButton(onClick = onCancel, height = 52.dp) { Text(stringResource(R.string.lock_cancel)) }
+            pick(Modifier.weight(1f))
         }
     }
 

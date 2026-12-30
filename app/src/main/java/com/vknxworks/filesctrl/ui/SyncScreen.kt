@@ -3,6 +3,7 @@ package com.vknxworks.filesctrl.ui
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -155,16 +156,26 @@ fun SyncScreen(source: Location, onBack: () -> Unit) {
                 current != null -> PlanSummary(current, mirror)
             }
         }
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp)) {
-            CtrlSecondaryButton(onClick = { dryRun() }, modifier = Modifier.weight(1f), enabled = running == null) {
+        val tryRun: @Composable (Modifier) -> Unit = { m ->
+            CtrlSecondaryButton(onClick = { dryRun() }, modifier = m, enabled = running == null) {
                 Text(stringResource(R.string.sync_dry_run))
             }
-            Spacer(Modifier.width(12.dp))
+        }
+        val now: @Composable (Modifier) -> Unit = { m ->
             CtrlButton(
                 onClick = { if (current != null && current.delete.isNotEmpty()) confirmDelete = true else start() },
-                modifier = Modifier.weight(1f),
+                modifier = m,
                 enabled = running == null && current != null && !current.isEmpty,
             ) { Text(stringResource(R.string.sync_now)) }
+        }
+        val bar = Modifier.fillMaxWidth().navigationBarsPadding().padding(20.dp)
+        if (stackButtons()) Column(bar, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            now(Modifier.fillMaxWidth())
+            tryRun(Modifier.fillMaxWidth())
+        } else Row(bar) {
+            tryRun(Modifier.weight(1f))
+            Spacer(Modifier.width(12.dp))
+            now(Modifier.weight(1f))
         }
     }
     if (confirmDelete) {
