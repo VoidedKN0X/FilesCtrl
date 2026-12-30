@@ -4,6 +4,15 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.15 (2026-12-30)
+
+CHECKED
+
+### Fixed
+- **A folder with a Cryptomator vault says in full what it is.** The text above its files was cut off after two lines, also at the normal text size.
+- With large text, names of files, folders and places, and other titles and details, get more lines instead of ending in dots.
+- With large text, "Allow" stands under the text about blocked notifications, which was squeezed into a narrow strip beside it.
+
 ## 1.21.14 (2026-12-29)
 
 Checked before this release was published, with test copies shrunk like the released one and made-up servers on a computer, and without a crash of FilesCtrl. On a Samsung Galaxy S9, with a copy that can't use the network: updated from 1.21.13 with the app lock on, the PIN was kept; the lock was turned off and on again, each with a restart. On an Android emulator: SFTP servers with a password and with a key and passphrase, with the app lock on: after Android had ended FilesCtrl behind the server's page, the PIN and "Save" without touching anything, both still connected (1.21.13 had lost the password as well as the key); with only the name changed, with a typed passphrase that was gone and typed again, and with a key chosen again as well; a made-up SMB server: looked at, a file taken and a file put, both whole; .tar.br archives opened and unpacked whole, .br files opened, and one that isn't Brotli gave a plain message; in German at the largest text, the question before saving the settings could be read to its end, with its tick box; three made-up files were renamed to capital letters in one go, with the choices readable in large text; "Forgot PIN?" in four languages, in normal and the largest text, upright and on its side, showed its last word and whole buttons; the page behind a list followed a change between light and dark. **Not tried:** a real server, a real finger, a phone with full storage, and on the Galaxy S9 everything named here for the emulator only.

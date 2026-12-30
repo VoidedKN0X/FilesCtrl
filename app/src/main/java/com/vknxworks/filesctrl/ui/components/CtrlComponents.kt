@@ -122,11 +122,15 @@ fun CtrlWordmark(name: String, modifier: Modifier = Modifier) {
     androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
+/** How many lines a name or detail in a list may take: two more with large text, where each line holds only a few words. */
+@Composable
+internal fun textLines(normal: Int): Int = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) normal + 2 else normal
+
 /** Mono, upper case section label ("PRIVACY", "NETWORK"). */
 @Composable
 fun CtrlSectionLabel(text: String, modifier: Modifier = Modifier, color: Color = CtrlColors.Muted, trailing: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text.uppercase(), style = CtrlType.Label, color = color, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(text.uppercase(), style = CtrlType.Label, color = color, maxLines = textLines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         trailing?.invoke()
     }
 }
@@ -269,11 +273,11 @@ fun CtrlBackBar(
                 title,
                 style = CtrlType.Title.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).sp),
                 color = CtrlColors.Text,
-                maxLines = 1,
+                maxLines = textLines(1),
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrBlank()) {
-                Text(subtitle, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             }
         }
         actions()
@@ -316,7 +320,7 @@ fun CtrlHeroCard(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            Text(label, style = CtrlType.LabelStrong, color = CtrlColors.Text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (trailingLabel != null) Text(trailingLabel, style = CtrlType.LabelStrong.copy(letterSpacing = 0.sp), color = CtrlColors.Text, maxLines = 1, softWrap = false, modifier = Modifier.padding(start = 12.dp))
         }
         androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides CtrlColors.Text) {

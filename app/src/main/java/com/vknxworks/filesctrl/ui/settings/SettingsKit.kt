@@ -106,9 +106,12 @@ fun GroupRow(
     onClick: (() -> Unit)? = null,
     role: Role? = null,
     below: (@Composable () -> Unit)? = null,
+    wordButton: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val alpha = if (enabled) 1f else 0.5f
+    // A button with a word stands under the texts from 1.3 on: beside them it leaves the texts too little room.
+    val under = wordButton && trailing != null && androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
     Row(
         Modifier
             .fillMaxWidth()
@@ -135,11 +138,12 @@ fun GroupRow(
                 )
             }
             below?.invoke()
+            if (under) trailing?.invoke()
         }
-        if (trailing != null) {
+        if (trailing != null && !under) {
             Spacer(Modifier.width(12.dp))
             trailing()
-        } else if (showChevron) {
+        } else if (showChevron && !under) {
             Spacer(Modifier.width(8.dp))
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = CtrlColors.Muted)
         }

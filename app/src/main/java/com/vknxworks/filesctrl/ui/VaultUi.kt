@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,17 +40,24 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 /** Above the files of a folder that holds a Cryptomator vault: what it is, and Unlock. */
 @Composable
 fun VaultBanner(onUnlock: () -> Unit) {
+    // With large text the button stands under the text, which is always shown whole.
+    val under = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
     CtrlCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), onClick = onUnlock) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.Lock, null, tint = CtrlColors.AccentText, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.vault_label).uppercase(), style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.vault_banner_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.vault_label).uppercase(), style = CtrlType.Label, color = CtrlColors.Muted)
+                Text(stringResource(R.string.vault_banner_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Text)
+                if (under) {
+                    Spacer(Modifier.height(8.dp))
+                    CtrlButton(onClick = onUnlock, height = 40.dp) { Text(stringResource(R.string.vault_unlock)) }
+                }
             }
-            Spacer(Modifier.width(12.dp))
-            CtrlButton(onClick = onUnlock, height = 40.dp) { Text(stringResource(R.string.vault_unlock)) }
+            if (!under) {
+                Spacer(Modifier.width(12.dp))
+                CtrlButton(onClick = onUnlock, height = 40.dp) { Text(stringResource(R.string.vault_unlock)) }
+            }
         }
     }
 }
@@ -76,7 +84,7 @@ fun VaultUnlockDialog(
         sensitive = true,
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.Lock, null) },
-        title = { Text(stringResource(R.string.vault_unlock_title, title), maxLines = 2, overflow = TextOverflow.Ellipsis) },
+        title = { Text(stringResource(R.string.vault_unlock_title, title), maxLines = textLines(2), overflow = TextOverflow.Ellipsis) },
         text = {
             Column {
                 val (text, isError) = when {

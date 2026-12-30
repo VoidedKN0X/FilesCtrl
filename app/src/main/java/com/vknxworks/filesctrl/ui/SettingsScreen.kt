@@ -261,6 +261,7 @@ fun SettingsScreen() {
                                 Text(stringResource(R.string.allow), fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
                             }
                         },
+                        wordButton = true,
                     ) { notifications.request() }
                 }
                 ItemDivider()

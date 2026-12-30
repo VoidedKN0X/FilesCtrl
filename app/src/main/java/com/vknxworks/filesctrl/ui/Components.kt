@@ -95,9 +95,10 @@ fun NavItem(
     subtitle: String? = null,
     trailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
+    wordButton: Boolean = false,
     onClick: () -> Unit,
 ) {
-    com.vknxworks.filesctrl.ui.settings.GroupRow(title, subtitle, icon, onClick = onClick, below = below, trailing = trailing)
+    com.vknxworks.filesctrl.ui.settings.GroupRow(title, subtitle, icon, onClick = onClick, below = below, wordButton = wordButton, trailing = trailing)
 }
 
 @Composable

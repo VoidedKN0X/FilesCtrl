@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.MainTab
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.app.Activity
@@ -668,10 +669,10 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 14.dp)) {
         Text(
             (if (vm.readOnly && !vm.isArchive) stringResource(R.string.subtitle_read_only, subtitle(vm)) else subtitle(vm)).uppercase(),
-            style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         Spacer(Modifier.height(4.dp))
-        Text(vm.title, style = CtrlType.PageTitle, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(vm.title, style = CtrlType.PageTitle, color = CtrlColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
     }
 }
@@ -918,12 +919,12 @@ private fun FileRow(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
-                e.name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                e.name, maxLines = textLines(1), overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium,
                 color = if (e.hidden) CtrlColors.Muted else CtrlColors.Text,
             )
             Text(
-                subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                subtitle, maxLines = textLines(1), overflow = TextOverflow.Ellipsis,
                 style = CtrlType.Meta.copy(fontSize = 11.sp),
                 color = CtrlColors.Muted,
             )
@@ -983,7 +984,7 @@ private fun FileGrid(items: List<FileEntry>, vm: BrowserViewModel, state: LazyGr
                 FileIcon(e, 80.dp, selected = selected)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    e.name, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                    e.name, maxLines = textLines(2), overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = CtrlColors.Text,
                     modifier = Modifier.fillMaxWidth(),
                 )

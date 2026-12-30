@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Intent
 import android.net.Uri
@@ -157,7 +158,7 @@ class ShareActivity : FragmentActivity() {
                     )
                     Text(
                         shared.joinToString(", ") { it.name },
-                        style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        style = CtrlType.Meta, color = CtrlColors.Muted, maxLines = textLines(2), overflow = TextOverflow.Ellipsis,
                     )
                 }
             },

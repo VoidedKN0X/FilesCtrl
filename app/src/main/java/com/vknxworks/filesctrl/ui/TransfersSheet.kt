@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.components.SheetBars
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +84,7 @@ private fun TaskRow(t: OpTask) {
     Column(Modifier.fillMaxWidth().topDivider(inset = 24.dp).padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(t.title, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(t.title, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Text, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
                 val status = when {
                     t.state == TaskState.Running && t.paused -> stringResource(R.string.transfer_paused)
                     t.state == TaskState.Failed -> t.error ?: t.detail
@@ -92,7 +93,7 @@ private fun TaskRow(t: OpTask) {
                 Text(
                     // What went wrong is said whole: where the file is now can be in its last words.
                     status, style = MaterialTheme.typography.bodySmall,
-                    maxLines = if (t.state == TaskState.Failed) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
+                    maxLines = if (t.state == TaskState.Failed) Int.MAX_VALUE else textLines(2), overflow = TextOverflow.Ellipsis,
                     color = if (t.state == TaskState.Failed) CtrlColors.Error else CtrlColors.Muted,
                 )
             }

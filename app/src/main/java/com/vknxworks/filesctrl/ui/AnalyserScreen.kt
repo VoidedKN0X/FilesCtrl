@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -264,8 +265,8 @@ private fun BarRow(icon: androidx.compose.ui.graphics.vector.ImageVector, name: 
             Icon(icon, null, Modifier.size(20.dp), tint = CtrlColors.Muted)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (sub != null) Text(sub, style = CtrlType.Label, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.bodyLarge, color = CtrlColors.Text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
+                if (sub != null) Text(sub, style = CtrlType.Label, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
             Column(horizontalAlignment = Alignment.End) {

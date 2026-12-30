@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,12 +99,12 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
                 LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp)) {
                     itemsIndexed(plan) { i, (name, problem) ->
                         Column(Modifier.padding(vertical = 4.dp)) {
-                            Text(items[i].name, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(items[i].name, style = MaterialTheme.typography.bodySmall, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text("→", color = CtrlColors.Muted)
                                 Spacer(Modifier.width(6.dp))
                                 Text(
-                                    name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                    name, style = MaterialTheme.typography.bodyMedium, maxLines = textLines(1), overflow = TextOverflow.Ellipsis,
                                     color = if (problem != null) CtrlColors.Error else if (name != items[i].name) CtrlColors.Text else CtrlColors.Muted,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )

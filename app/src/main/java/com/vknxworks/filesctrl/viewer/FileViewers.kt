@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.viewer
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import android.content.Context
 import android.graphics.Bitmap
@@ -487,9 +488,9 @@ fun AudioPlayerScreen(loc: Location, onBack: () -> Unit) {
                     Icon(Icons.Outlined.MusicNote, null, Modifier.size(56.dp), tint = CtrlColors.AccentText)
                 }
                 Spacer(Modifier.height(24.dp))
-                Text(tags.first ?: name, style = MaterialTheme.typography.titleLarge, color = CtrlColors.Text, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(tags.first ?: name, style = MaterialTheme.typography.titleLarge, color = CtrlColors.Text, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
                 listOfNotNull(tags.second, tags.third).joinToString(" · ").takeIf { it.isNotBlank() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
                 }
                 Spacer(Modifier.height(24.dp))
                 val mp = player

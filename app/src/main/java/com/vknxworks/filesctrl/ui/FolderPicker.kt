@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -254,8 +255,8 @@ private fun PickerRow(leading: @Composable () -> Unit, title: String, meta: Stri
     ) {
         Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterStart) { leading() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
+            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
         }
     }
 }

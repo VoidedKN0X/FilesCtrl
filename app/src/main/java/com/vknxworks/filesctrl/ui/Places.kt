@@ -1,5 +1,7 @@
 package com.vknxworks.filesctrl.ui
 
+import androidx.compose.foundation.layout.FlowRow
+import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.MainTab
 import com.vknxworks.filesctrl.ui.theme.CtrlHeroRing
 import androidx.compose.foundation.clickable
@@ -248,7 +250,7 @@ private fun UnreadableSaved() {
     ) {
         Text(stringResource(R.string.unreadable_title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, color = CtrlColors.Text)
         Text(stringResource(if (App.savedDamaged()) R.string.damaged_body else R.string.unreadable_body), style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted)
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(
                 enabled = !busy,
                 onClick = {
@@ -263,7 +265,6 @@ private fun UnreadableSaved() {
                     }.start()
                 },
             ) { Text(stringResource(R.string.unreadable_retry), color = CtrlColors.AccentText) }
-            Spacer(Modifier.width(8.dp))
             if (mayStart) TextButton(enabled = !busy, onClick = { confirm = true }) {
                 Text(stringResource(R.string.unreadable_start_empty), color = CtrlColors.Muted)
             }
@@ -319,8 +320,8 @@ private fun PlaceRow(
     ) {
         Box(Modifier.width(leadWidth), contentAlignment = Alignment.CenterStart) { lead() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
+            if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = textLines(2), overflow = TextOverflow.Ellipsis)
             if (usage != null) {
                 Spacer(Modifier.height(3.dp))
                 CtrlProgress(1f - usage.free.toFloat() / usage.total)
