@@ -125,6 +125,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -255,6 +256,16 @@ fun BrowserScreen(vm: BrowserViewModel, islandSpace: Dp, pane: Pane? = null, dua
     LaunchedEffect(vm.refreshing) { if (!vm.refreshing) pullState.animateToHidden() }
 
     val items = vm.visible()
+    // At the top of the list a new first entry is shown, instead of being put out of sight above it.
+    val first = items.firstOrNull()?.location
+    val shownFirst = remember(vm.location) { arrayOf<Any?>(null) }
+    SideEffect {
+        if (first != shownFirst[0]) {
+            shownFirst[0] = first
+            if (!listState.canScrollBackward) listState.requestScrollToItem(0)
+            if (!gridState.canScrollBackward) gridState.requestScrollToItem(0)
+        }
+    }
     val readOnly = vm.readOnly
 
     // In dual pane, back acts on the pane last touched.
