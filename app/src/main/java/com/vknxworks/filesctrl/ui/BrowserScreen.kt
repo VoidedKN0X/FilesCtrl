@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -506,7 +507,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
             CtrlTextField(
                 value = vm.filter,
                 onValueChange = { vm.filter = it },
-                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize, stepSize = 1.sp)) },
+                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = if (LocalDensity.current.fontScale >= 1.3f) 2 else 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize, stepSize = 1.sp)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.deepSearch(vm.filter) }),
