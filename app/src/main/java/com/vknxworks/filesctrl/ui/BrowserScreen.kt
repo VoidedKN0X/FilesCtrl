@@ -1,5 +1,9 @@
 package com.vknxworks.filesctrl.ui
 
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.MainTab
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
@@ -717,12 +721,18 @@ private fun SelectionBar(vm: BrowserViewModel, readOnly: Boolean, onDialog: (Dlg
         verticalAlignment = Alignment.CenterVertically,
     ) {
             CtrlIconButton(Icons.Outlined.Close, stringResource(R.string.clear_selection), onClick = { vm.selection.clear() }, tint = CtrlColors.Ink)
-            Text(
-                stringResource(R.string.selected, vm.selection.size).uppercase(),
-                style = CtrlType.LabelStrong.copy(fontSize = 13.sp), color = CtrlColors.Ink,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 13.sp, stepSize = 1.sp),
-                modifier = Modifier.weight(1f).padding(start = 4.dp),
-            )
+            val words = stringResource(R.string.selected, vm.selection.size).uppercase()
+            val count = CtrlType.LabelStrong.copy(fontSize = 13.sp)
+            // Smaller letters where there is less room; only the number where the words don't fit even then (large text beside a second folder).
+            BoxWithConstraints(Modifier.weight(1f).padding(start = 4.dp)) {
+                val measurer = rememberTextMeasurer()
+                val fits = measurer.measure(words, count.copy(fontSize = 8.sp), softWrap = false, maxLines = 1).size.width <= constraints.maxWidth
+                Text(
+                    if (fits) words else vm.selection.size.toString(), style = count, color = CtrlColors.Ink,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 13.sp, stepSize = 1.sp),
+                    modifier = Modifier.semantics { contentDescription = words },
+                )
+            }
             CtrlIconButton(Icons.Outlined.ContentCopy, stringResource(R.string.copy), onClick = { vm.copySelection(cut = false) }, tint = CtrlColors.Ink)
             if (!readOnly) CtrlIconButton(Icons.Outlined.ContentCut, stringResource(R.string.cut), onClick = { vm.copySelection(cut = true) }, tint = CtrlColors.Ink)
             if (!readOnly) CtrlIconButton(Icons.Outlined.Delete, stringResource(R.string.lock_delete), tint = CtrlColors.Ink, onClick = {
