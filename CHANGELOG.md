@@ -12,6 +12,7 @@ CHECKED
 - **A folder with a Cryptomator vault says in full what it is.** The text above its files was cut off after two lines, also at the normal text size.
 - With large text, names of files, folders and places, and other titles and details, get more lines instead of ending in dots.
 - With large text, "Allow" stands under the text about blocked notifications, which was squeezed into a narrow strip beside it.
+- With large text, the button that picks a folder says in full what it does, and the count of what you have selected and the hint in the search field get smaller letters instead of being cut off.
 
 ## 1.21.14 (2026-12-29)
 

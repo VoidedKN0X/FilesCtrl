@@ -15,6 +15,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -490,7 +491,7 @@ private fun MainBar(vm: BrowserViewModel, pane: Pane?, compact: Boolean, onDialo
             CtrlTextField(
                 value = vm.filter,
                 onValueChange = { vm.filter = it },
-                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                placeholder = { Text(stringResource(R.string.filter_or_search_subfolders), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = MaterialTheme.typography.bodyLarge.fontSize, stepSize = 1.sp)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { vm.deepSearch(vm.filter) }),
@@ -708,7 +709,7 @@ private fun SelectionBar(vm: BrowserViewModel, readOnly: Boolean, onDialog: (Dlg
             Text(
                 stringResource(R.string.selected, vm.selection.size).uppercase(),
                 style = CtrlType.LabelStrong.copy(fontSize = 13.sp), color = CtrlColors.Ink,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = TextAutoSize.StepBased(minFontSize = 7.sp, maxFontSize = 13.sp, stepSize = 1.sp),
                 modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             CtrlIconButton(Icons.Outlined.ContentCopy, stringResource(R.string.copy), onClick = { vm.copySelection(cut = false) }, tint = CtrlColors.Ink)

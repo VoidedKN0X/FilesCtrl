@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -186,7 +187,7 @@ fun FolderPicker(
                         !canWriteTo(loc) -> stringResource(R.string.picker_read_only)
                         else -> confirmLabel
                     },
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    maxLines = textLines(1), textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -253,7 +254,7 @@ private fun PickerRow(leading: @Composable () -> Unit, title: String, meta: Stri
             .clip(MaterialTheme.shapes.small).clickable(onClick = onClick).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(52.dp), contentAlignment = Alignment.CenterStart) { leading() }
+        Box(Modifier.widthIn(min = 52.dp).padding(end = 8.dp), contentAlignment = Alignment.CenterStart) { leading() }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = CtrlColors.Text, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
             if (!meta.isNullOrBlank()) Text(meta, style = CtrlType.Meta.copy(fontSize = 11.sp), color = CtrlColors.Muted, maxLines = textLines(1), overflow = TextOverflow.Ellipsis)
