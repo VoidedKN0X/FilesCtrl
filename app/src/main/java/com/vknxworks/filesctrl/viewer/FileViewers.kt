@@ -312,7 +312,7 @@ fun HexViewerScreen(loc: Location, onBack: () -> Unit) {
             else -> Column(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     CtrlTextField(
-                        goTo, { v -> goTo = v.filter { it.isLetterOrDigit() || it == 'x' }.take(18) },
+                        goTo, { goTo = it.take(18) }, isError = goTo.isNotBlank() && parseOffset(goTo) == null,
                         label = { Text(stringResource(R.string.hex_go_to)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
                         keyboardActions = KeyboardActions(onGo = {

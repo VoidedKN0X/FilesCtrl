@@ -23,5 +23,6 @@ class HexLineTest {
         assertEquals(31L, parseOffset("1f"))
         assertNull(parseOffset("zz"))
         assertNull(parseOffset(""))
+        assertNull(parseOffset("1.5"))
     }
 }
