@@ -7,6 +7,7 @@ import com.vknxworks.filesctrl.ui.theme.glass
 import com.vknxworks.filesctrl.ui.theme.PulseColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -104,7 +105,8 @@ fun GroupRow(
     showChevron: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
-    role: Role? = null,
+    /** For a switch's row: on or off, which screen readers then say. */
+    on: Boolean? = null,
     below: (@Composable () -> Unit)? = null,
     wordButton: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
@@ -118,7 +120,14 @@ fun GroupRow(
             .heightIn(min = 62.dp)
             // The first row's line sits under the card's own border, so only lines between rows show.
             .topDivider(color = CtrlColors.CardBorder)
-            .then(if (onClick != null && enabled) Modifier.clickable(role = role, onClick = onClick) else Modifier)
+            .then(
+                when {
+                    onClick == null -> Modifier
+                    on != null -> Modifier.toggleable(value = on, enabled = enabled, role = Role.Switch, onValueChange = { onClick() })
+                    enabled -> Modifier.clickable(onClick = onClick)
+                    else -> Modifier
+                },
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -160,7 +169,7 @@ fun GroupSwitch(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }, role = Role.Switch) {
+    GroupRow(title, subtitle, icon, enabled = enabled, onClick = { onChange(!checked) }, on = checked) {
         CtrlSwitch(checked, onCheckedChange = null, enabled = enabled, modifier = Modifier.clearAndSetSemantics { })
     }
 }
