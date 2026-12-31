@@ -6,11 +6,20 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## 1.21.16 (2026-12-31)
 
-Not checked on a phone yet.
+Checked before this release was published, with made-up files and made-up network locations, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one, all but the first of them without internet permission:
+
+- a server's key learned while the app lock was being turned off, in copies that wait on purpose at that moment, with a made-up SFTP server on a computer: after the next start 1.21.15 had lost the saved passwords and a private key; this version still had them, and the new server key;
+- updated from 1.21.15 with the app lock on and a saved network location: the PIN and the location were kept, a wrong PIN was refused, and the lock was turned off and on again, each with a restart;
+- every field and switch of an NFS, SMB, FTP, SFTP and WebDAV location, and the switches in Settings, changed, saved and there after a restart;
+- the settings and a network location saved to a file, which holds no password, and read into an emptied FilesCtrl, where ten switches and the location were as before; "Colour from wallpaper", "Reduce transparency" and "Open Android/data and Android/obb" aren't in that file;
+- a text file changed, a folder made into a ZIP file that a computer opened, a file renamed;
+- a new folder with the phone on its side and the keyboard open: the name in sight, "Create" above the keyboard after one swipe.
+
+**Not tried:** files on a real server or in the cloud, a real finger, and TalkBack itself; that each switch tells whether it is on was read from what the app hands to it.
 
 ### Fixed
-- **Turning the app lock off can no longer cost you the passwords of your network locations.** If a connection learned a server's key in the very moment the lock was turned off, the passwords and private keys were saved again with the lock's key, which was about to be deleted. After that they couldn't be opened, and you had to type them again. That moment is very short. It was found by reading the code.
-- Also found by reading: when you saved a changed network location while a connection to it was still being made, that connection could put the old details back.
+- **Turning the app lock off can no longer cost you the passwords of your network locations.** If a connection learned a server's key in the very moment the lock was turned off, the passwords and private keys were saved again with the lock's key, which was about to be deleted. After that they couldn't be opened, and you had to type them again. That moment is very short. It was found by reading the code, and seen in copies that wait on purpose at that moment.
+- Found by reading only: when you saved a changed network location while a connection to it was still being made, that connection could put the old details back.
 - With the phone on its side and the keyboard open, a question with a field to type in shows the field, and its buttons can be scrolled to.
 - A screen reader such as TalkBack now says of each switch in Settings whether it is on or off.
 
