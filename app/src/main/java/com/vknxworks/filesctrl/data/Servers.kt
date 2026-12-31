@@ -234,6 +234,8 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
     var unreadable by mutableStateOf(false)
         private set
 
+    private val rest = SealRest(::storedSecrets, secrets::decrypt) { if (unreadableNow) false else { persist(); true } }
+
     init {
         // Last of the fields above, so the loading thread never sees one that isn't set yet.
         Thread({
@@ -416,8 +418,6 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         }
         ids.forEach { id -> listeners.forEach { it(id) } }
     }
-
-    private val rest = SealRest(::storedSecrets, secrets::decrypt) { if (unreadableNow) false else { persist(); true } }
 
     /** The passwords and keys as they are saved; null when the list can't be read. */
     private fun storedSecrets(): List<String>? = if (unreadableNow) null else runCatching {
