@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -143,7 +144,7 @@ fun ConflictDialog(names: List<String>, onDismiss: () -> Unit, onChoose: (Confli
                     Conflict.Skip to App.str(R.string.skip_these),
                 ).forEach { (c, label) ->
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                        Modifier.fillMaxWidth().clickable { choice = c }.padding(vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = choice == c, onClick = { choice = c })
