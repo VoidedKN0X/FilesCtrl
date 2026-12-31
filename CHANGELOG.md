@@ -4,9 +4,9 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## 1.21.15 (2026-12-30)
+## 1.21.15 (2026-12-31)
 
-CHECKED
+Checked before this release was published, with test copies that can't use the internet and made-up files, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 1.21.14 with the app lock on, where the PIN was kept; a new folder made, which was on the phone and in sight in the list; the text above a vault's files, whole; the app lock turned off and on again, each with a restart; pages at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the menus, lists and questions open. **Not tried:** files on a real server or in the cloud, and a real finger.
 
 ### Fixed
 - **A folder with a Cryptomator vault says in full what it is.** The text above its files was cut off after two lines, also at the normal text size.
@@ -14,7 +14,7 @@ CHECKED
 - **A new folder or file is in sight right after you made it.** At the top of the list it was put above the first row, where you only saw it after scrolling up.
 - With large text, names of files, folders and places, and other titles and details, get more lines instead of ending in dots.
 - With large text, "Allow" stands under the text about blocked notifications, which was squeezed into a narrow strip beside it.
-- With large text, the button that picks a folder says in full what it does, and the count of what you have selected and the hint in the search field get smaller letters instead of being cut off.
+- With large text, the button that picks a folder says in full what it does: it has the whole width, with "Cancel" under it. The two buttons for synchronising stand under each other too. A message there, for example about an empty folder, can be scrolled to its end with the phone on its side. The hint in the search field stands on two lines instead of being cut off. The count of what you have selected gets smaller letters; where even that is too wide, only the number stands there.
 
 ## 1.21.14 (2026-12-29)
 
