@@ -637,8 +637,10 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.advanced))
             }
-            // A number that can't be used is never out of sight while it keeps Save off.
-            if (advanced || numberWrong(timeout, SECONDS) || (type == Proto.NFS && numberWrong(mountPort, PORTS))) {
+            // A number that can't be used keeps Save off, so this part stays open: it doesn't go out of sight, also not while the number is put right.
+            val wrongInside = numberWrong(timeout, SECONDS) || (type == Proto.NFS && numberWrong(mountPort, PORTS))
+            LaunchedEffect(wrongInside, advanced) { if (wrongInside) advanced = true }
+            if (advanced || wrongInside) {
                 if (type == Proto.SMB) {
                     CtrlTextField(
                         value = domain, onValueChange = { domain = it },
