@@ -243,9 +243,9 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     }
 
     /** Renames; when that fails without a clear answer, looks whether it was done after all. */
-    private fun renameOrLook(v: Vfs, from: String, to: String, file: Boolean = false) {
+    private fun renameOrLook(v: Vfs, from: String, to: String, file: Boolean = false, free: Boolean = false) {
         try {
-            if (file) v.renameFile(from, to) else v.rename(from, to)
+            if (file) v.renameFile(from, to, free) else v.rename(from, to)
         } catch (e: CrossDeviceException) {
             throw e
         } catch (e: IOException) {
@@ -314,7 +314,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     }
 
     /** Copies [e] to [target]; true when every file in it is known to have arrived. [fresh]: nothing is there yet. */
-    private suspend fun copyTree(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean = false): Boolean {
+    private suspend fun copyTree(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean = false, inNew: Boolean = false): Boolean {
         step()
         if (e.isLink && e.isDir) {
             // Following folder links could loop or copy a whole other tree; leave them out.
@@ -323,7 +323,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             p.file()
             return true
         }
-        if (!e.isDir || e.isLink) return copyFile(from, e, dst, target, move, st, fresh, quiet)
+        if (!e.isDir || e.isLink) return copyFile(from, e, dst, target, move, st, fresh, quiet, inNew)
         var new = fresh
         if (!fresh && dst.exists(target)) {
             if (dst.stat(target).let { !it.isDir || it.isLink }) { skip(e); return true }
@@ -344,7 +344,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             // Two names that only differ in upper and lower case, on storage that takes them for one.
             val mine = if (c.isDir) st.folders[c.location] == childTarget else st.arrived[c.location]?.target?.path == childTarget
             if (st.wroteBefore(childTarget) && !mine && dst.exists(childTarget)) { skip(c); continue }
-            if (!copyTree(from, c, dst, childTarget, move, st, new, quiet)) whole = false
+            if (!copyTree(from, c, dst, childTarget, move, st, new, quiet, inNew = new)) whole = false
         }
         dst.setModified(target, e.modified)
         return whole
@@ -358,7 +358,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         }
     }
 
-    private suspend fun copyFile(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean): Boolean {
+    private suspend fun copyFile(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean, inNew: Boolean = false): Boolean {
         // (Under another name in the same folder when its own was taken.)
         st.arrived[e.location]?.let {
             if (it.target.vfsId == dst.id && Paths.parent(it.target.path) == Paths.parent(target) && stillThere(e, it)) { p.bytes(e.size); p.file(); return true }
@@ -374,7 +374,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         // What had to be replaced after all, because it came while this was being copied.
         var late = false
         suspend fun once(): String {
-            val part = begin(dst, target)
+            val part = begin(dst, target, inNew && !st.wroteBefore(target))
             try {
                 read = 0
                 read = stream({ from.openRead(e.path) }, part, quiet, e.size)
@@ -431,9 +431,9 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     /** Nothing can be renamed at the destination: the rest of this job is written straight under its own names, as it always was before. */
     private var straight = false
 
-    /** Where to write what will be [target]. Give it back with [Part.release]. */
-    fun begin(dst: Vfs, target: String): Part {
-        if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target)
+    /** Where to write what will be [target]. Give it back with [Part.release]. [free]: in a folder this job made, under a name it hasn't used. */
+    fun begin(dst: Vfs, target: String, free: Boolean = false): Part {
+        if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target, free)
         return straightTarget(dst, target).let { Part(dst, it, it) }
     }
 
@@ -504,7 +504,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         val dst = part.dst
         // Twice: a connection that broke doesn't mean that nothing can be renamed there.
         repeat(2) {
-            try { renameOrLook(dst, part.path, to, file = true); return true } catch (_: IOException) {
+            try { renameOrLook(dst, part.path, to, file = true, free = part.free && to == part.target); return true } catch (_: IOException) {
                 if (dst.exists(to)) return !dst.exists(part.path)
             }
         }

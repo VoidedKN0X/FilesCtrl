@@ -384,7 +384,7 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         move(from, to, try { stat(from).isDir } catch (_: Exception) { false })
     }
 
-    override fun renameFile(from: String, to: String) = move(from, to, false)
+    override fun renameFile(from: String, to: String, free: Boolean) = move(from, to, false)
 
     private fun move(from: String, to: String, dir: Boolean) {
         val req = Request.Builder().url(url(from, dir)).method("MOVE", Once())

@@ -61,7 +61,7 @@ object Parts {
 }
 
 /** A file on its way to [target], written to [path] until it is whole. The two are the same where such a name, or renaming, is refused. */
-class Part(val dst: Vfs, path: String, target: String) {
+class Part(val dst: Vfs, path: String, target: String, /** In a folder this job made, under a name it hasn't used. */ val free: Boolean = false) {
     private val name = Paths.name(path)
     var path = path
         private set

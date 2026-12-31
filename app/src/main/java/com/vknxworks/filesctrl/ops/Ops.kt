@@ -545,6 +545,8 @@ object Ops {
             val tr = transfer(t)
             if (single) Parts.sweep(dst, root)
             val written = HashSet<String>()
+            // Also written in other upper and lower case: some servers take those for one.
+            val names = HashSet<String>()
             // An archive made to unpack without end must not fill the phone. Only bytes really written count
             // (see ExtractGuard). Not for a destination on a server: that would mean asking the server for its
             // free space over and over, which extracting never did.
@@ -567,7 +569,7 @@ object Ops {
                 }
                 if (input == null) return@forEachEntry
                 checkInside(dst, target, root, allowRoot = single)
-                val part = tr.begin(dst, target)
+                val part = tr.begin(dst, target, free = !single && names.add(target.lowercase()))
                 try {
                     var size = 0L
                     try {

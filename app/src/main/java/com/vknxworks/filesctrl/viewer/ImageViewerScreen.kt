@@ -90,6 +90,7 @@ import com.vknxworks.filesctrl.signalBarStyle
 import com.vknxworks.filesctrl.ui.BrowserViewModel
 import com.vknxworks.filesctrl.ui.DeleteDialog
 import com.vknxworks.filesctrl.ui.Fmt
+import com.vknxworks.filesctrl.ui.components.panelTop
 import com.vknxworks.filesctrl.ui.displayPath
 import com.vknxworks.filesctrl.ui.isAppInDarkTheme
 import com.vknxworks.filesctrl.ui.isReadOnly
@@ -421,7 +422,7 @@ private fun InfoSheet(e: FileEntry, onDismiss: () -> Unit) {
             err = ex.message ?: ex.javaClass.simpleName
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = CtrlColors.Surface, tonalElevation = 0.dp) {
+    ModalBottomSheet(modifier = panelTop(), onDismissRequest = onDismiss, containerColor = CtrlColors.Surface, tonalElevation = 0.dp) {
         SheetBars()
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 32.dp)) {
             Text(e.name, style = CtrlType.Title, color = CtrlColors.Text, fontWeight = FontWeight.SemiBold)

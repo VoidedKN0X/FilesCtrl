@@ -93,7 +93,9 @@ class TransferTest {
             if (undeletable(path)) throw IOException("in use")
             if (failDeletes-- > 0) throw IOException("connection reset"); d.delete(path, isDir); deleted += path
         }
-        override fun renameFile(from: String, to: String) = rename(from, to)
+        /** The renames that were told that nobody can have the name. */
+        val free = ArrayList<String>()
+        override fun renameFile(from: String, to: String, free: Boolean) { if (free) this.free += to; rename(from, to) }
         override fun rename(from: String, to: String) {
             if (crossDevice) throw CrossDeviceException()
             if (noRename || from == renameFails) throw IOException("refused")
@@ -561,6 +563,17 @@ class TransferTest {
         put(aDir, "one"); put(bDir, "one", "old".toByteArray()); b.noRename = true
         paste("/one", conflict = Conflict.Replace)
         assertArrayEquals(data, File(bDir, "one").readBytes()); assertEquals(emptyList<String>(), leftovers(bDir)); assertFalse(File(aDir, "one").exists())
+    }
+
+    @Test fun onlyInAFolderThisJobMadeNobodyHasToLookForTheName() {
+        put(aDir, "one"); put(aDir, "f/x"); put(aDir, "f/sub/y"); put(aDir, "g/z"); put(aDir, "g/new/w"); put(bDir, "g/there", "old".toByteArray())
+        paste("/one", "/f", "/g")
+        assertEquals(setOf("/f/x", "/f/sub/y", "/g/new/w"), b.free.toSet())
+        for (p in listOf("one", "f/x", "f/sub/y", "g/z", "g/new/w")) assertArrayEquals(p, data, File(bDir, p).readBytes())
+        // A stranger's file that comes even there: the server refuses, and ours gets the next name.
+        b.afterWrite = { if (it.startsWith("/h/")) { b.afterWrite = {}; put(bDir, "h/x", "stranger".toByteArray()) } }
+        put(aDir, "h/x"); paste("/h")
+        assertEquals("stranger", File(bDir, "h/x").readText()); assertArrayEquals(data, File(bDir, "h/x (1)").readBytes())
     }
 
     @Test fun savingWhatComesFromAnotherApp() {

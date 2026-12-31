@@ -4,7 +4,7 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## 1.21.17 (2026-12-31)
+## 1.21.17 (2027-01-01)
 
 CHECKED_LINE
 
@@ -15,6 +15,7 @@ CHECKED_LINE
 - **Saving a changed text no longer writes over the old one while it is being saved.** The new text is written next to it and takes its place when it is whole. When FilesCtrl is ended meanwhile, or there is no room, the old text is still there.
 - A server that refuses such a name, or renaming, gets its files straight under their own names, as before.
 - **A number is kept as you type it.** In a network location's port, time limit and IDs, in "Count from" of "Rename all…" and in "Go to offset", a point or comma was left out: 1.5 became 15. A number that can't be used is now marked, with the reason, and saving or renaming waits until it is right.
+- With large text or the phone on its side, a panel at the bottom that is almost as tall as the screen could stop reacting to taps and Back. Panels keep a fixed distance from the top now.
 - When a name exists already, a tap on the words "Replace", "Keep both" or "Skip these" chooses it. Only the small circle did.
 
 ## 1.21.16 (2026-12-31)

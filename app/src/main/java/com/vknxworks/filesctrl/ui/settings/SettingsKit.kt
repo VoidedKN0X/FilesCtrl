@@ -2,6 +2,7 @@
 
 package com.vknxworks.filesctrl.ui.settings
 import com.vknxworks.filesctrl.ui.components.SheetBars
+import com.vknxworks.filesctrl.ui.components.panelTop
 import com.vknxworks.filesctrl.ui.theme.glass
 
 import com.vknxworks.filesctrl.ui.theme.PulseColors
@@ -203,6 +204,7 @@ fun <T> ChoiceSheet(
     onPick: (T) -> Unit,
 ) {
     ModalBottomSheet(
+        modifier = panelTop(),
         onDismissRequest = onDismiss,
         containerColor = CtrlColors.Surface,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),

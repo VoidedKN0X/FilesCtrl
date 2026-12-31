@@ -291,6 +291,9 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> U
         c.rename(remote(from), remote(to))
     }
 
+    override fun renameFile(from: String, to: String, free: Boolean) =
+        if (free) call(App.str(R.string.renaming), from) { c -> c.rename(remote(from), remote(to)) } else rename(from, to)
+
     override fun setModified(path: String, time: Long) {
         try {
             call(App.str(R.string.setting_time), path) { c ->

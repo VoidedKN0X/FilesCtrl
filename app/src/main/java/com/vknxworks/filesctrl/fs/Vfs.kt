@@ -71,8 +71,11 @@ interface Vfs {
     fun delete(path: String, isDir: Boolean)
     /** Renames/moves within this file system. */
     fun rename(from: String, to: String)
-    /** The same for what is known to be a file: some have to ask that first. */
-    fun renameFile(from: String, to: String) = rename(from, to)
+    /**
+     * The same for what is known to be a file: some have to ask that first. [free]: the folder was made just now and nothing with
+     * the new name was put in it, so nobody has to look for it once more. That is one answer to wait for less, for every file.
+     */
+    fun renameFile(from: String, to: String, free: Boolean = false) = rename(from, to)
     /** Puts the file [from] in the place of the file [to], in one step. False where that can't be done; then nothing was changed. */
     fun replace(from: String, to: String): Boolean = false
     /** An upload that is refused is only told at its end, when all of it was sent. */

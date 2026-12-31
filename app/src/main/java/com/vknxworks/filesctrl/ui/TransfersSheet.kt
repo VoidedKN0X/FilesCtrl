@@ -1,5 +1,6 @@
 package com.vknxworks.filesctrl.ui
 
+import com.vknxworks.filesctrl.ui.components.panelTop
 import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.components.SheetBars
 import androidx.compose.foundation.background
@@ -52,6 +53,7 @@ import com.vknxworks.filesctrl.ui.theme.CtrlType
 @Composable
 fun TransfersSheet(onDismiss: () -> Unit) {
     ModalBottomSheet(
+        modifier = panelTop(),
         onDismissRequest = onDismiss,
         containerColor = CtrlColors.Surface,
         shape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp),

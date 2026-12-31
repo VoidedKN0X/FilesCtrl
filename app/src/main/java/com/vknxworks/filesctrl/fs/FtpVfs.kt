@@ -251,6 +251,11 @@ class FtpVfs(override val server: NetServer) : RemoteVfs {
 
     override fun rename(from: String, to: String) {
         if (from != to && exists(to)) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
+        renameFile(from, to, free = true)
+    }
+
+    override fun renameFile(from: String, to: String, free: Boolean) {
+        if (!free) return rename(from, to)
         call(App.str(R.string.renaming), from) { c -> check(c, c.rename(remote(from), remote(to)), App.str(R.string.renaming), from) }
     }
 
