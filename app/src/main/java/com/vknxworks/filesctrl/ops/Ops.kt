@@ -115,7 +115,12 @@ object Ops {
     /** The file systems (vfs ids) that running operations still use. */
     fun inUse(): Set<String> = active.flatMapTo(HashSet()) { it.uses }
 
-    fun init(ctx: Context) { appContext = ctx.applicationContext }
+    fun init(ctx: Context) {
+        appContext = ctx.applicationContext
+        Parts.init(appContext.noBackupFilesDir)
+        // Archives on their way to a server when the app was ended. (Nothing runs yet.)
+        appContext.cacheDir.listFiles { f -> f.name.startsWith("pack") && f.name.endsWith(".7z") }?.forEach { it.delete() }
+    }
 
     /** Lets open screens know a folder changed outside an operation (e.g. a file saved in the editor). */
     fun notifyChanged(loc: Location) { _changed.tryEmit(loc) }
@@ -215,6 +220,7 @@ object Ops {
         launch(App.plural(R.plurals.saving_items, items.size, items.size), listOf(dest), setOf(dest.vfsId)) { t ->
             val dst = App.vfs.get(dest.vfsId)
             val tr = transfer(t)
+            Parts.sweep(dst, dest.path)
             t.filesTotal = items.size
             // Only count bytes when every size is known, so the bar doesn't jump.
             if (items.all { it.size >= 0 }) t.bytesTotal = items.sumOf { it.size }
@@ -227,7 +233,7 @@ object Ops {
                     val target = Paths.join(dest.path, name)
                     checkInside(dst, target, dest.path)
                     try {
-                        tr.checkStored(item.name, tr.stream(item.open, dst, target), dst, target)
+                        tr.save(item.name, item.open, dst, target)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -266,7 +272,7 @@ object Ops {
         coroutineContext.ensureActive()
         onFolder()
         for (e in vfs.list(Paths.join(root, rel).let { if (rel.isEmpty()) root else it })) {
-            if (!Paths.isSafeName(e.name)) continue
+            if (!Paths.isSafeName(e.name) || Parts.isOurs(e.name)) continue
             if (e.isDir && e.isLink) continue
             val r = if (rel.isEmpty()) e.name else "$rel/${e.name}"
             out[r] = SyncMeta(e.isDir, e.size, e.modified)
@@ -334,6 +340,7 @@ object Ops {
                 t.filesDone++
             }
             var whole = true
+            val swept = HashSet<String>()
             for (rel in plan.copy + plan.update) {
                 coroutineContext.ensureActive()
                 t.checkPause()
@@ -341,6 +348,7 @@ object Ops {
                 val source = from.stat(Paths.join(src.path, rel))
                 val target = Paths.join(dst.path, rel)
                 checkInside(to, target, dst.path)
+                Paths.parent(target).let { if (swept.add(it)) Parts.sweep(to, it) }
                 // A changed file: the new copy goes next to it first, so a failure leaves the old one as it was.
                 if (!tr.syncFile(from, source, to, target)) whole = false
             }
@@ -435,7 +443,7 @@ object Ops {
         if (e.isDir && !e.isLink) {
             sink.dir("$name/", e.modified)
             t.filesDone++
-            for (c in vfs.list(e.path)) walk(vfs, c, "$name/${c.name}", t, sink)
+            for (c in vfs.list(e.path)) if (!Parts.isOurs(c.name)) walk(vfs, c, "$name/${c.name}", t, sink)
             return
         }
         val input = try { vfs.openRead(e.path) } catch (ex: java.io.FileNotFoundException) {
@@ -455,37 +463,54 @@ object Ops {
                 t.bytesTotal += b; t.filesTotal += f
             }
             val target = Paths.join(dest.path, Paths.unique(dest.path, name) { dst.exists(it) })
-            var ok = false
+            val tr = transfer(t)
+            Parts.sweep(dst, dest.path)
+            val part = tr.begin(dst, target)
             var tmp: File? = null
+            var n = 0L
             try {
-                if (format == ArchiveFormat.SEVENZ) {
-                    // 7z is written with random access: straight into the target on the phone, else via a temporary file.
-                    val out = if (dst is LocalVfs && dst.direct(target)) File(target) else File.createTempFile("pack", ".7z", appContext.cacheDir).also { tmp = it }
-                    SevenZOutputFile(out, password).use { z ->
-                        z.setContentCompression(SevenZMethod.LZMA2)
-                        val sink = SevenZSink(z)
-                        for (e in items) walk(App.vfs.get(e.vfsId), e, e.name, t, sink)
-                        z.finish()
-                    }
-                    tmp?.let { f ->
-                        t.detail = App.str(R.string.uploading, name)
-                        f.inputStream().use { input -> dst.openWrite(target).use { input.copyTo(it, 1 shl 20) } }
-                    }
-                } else {
-                    BufferedOutputStream(dst.openWrite(target), 256 * 1024).use { raw ->
-                        val sink: ArchiveSink = when (format) {
-                            ArchiveFormat.ZIP -> if (password != null) Zip4jSink(raw, password) else ZipSink(raw)
-                            else -> TarSink(raw, format)
+                try {
+                    if (format == ArchiveFormat.SEVENZ) {
+                        // 7z is written with random access: straight to its place on the phone, else via a temporary file.
+                        val out = if (dst is LocalVfs && dst.direct(part.path)) File(part.path) else File.createTempFile("pack", ".7z", appContext.cacheDir).also { tmp = it }
+                        SevenZOutputFile(out, password).use { z ->
+                            z.setContentCompression(SevenZMethod.LZMA2)
+                            val sink = SevenZSink(z)
+                            for (e in items) walk(App.vfs.get(e.vfsId), e, e.name, t, sink)
+                            z.finish()
                         }
-                        sink.use { for (e in items) walk(App.vfs.get(e.vfsId), e, e.name, t, it) }
+                        tmp?.let { f ->
+                            t.detail = App.str(R.string.uploading, name)
+                            n = f.inputStream().use { input -> dst.openWrite(part.path).use { input.copyTo(it, 1 shl 20) } }
+                        }
+                    } else {
+                        val counted = Counted(dst.openWrite(part.path))
+                        BufferedOutputStream(counted, 256 * 1024).use { raw ->
+                            val sink: ArchiveSink = when (format) {
+                                ArchiveFormat.ZIP -> if (password != null) Zip4jSink(raw, password) else ZipSink(raw)
+                                else -> TarSink(raw, format)
+                            }
+                            sink.use { for (e in items) walk(App.vfs.get(e.vfsId), e, e.name, t, it) }
+                        }
+                        n = counted.n
                     }
+                } catch (e: Throwable) {
+                    tr.giveUp(part, e)
+                    throw e
                 }
-                ok = true
+                tr.notShort(name, n, dst, part.path)
+                tr.finish(part, coroutineContext.job)
             } finally {
                 tmp?.delete()
-                if (!ok) try { dst.delete(target, false) } catch (_: Exception) {}
+                part.release()
             }
         }
+
+    private class Counted(out: java.io.OutputStream) : java.io.FilterOutputStream(out) {
+        var n = 0L
+        override fun write(b: Int) { out.write(b); n++ }
+        override fun write(b: ByteArray, off: Int, len: Int) { out.write(b, off, len); n += len }
+    }
 
     /**
      * Extracts any supported archive ([com.vknxworks.filesctrl.fs.ArchiveVfs]) into a new folder in [dest] named
@@ -507,49 +532,59 @@ object Ops {
             val root = if (single) dest.path else Paths.join(dest.path, Paths.unique(dest.path, arc.baseName) { dst.exists(it) }).also { dst.mkdir(it) }
             val made = HashSet<String>().apply { add(root) }
             val buf = ByteArray(256 * 1024)
-            var created: String? = null
+            val tr = transfer(t)
+            if (single) Parts.sweep(dst, root)
+            val written = HashSet<String>()
             // An archive made to unpack without end must not fill the phone. Only bytes really written count
             // (see ExtractGuard). Not for a destination on a server: that would mean asking the server for its
             // free space over and over, which extracting never did.
             val guard = if (App.vfs.onNetwork(setOf(dest.vfsId))) null
             else ExtractGuard({ try { dst.space(root)?.free } catch (_: Exception) { null } })
-            try {
-                arc.forEachEntry { e, input ->
-                    job.ensureActive()
-                    t.detail = e.name
-                    // Entry paths are already cleaned up by the archive reader; check again against the real target.
-                    val rel = e.path.trimStart('/')
-                    val target = if (single) Paths.join(root, Paths.unique(root, e.name) { dst.exists(it) }) else Paths.join(root, rel)
-                    val dirs = if (input == null) target else Paths.parent(target)
-                    if (!single) {
-                        var d = root
-                        for (part in dirs.removePrefix(root).trim('/').split('/').filter { it.isNotEmpty() }) {
-                            d = Paths.join(d, part)
-                            checkInside(dst, d, root)
-                            if (made.add(d) && !dst.exists(d)) dst.mkdir(d)
-                        }
+            arc.forEachEntry { e, input ->
+                job.ensureActive()
+                t.detail = e.name
+                // Entry paths are already cleaned up by the archive reader; check again against the real target.
+                val rel = e.path.trimStart('/')
+                val target = if (single) Paths.join(root, Paths.unique(root, e.name) { dst.exists(it) }) else Paths.join(root, rel)
+                val dirs = if (input == null) target else Paths.parent(target)
+                if (!single) {
+                    var d = root
+                    for (part in dirs.removePrefix(root).trim('/').split('/').filter { it.isNotEmpty() }) {
+                        d = Paths.join(d, part)
+                        checkInside(dst, d, root)
+                        if (made.add(d) && !dst.exists(d)) dst.mkdir(d)
                     }
-                    if (input == null) return@forEachEntry
-                    checkInside(dst, target, root, allowRoot = single)
-                    created = target
-                    dst.openWrite(target).use { out ->
-                        while (true) {
-                            job.ensureActive()
-                            val n = input.read(buf)
-                            if (n < 0) break
-                            out.write(buf, 0, n)
-                            t.bytesDone += n
-                            if (guard != null && guard.wrote(n)) throw IOException(App.str(R.string.failed_no_space_left, e.name))
-                        }
-                    }
-                    created = null
-                    if (e.modified > 0) dst.setModified(target, e.modified)
-                    t.filesDone++
                 }
-            } catch (e: Exception) {
-                // Leave no half-written file behind.
-                created?.let { try { dst.delete(it, false) } catch (_: Exception) {} }
-                throw e
+                if (input == null) return@forEachEntry
+                checkInside(dst, target, root, allowRoot = single)
+                val part = tr.begin(dst, target)
+                try {
+                    var size = 0L
+                    try {
+                        dst.openWrite(part.path).use { out ->
+                            while (true) {
+                                job.ensureActive()
+                                val n = input.read(buf)
+                                if (n < 0) break
+                                out.write(buf, 0, n)
+                                size += n
+                                t.bytesDone += n
+                                if (guard != null && guard.wrote(n)) throw IOException(App.str(R.string.failed_no_space_left, e.name))
+                            }
+                        }
+                    } catch (ex: Throwable) {
+                        // Leave no half-written file behind.
+                        tr.giveUp(part, ex)
+                        throw ex
+                    }
+                    tr.notShort(e.name, size, dst, part.path)
+                    // The same name twice in an archive: the later one counts.
+                    if (!part.straight && target in written) dst.delete(target, false)
+                    val at = tr.finish(part, job)
+                    if (e.modified > 0) dst.setModified(at, e.modified)
+                    written += at
+                } finally { part.release() }
+                t.filesDone++
             }
             if (arc.skippedUnsafe > 0) t.warnings += App.plural(R.plurals.left_out_unsafe, arc.skippedUnsafe, arc.skippedUnsafe)
             if (arc.skippedLinks > 0) t.warnings += App.plural(R.plurals.left_out_links, arc.skippedLinks, arc.skippedLinks)

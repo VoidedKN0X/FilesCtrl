@@ -10,6 +10,7 @@ import com.vknxworks.filesctrl.fs.OutcomeUnknownException
 import com.vknxworks.filesctrl.fs.Paths
 import com.vknxworks.filesctrl.fs.Vfs
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import java.io.FileNotFoundException
 import java.io.IOException
@@ -56,6 +57,7 @@ class TransferState {
  * Copies and moves files between file systems. A move only takes away what is known to have arrived: the original was
  * read to its end, what the destination holds is exactly as big, and the original didn't change meanwhile. In doubt the
  * original stays and a warning says so. An existing file is only replaced once the new one is complete next to it.
+ * A new file is written under a name of [Parts] first.
  */
 class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, private val inside: (Vfs, String, String) -> Unit = { _, _, _ -> }) {
 
@@ -80,6 +82,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             val (bytes, files) = measure(vfs(src.vfsId), src)
             p.total(bytes, files)
         }
+        Parts.sweep(dst, dest.path)
         val same = HashMap<Location, Boolean>()
         for (item in todo) {
             step()
@@ -97,6 +100,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
                 continue
             }
             // Retrying a folder: carry on in the one that was made for it.
+            replacing = conflict == Conflict.Replace && !sameFolder
             val begun = st.folders[src.location]
             if (begun != null && src.isDir && !src.isLink && dst.exists(begun)) {
                 copyTree(from, src, dst, begun, move, st, fresh = false)
@@ -139,6 +143,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
                 p.total(bytes, files - 1)
             }
             inside(dst, target, dest.path)
+            replacing = conflict == Conflict.Replace && !sameFolder
             if (swap) replace(from, src, dst, target, move, st)
             else {
                 val merge = dst.exists(target)
@@ -147,6 +152,9 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             if (move) takeAwayNow(from, src, st)
         }
     }
+
+    /** The user chose to replace what is there. */
+    private var replacing = false
 
     /** What a warning has already named, so a move doesn't name it again when it stays. */
     private val told = HashSet<Location>()
@@ -292,7 +300,12 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             throw ex
         }
         try {
-            renameOrLook(dst, tmp, target)
+            // Where nothing can be renamed, its content goes over instead.
+            try { renameOrLook(dst, tmp, target) } catch (ex: IOException) {
+                if (!straight || dst.stat(tmp).isDir) throw ex
+                copyOver(dst, tmp, target, coroutineContext[Job])
+                clear(dst, tmp)
+            }
         } catch (ex: Exception) {
             // The old file is gone, so the new copy stays, under its temporary name.
             throw IOException(App.str(R.string.sync_kept_temporary, name, Paths.name(tmp)), ex)
@@ -313,6 +326,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         var new = fresh
         if (!fresh && dst.exists(target)) {
             if (dst.stat(target).let { !it.isDir || it.isLink }) { skip(e); return true }
+            Parts.sweep(dst, target)
         } else {
             new = true
             makeFolder(dst, target)
@@ -344,14 +358,54 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     }
 
     private suspend fun copyFile(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean): Boolean {
-        st.arrived[e.location]?.let { if (it.target.path == target && stillThere(e, it)) { p.bytes(e.size); p.file(); return true } }
+        // (Under another name in the same folder when its own was taken.)
+        st.arrived[e.location]?.let {
+            if (it.target.vfsId == dst.id && Paths.parent(it.target.path) == Paths.parent(target) && stillThere(e, it)) { p.bytes(e.size); p.file(); return true }
+        }
         if (!fresh && dst.exists(target)) {
             if (dst.stat(target).isDir) { skip(e); return true }
-            return replace(from, e, dst, target, move, st)
+            // Without "Replace" it is somebody else's: the new one gets another name in the end.
+            if (replacing) return replace(from, e, dst, target, move, st)
         }
         p.now(e.name)
-        val read = try {
-            stream({ from.openRead(e.path) }, dst, target, quiet, e.size)
+        var read = 0L
+        var whole = false
+        // What had to be replaced after all, because it came while this was being copied.
+        var late = false
+        suspend fun once(): String {
+            val part = begin(dst, target)
+            try {
+                read = 0
+                read = stream({ from.openRead(e.path) }, part, quiet, e.size)
+                whole = try { check(from, e, read, dst, part.path) } catch (ex: IOException) {
+                    leaveNothing(dst, part.path, ex)
+                    throw ex
+                }
+                if (part.straight || !replacing || !whole || quiet || st.wroteBefore(target)) return finish(part, coroutineContext[Job])
+                val there = try { if (named(part, target, coroutineContext[Job])) return target else dst.stat(target) } catch (ex: Throwable) {
+                    leaveNothing(dst, part.path, ex)
+                    throw ex
+                }
+                if (there.isDir || there.isLink) return finish(part, coroutineContext[Job])
+                // A name that is never cleared away: what can't be put in place is kept there.
+                val tmp = Paths.join(Paths.parent(target), tempName(e.name))
+                try { renameOrLook(dst, part.path, tmp) } catch (ex: Throwable) {
+                    leaveNothing(dst, part.path, ex)
+                    throw ex
+                }
+                swapIn(from, e, dst, tmp, target)
+                late = true
+                return target
+            } finally { part.release() }
+        }
+        val at = try {
+            val before = straight
+            try { once() } catch (ex: FileNotFoundException) { throw ex } catch (ex: IOException) {
+                // Nothing can be renamed there, and the part file can't be read back either: once more, straight to its name.
+                if (before || !straight) throw ex
+                p.bytes(-read)
+                once()
+            }
         } catch (ex: FileNotFoundException) {
             if (!e.isLink) throw ex
             p.warn(App.str(R.string.skipped_broken_link, e.name))
@@ -359,21 +413,106 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             p.file()
             return true
         }
-        val whole = try {
-            check(from, e, read, dst, target)
-        } catch (ex: IOException) {
-            leaveNothing(dst, target, ex)
-            throw ex
-        }
-        dst.setModified(target, e.modified)
-        st.wrote(target)
-        if (whole) st.arrived[e.location] = TransferState.Arrived(Location(dst.id, target), read, e.modified)
+        dst.setModified(at, e.modified)
+        st.wrote(at)
+        // (After a late replacement a move leaves the original where it is: nobody asked whether it was the file replaced.)
+        if (whole) { if (!late) st.arrived[e.location] = TransferState.Arrived(Location(dst.id, at), read, e.modified) }
         else if (!quiet) {
             p.warn(App.str(if (move) R.string.move_unchecked else R.string.copy_unchecked, e.name))
             told += e.location
         }
         p.file()
         return whole
+    }
+
+    // ---------- New files ----------
+
+    /** Nothing can be renamed at the destination: the rest of this job is written straight under its own names, as it always was before. */
+    private var straight = false
+
+    /** Where to write what will be [target]. Give it back with [Part.release]. */
+    fun begin(dst: Vfs, target: String): Part {
+        if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target)
+        if (!dst.exists(target)) return Part(dst, target, target)
+        val free = free(dst, target)
+        tellTaken(target, free)
+        return Part(dst, free, free)
+    }
+
+    private fun free(dst: Vfs, target: String): String =
+        Paths.parent(target).let { dir -> Paths.join(dir, Paths.unique(dir, Paths.name(target)) { dst.exists(it) }) }
+
+    private fun tellTaken(target: String, now: String) = p.warn(App.str(R.string.rename_kept_temporary, Paths.name(target), Paths.name(now)))
+
+    /**
+     * [part] is whole: gives it its name, or the next free one when that was taken meanwhile. Returns where it is now. When it
+     * can't be done, nothing is left. (Between the last look and the rename somebody else could still put a file there; WebDAV
+     * and Windows shares refuse the rename then, Android has no such call for the phone's own storage.)
+     */
+    fun finish(part: Part, job: Job?): String {
+        if (part.straight) return part.path
+        try {
+            if (named(part, part.target, job)) return part.target
+            repeat(50) {
+                val to = free(part.dst, part.target)
+                if (named(part, to, job)) { tellTaken(part.target, to); return to }
+            }
+            throw IOException(App.str(R.string.already_exists, Paths.name(part.target)))
+        } catch (e: Throwable) {
+            leaveNothing(part.dst, part.path, e)
+            throw e
+        }
+    }
+
+    /** Gives [part] the name [to]. False when that is taken. */
+    private fun named(part: Part, to: String, job: Job?): Boolean {
+        val dst = part.dst
+        // Twice: a connection that broke doesn't mean that nothing can be renamed there.
+        repeat(2) {
+            try { renameOrLook(dst, part.path, to); return true } catch (_: IOException) {
+                if (dst.exists(to)) return !dst.exists(part.path)
+            }
+        }
+        straight = true
+        // (Not found: some servers take uploads and don't show them. That is no missing original.)
+        try { copyOver(dst, part.path, to, job) } catch (e: FileNotFoundException) { throw IOException(e.message, e) }
+        clear(dst, part.path)
+        return true
+    }
+
+    /** Copies one file within [dst] where it can't be renamed. */
+    private fun copyOver(dst: Vfs, from: String, to: String, job: Job?) {
+        var created = false
+        try {
+            val size = dst.fileSize(from)
+            var n = 0L
+            dst.openRead(from).use { i ->
+                dst.openWrite(to).also { created = true }.use { o ->
+                    val buf = ByteArray(1024 * 1024)
+                    while (true) {
+                        job?.ensureActive()
+                        val r = i.read(buf)
+                        if (r < 0) break
+                        o.write(buf, 0, r)
+                        n += r
+                    }
+                }
+            }
+            if (size != null && n < size) throw IOException(App.str(R.string.copy_incomplete, Paths.name(to), n, size))
+            notShort(Paths.name(to), n, dst, to)
+        } catch (e: Throwable) {
+            if (created) leaveNothing(dst, to, e)
+            throw e
+        }
+    }
+
+    /** Writes what [open] gives as a new file: [target], or a free name like it. Not from a file system: nothing to compare with but its length. */
+    suspend fun save(name: String, open: () -> InputStream, dst: Vfs, target: String): String {
+        val part = begin(dst, target)
+        try {
+            checkStored(name, stream(open, part), dst, part.path)
+            return finish(part, coroutineContext[Job])
+        } finally { part.release() }
     }
 
     /**
@@ -395,27 +534,32 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         try { dst.fileSize(target) } catch (_: FileNotFoundException) { 0L } catch (_: IOException) { null }
 
     /** For files that don't come from a file system: throws when not everything [read] is there, warns when unsure. */
-    fun checkStored(name: String, read: Long, dst: Vfs, target: String) {
-        val stored = storedSize(dst, target)
+    private fun checkStored(name: String, read: Long, dst: Vfs, path: String) {
+        if (notShort(name, read, dst, path) != read) p.warn(App.str(R.string.copy_unchecked, name))
+    }
+
+    /** Throws, and leaves nothing, when less than [read] bytes are at [path]. Returns how many there are, null when that can't be told. */
+    fun notShort(name: String, read: Long, dst: Vfs, path: String): Long? {
+        val stored = storedSize(dst, path)
         if (stored != null && stored < read) {
             val e = IOException(App.str(R.string.copy_incomplete, name, stored, read))
-            leaveNothing(dst, target, e)
+            leaveNothing(dst, path, e)
             throw e
         }
-        if (stored != read) p.warn(App.str(R.string.copy_unchecked, name))
+        return stored
     }
 
     /**
-     * Streams [open] into [target] with progress and returns how much it read. A half-written target is removed.
-     * [quiet]: [target] is a temporary name, which the caller clears away. [size]: what the original has, 0 when not known.
+     * Streams [open] into [part] with progress and returns how much it read. A half-written file is removed.
+     * [quiet]: it is to replace another one. [size]: what the original has, 0 when not known.
      */
-    suspend fun stream(open: () -> InputStream, dst: Vfs, target: String, quiet: Boolean = false, size: Long = 0): Long {
+    private suspend fun stream(open: () -> InputStream, part: Part, quiet: Boolean = false, size: Long = 0): Long {
         val buf = ByteArray(1024 * 1024)
         var total = 0L
         var created = false
         try {
             open().use { input ->
-                dst.openWrite(target).also { created = true }.use { out ->
+                part.dst.openWrite(part.path).also { created = true }.use { out ->
                     var lastUi = 0L
                     var pending = 0L
                     while (true) {
@@ -433,25 +577,41 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             }
         } catch (e: Throwable) {
             // Don't leave half-copied files behind on failure or cancel (only ones this copy created).
-            if (created && e is OutcomeUnknownException) throw afterNoAnswer(dst, target, maxOf(total, size), quiet, e)
-            if (created) leaveNothing(dst, target, e)
-            throw e
+            if (created && e is OutcomeUnknownException) throw afterNoAnswer(part, maxOf(total, size), quiet, e, coroutineContext[Job])
+            if (created) leaveNothing(part.dst, part.path, e)
+            throw realName(part, e)
         }
         return total
     }
 
+    /** A message about [part] names the file it was to become. */
+    private fun realName(part: Part, e: Throwable): Throwable {
+        val tmp = Paths.name(part.path)
+        val m = e.message
+        return if (part.straight || e !is IOException || e is OutcomeUnknownException || m == null || tmp !in m) e
+        else m.replace(tmp, Paths.name(part.target)).let { if (e is FileNotFoundException) FileNotFoundException(it).apply { initCause(e) } else IOException(it, e) }
+    }
+
     /**
-     * An upload went out and no answer came; the whole file has [all] bytes. Looks once what [target] is now, so that what is said fits what
-     * someone finds there: whole by its size, it stays; nothing, nothing is done; less, it goes; no answer to that either, nothing is touched.
+     * An upload went out and no answer came; the whole file has [all] bytes. Looks once what is there now, so that what is said fits what
+     * someone finds there: whole by its size, it gets its name and stays; nothing, nothing is done; less, it goes; no answer to that
+     * either, nothing is touched.
      */
-    private fun afterNoAnswer(dst: Vfs, target: String, all: Long, quiet: Boolean, why: OutcomeUnknownException): IOException {
-        val name = Paths.name(target)
-        if (quiet) return IOException(App.str(R.string.unanswered_old_stays), why)
-        val size = try { dst.fileSize(target) } catch (_: FileNotFoundException) { -1L } catch (_: IOException) { null }
-        if (size == null) { p.warn(App.str(R.string.incomplete_left, name)); return why }
+    private fun afterNoAnswer(part: Part, all: Long, quiet: Boolean, why: OutcomeUnknownException, job: Job?): IOException {
+        val dst = part.dst
+        val name = Paths.name(part.target)
+        val left = App.str(R.string.incomplete_left, Paths.name(part.path))
+        if (quiet) {
+            try { remove(dst, part.path, false) } catch (_: Exception) { p.warn(left) }
+            return IOException(App.str(R.string.unanswered_old_stays), why)
+        }
+        val size = try { dst.fileSize(part.path) } catch (_: FileNotFoundException) { -1L } catch (_: IOException) { null }
+        if (size == null) { p.warn(left); return why }
         if (size < 0) return IOException(App.str(R.string.unanswered_nothing, name), why)
-        if (size == all) return IOException(App.str(R.string.unanswered_left, name), why)
-        try { remove(dst, target, false) } catch (_: Exception) { p.warn(App.str(R.string.incomplete_left, name)); return why }
+        if (size == all) return try {
+            IOException(App.str(R.string.unanswered_left, Paths.name(finish(part, job))), why)
+        } catch (_: IOException) { IOException(App.str(R.string.unanswered_removed, name), why) }
+        try { remove(dst, part.path, false) } catch (_: Exception) { p.warn(left); return why }
         return IOException(App.str(R.string.unanswered_removed, name), why)
     }
 
@@ -461,6 +621,9 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             if (why !is CancellationException) p.warn(App.str(R.string.incomplete_left, Paths.name(target)))
         }
     }
+
+    /** For a file written elsewhere (an archive): whatever went wrong, it goes. */
+    fun giveUp(part: Part, why: Throwable) = leaveNothing(part.dst, part.path, why)
 
     private suspend fun takeAwayNow(from: Vfs, src: FileEntry, st: TransferState) {
         val now = try { from.stat(src.path) } catch (_: FileNotFoundException) { return }
@@ -519,8 +682,10 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     // ---------- One-way sync ----------
 
     /** Brings [e] to [target]. An existing file there is only replaced by a complete new one; false when unsure. */
-    suspend fun syncFile(from: Vfs, e: FileEntry, dst: Vfs, target: String): Boolean =
-        copyFile(from, e, dst, target, move = false, TransferState(), fresh = false, quiet = false)
+    suspend fun syncFile(from: Vfs, e: FileEntry, dst: Vfs, target: String): Boolean {
+        replacing = true
+        return copyFile(from, e, dst, target, move = false, TransferState(), fresh = false, quiet = false)
+    }
 
     /** Puts [target] aside under a temporary name, and returns that. */
     fun putAside(dst: Vfs, target: String): String {

@@ -4,6 +4,16 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.17 (2026-12-31)
+
+CHECKED_LINE
+
+### Fixed
+- **A copy that is cut off no longer leaves half a file that looks finished.** When FilesCtrl was ended in the middle of a copy, a move, an unpacking, or while making an archive or saving a file from another app (by Android, by "Force stop" or by an empty battery), the half file had the real name. Now a new file is called ".filesctrl-part-…" until it is whole, and gets its name then.
+- What an ended copy leaves behind is removed by the next one into that folder: only files that this FilesCtrl made itself, never those of another device.
+- When a file with the same name turns up in the folder while yours is still being copied, it isn't overwritten: yours gets the next free name, and FilesCtrl says so. If you chose "Replace", yours takes its place, as before.
+- A place where nothing can be renamed (a few servers) gets its files straight under their own names, as before.
+
 ## 1.21.16 (2026-12-31)
 
 Checked before this release was published, with made-up files and made-up network locations, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one, all but the first of them without internet permission:
