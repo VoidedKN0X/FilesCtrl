@@ -98,6 +98,8 @@ class NfsVfs(override val server: NetServer) : RemoteVfs {
         session.ok(h, NfsNative.rename(h, from, to), App.str(R.string.renaming), Paths.name(from)); Unit
     }
 
+    override fun replace(from: String, to: String): Boolean = session.callRetry { h -> NfsNative.rename(h, from, to) == 0 }
+
     override fun setModified(path: String, time: Long) {
         try { session.call { h -> NfsNative.utimes(h, path, time, time) } } catch (_: IOException) {}
     }

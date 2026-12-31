@@ -312,6 +312,8 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
         return s
     }
 
+    override val refusesLate = true
+
     override fun openWrite(path: String): OutputStream {
         // Stream the upload: what's written here is piped into the PUT body on a background thread.
         val pipe = Pipe(1L shl 20)
@@ -379,7 +381,12 @@ class WebDavVfs(override val server: NetServer) : RemoteVfs {
     }
 
     override fun rename(from: String, to: String) {
-        val dir = try { stat(from).isDir } catch (_: Exception) { false }
+        move(from, to, try { stat(from).isDir } catch (_: Exception) { false })
+    }
+
+    override fun renameFile(from: String, to: String) = move(from, to, false)
+
+    private fun move(from: String, to: String, dir: Boolean) {
         val req = Request.Builder().url(url(from, dir)).method("MOVE", Once())
             .header("Destination", url(to, dir).toString())
             .header("Overwrite", "F")

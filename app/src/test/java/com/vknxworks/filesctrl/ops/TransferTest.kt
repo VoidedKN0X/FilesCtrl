@@ -26,7 +26,7 @@ import kotlin.random.Random
 /** Copying and moving between file systems that fail in every way a server can. A file must never be nowhere. */
 class TransferTest {
     /** A folder on the PC that behaves like a server gone wrong. */
-    private class Bad(override val id: String, base: File) : Vfs by DirVfs(base) {
+    private class Bad(override val id: String, private val base: File) : Vfs by DirVfs(base) {
         private val d = DirVfs(base)
         /** Stores this many bytes of a file and says it went well. */
         var storeOnly = -1L
@@ -49,12 +49,21 @@ class TransferTest {
         /** Refuses to rename (also after this many that went well), and to read back what was uploaded. */
         var noRename = false
         var noReadBack = false
+        /** Refuses names that begin with a dot: at once, or like WebDAV only at the end of an upload. */
+        var refusesDots = false
+        var late = false
+        /** Can put a file over another in one step. */
+        var oneStep = false
+        var otherOwner = false
+        private fun dot(path: String) { if (refusesDots && Paths.name(path).startsWith(".")) throw IOException("name refused: $path") }
+        override val refusesLate get() = late
+        override fun replace(from: String, to: String): Boolean = oneStep.also { if (it) Files.move(File(base, from).toPath(), File(base, to).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
         /** Every path something was written to. */
         val wrote = ArrayList<String>()
         val deleted = ArrayList<String>()
         private fun e(x: FileEntry) = x.copy(vfsId = id, isLink = x.path in links)
         override fun list(dir: String) = d.list(dir).map(::e)
-        override fun stat(path: String) = if (statFails) throw IOException("no answer") else e(d.stat(path))
+        override fun stat(path: String) = if (statFails) throw IOException("no answer") else e(d.stat(path)).let { if (otherOwner && Paths.name(path).startsWith(".filesctrl-part")) it.copy(uid = 7) else it }
         override fun exists(path: String) = super<Vfs>.exists(path)
         override fun fileSize(path: String): Long? = if (noSizes) null else super<Vfs>.fileSize(path)
         override fun openRead(path: String): InputStream = if (noReadBack) throw java.io.FileNotFoundException("write only") else d.openRead(path).let { s ->
@@ -64,9 +73,9 @@ class TransferTest {
                     if (left <= 0) -1 else super.read(b, off, minOf(left, len.toLong()).toInt()).also { if (it > 0) left -= it }
             }
         }
-        override fun createFile(path: String) = if (readOnlyServer) throw IOException("read only") else d.createFile(path)
+        override fun createFile(path: String) = dot(path).let { if (readOnlyServer) throw IOException("read only") else d.createFile(path) }
         override val isRemote = true
-        override fun openWrite(path: String): OutputStream = if (readOnlyServer) throw IOException("read only") else object : FilterOutputStream(d.openWrite(path)) {
+        override fun openWrite(path: String): OutputStream = if (readOnlyServer) throw IOException("read only") else object : FilterOutputStream(if (late && refusesDots && Paths.name(path).startsWith(".")) java.io.ByteArrayOutputStream() else dot(path).let { d.openWrite(path) }) {
             var n = 0L
             init { wrote += path }
             override fun write(b: ByteArray, off: Int, len: Int) {
@@ -75,7 +84,7 @@ class TransferTest {
                 out.write(b, off, take)
                 n += len
             }
-            override fun close() { super.close(); afterWrite(path); if (uploadAnswerLost) throw OutcomeUnknownException("no answer", IOException("reset")) }
+            override fun close() { super.close(); dot(path); afterWrite(path); if (uploadAnswerLost) throw OutcomeUnknownException("no answer", IOException("reset")) }
         }
         /** Deleting "/one" is carried out here, the answer is lost, and "/one" itself still seems to be there. */
         var alsoGone: File? = null
@@ -84,6 +93,7 @@ class TransferTest {
             if (undeletable(path)) throw IOException("in use")
             if (failDeletes-- > 0) throw IOException("connection reset"); d.delete(path, isDir); deleted += path
         }
+        override fun renameFile(from: String, to: String) = rename(from, to)
         override fun rename(from: String, to: String) {
             if (crossDevice) throw CrossDeviceException()
             if (noRename || from == renameFails) throw IOException("refused")
@@ -569,5 +579,71 @@ class TransferTest {
         put(aDir, "one"); val v = object : Vfs by b { override fun openWrite(path: String): OutputStream = throw IOException("no: $path") }
         all[b.id] = v
         assertEquals("no: /one", failing { paste("/one") }.message)
+    }
+
+    @Test fun aPlaceThatRefusesNamesWithADot() {
+        for (late in listOf(false, true)) {
+            aDir.listFiles()!!.forEach { it.deleteRecursively() }; bDir.listFiles()!!.forEach { it.deleteRecursively() }
+            st.arrived.clear(); st.written.clear(); st.folders.clear(); b.wrote.clear()
+            put(aDir, "one"); put(aDir, "f/x"); put(aDir, "f/y"); b.refusesDots = true; b.late = late
+            paste("/one", "/f")
+            assertArrayEquals(data, File(bDir, "one").readBytes()); assertArrayEquals(data, File(bDir, "f/y").readBytes())
+            assertEquals(setOf("one", "f"), bDir.list()!!.toSet()); assertEquals(emptyList<String>(), aDir.list()!!.toList()); assertEquals(emptyList<String>(), warnings)
+            assertEquals("the rest goes straight", listOf("/one", "/f/x", "/f/y"), b.wrote.sortedBy { listOf("/one", "/f/x", "/f/y").indexOf(it) })
+            // What is there is not written over.
+            put(aDir, "one", "new".toByteArray()); st.arrived.clear(); st.written.clear()
+            assertEquals("/one (1)", runBlocking { transfer().save("one", { "new".byteInputStream() }, b, "/one") })
+            assertArrayEquals(data, File(bDir, "one").readBytes()); warnings.clear()
+        }
+    }
+
+    @Test fun refusedAltogetherSaysSoForTheRealName() {
+        put(aDir, "one"); b.readOnlyServer = true
+        assertEquals("read only", failing { paste("/one") }.message)
+        b.readOnlyServer = false
+        // A broken connection is not a refusal: nothing goes straight then.
+        val v = object : Vfs by b {
+            override fun openWrite(path: String): OutputStream = throw IOException("reset").also { b.wrote += path }
+            override fun exists(path: String) = if (isPart(path)) throw IOException("reset") else b.exists(path)
+        }
+        all[b.id] = v
+        failing { paste("/one") }
+        assertTrue(b.wrote.all(::isPart)); assertFalse(File(bDir, "one").exists())
+    }
+
+    private fun saveText(text: String = "new text") = runBlocking { transfer().saveOver(b, "/t", text.toByteArray()) }
+
+    @Test fun aChangedTextTakesThePlaceOfTheOldOneWhenItIsWhole() {
+        for (one in listOf(true, false)) {
+            b.oneStep = one; put(bDir, "t", "old text".toByteArray()); b.wrote.clear()
+            b.afterWrite = { assertEquals("old text", File(bDir, "t").readText()) }
+            saveText(); b.afterWrite = {}
+            assertEquals("new text", File(bDir, "t").readText()); assertEquals(listOf("t"), bDir.list()!!.toList()); assertTrue(b.wrote.all(::isPart))
+            // Cut off, stored in part, no room: the old one is whole.
+            for (bad in listOf<() -> Unit>({ b.breakAt = 5 }, { b.breakAt = -1; b.storeOnly = 3 })) {
+                bad(); failing { saveText("a longer text") }
+                assertEquals("new text", File(bDir, "t").readText()); assertEquals(listOf("t"), bDir.list()!!.toList())
+            }
+            b.storeOnly = -1; b.breakAt = -1
+        }
+        // An answer that got lost, and a server that tells no size: read back.
+        b.uploadAnswerLost = true; b.noSizes = true; b.afterWrite = {}
+        saveText("third"); assertEquals("third", File(bDir, "t").readText()); assertEquals(emptyList<String>(), warnings)
+    }
+
+    @Test fun aChangedTextWhereTheNewOneCannotStandBesideIt() {
+        for (why in listOf<() -> Unit>({ b.refusesDots = true }, { b.late = true }, { b.refusesDots = false; b.late = false; b.noRename = true }, { b.noRename = false; b.otherOwner = true }, { b.otherOwner = false; b.links = setOf("/t") })) {
+            why(); put(bDir, "t", "old text".toByteArray()); b.wrote.clear()
+            saveText()
+            assertEquals("new text", File(bDir, "t").readText()); assertEquals(listOf("t"), bDir.list()!!.toList()); assertEquals("/t", b.wrote.last())
+        }
+        b.links = emptySet(); b.renameFails = "/t"; put(bDir, "t", "old".toByteArray())
+        saveText(); assertEquals("new text", File(bDir, "t").readText()); assertEquals(listOf("t"), bDir.list()!!.toList())
+    }
+
+    @Test fun aChangedTextInAVault() {
+        val ref = com.vknxworks.filesctrl.fs.ReferenceVault(File(bDir, "Vault")).apply { create(); addFile("t", "", "old".toByteArray()) }
+        val v = com.vknxworks.filesctrl.fs.CryptoVfs("crypt:b", { b }, "/Vault").apply { unlock(ref.password.toCharArray()) }
+        for (one in listOf(true, false)) { b.oneStep = one; runBlocking { transfer().saveOver(v, "/t", "new $one".toByteArray()) }; assertEquals("new $one", v.openRead("/t").use { String(it.readBytes()) }); assertEquals(1, v.list("/").size) }
     }
 }

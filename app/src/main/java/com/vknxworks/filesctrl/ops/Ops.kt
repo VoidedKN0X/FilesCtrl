@@ -249,6 +249,16 @@ object Ops {
             }
         }
 
+    /** Puts a changed text in the place of [loc] (see [Transfer.saveOver]). */
+    fun saveText(loc: Location, bytes: ByteArray) {
+        val said = ArrayList<String>()
+        val t = Transfer({ App.vfs.get(it) }, object : Progress by quiet { override fun warn(text: String) { said += text } })
+        try { kotlinx.coroutines.runBlocking { t.saveOver(App.vfs.get(loc.vfsId), loc.path, bytes) } } catch (e: IOException) {
+            throw if (said.isEmpty()) e else IOException((listOf(e.message ?: e.javaClass.simpleName) + said).joinToString("\n"), e)
+        }
+        if (said.isNotEmpty()) android.os.Handler(android.os.Looper.getMainLooper()).post { android.widget.Toast.makeText(appContext, said.first(), android.widget.Toast.LENGTH_LONG).show() }
+    }
+
     // ---------- Delete ----------
 
     fun delete(items: List<FileEntry>): OpTask {
@@ -481,10 +491,10 @@ object Ops {
                         }
                         tmp?.let { f ->
                             t.detail = App.str(R.string.uploading, name)
-                            n = f.inputStream().use { input -> dst.openWrite(part.path).use { input.copyTo(it, 1 shl 20) } }
+                            n = f.inputStream().use { input -> tr.open(part).use { input.copyTo(it, 1 shl 20) } }
                         }
                     } else {
-                        val counted = Counted(dst.openWrite(part.path))
+                        val counted = Counted(tr.open(part))
                         BufferedOutputStream(counted, 256 * 1024).use { raw ->
                             val sink: ArchiveSink = when (format) {
                                 ArchiveFormat.ZIP -> if (password != null) Zip4jSink(raw, password) else ZipSink(raw)
@@ -561,7 +571,7 @@ object Ops {
                 try {
                     var size = 0L
                     try {
-                        dst.openWrite(part.path).use { out ->
+                        tr.open(part).use { out ->
                             while (true) {
                                 job.ensureActive()
                                 val n = input.read(buf)
@@ -606,14 +616,15 @@ object Ops {
     // ---------- Recursive size (for Properties) ----------
 
     /** Only counts; there's no task to report to. */
-    private val sizes = Transfer({ App.vfs.get(it) }, object : Progress {
+    private val quiet = object : Progress {
         override suspend fun step() {}
         override fun now(name: String) {}
         override fun bytes(n: Long) {}
         override fun file() {}
         override fun total(bytes: Long, files: Int) {}
         override fun warn(text: String) {}
-    })
+    }
+    private val sizes = Transfer({ App.vfs.get(it) }, quiet)
 
     suspend fun folderSize(e: FileEntry): Pair<Long, Int> = sizes.measure(App.vfs.get(e.vfsId), e)
 

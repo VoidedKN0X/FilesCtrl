@@ -15,6 +15,7 @@ import kotlinx.coroutines.ensureActive
 import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 
@@ -242,9 +243,9 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     }
 
     /** Renames; when that fails without a clear answer, looks whether it was done after all. */
-    private fun renameOrLook(v: Vfs, from: String, to: String) {
+    private fun renameOrLook(v: Vfs, from: String, to: String, file: Boolean = false) {
         try {
-            v.rename(from, to)
+            if (file) v.renameFile(from, to) else v.rename(from, to)
         } catch (e: CrossDeviceException) {
             throw e
         } catch (e: IOException) {
@@ -433,10 +434,44 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     /** Where to write what will be [target]. Give it back with [Part.release]. */
     fun begin(dst: Vfs, target: String): Part {
         if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target)
-        if (!dst.exists(target)) return Part(dst, target, target)
-        val free = free(dst, target)
-        tellTaken(target, free)
-        return Part(dst, free, free)
+        return straightTarget(dst, target).let { Part(dst, it, it) }
+    }
+
+    /** [target], or the next free name when it is taken. */
+    private fun straightTarget(dst: Vfs, target: String): String =
+        if (!dst.exists(target)) target else free(dst, target).also { tellTaken(target, it) }
+
+    /** A part file was made at the destination, so such names are allowed there. */
+    private var allowed = false
+
+    /** Opens [part] for writing. Some servers refuse names that begin with a dot: there it goes straight to its own name, and so does the rest of this job. */
+    fun open(part: Part): OutputStream {
+        openPart(part)?.let { return it }
+        part.straightTo(straightTarget(part.dst, part.target))
+        straight = true
+        try { return part.dst.openWrite(part.path) } catch (e: IOException) { straight = false; throw e }
+    }
+
+    /**
+     * Null when the place answers and refuses the name of a part file, twice, with nothing made. A connection that breaks, or a full
+     * disk, says something else: that is thrown.
+     */
+    private fun openPart(part: Part): OutputStream? {
+        val dst = part.dst
+        var why: IOException? = null
+        repeat(2) {
+            try {
+                if (!part.straight && dst.refusesLate && !allowed) dst.createFile(part.path)
+                return dst.openWrite(part.path).also { allowed = true }
+            } catch (e: IOException) {
+                if (part.straight || allowed || e is OutcomeUnknownException) throw realName(part, e)
+                why = why ?: e
+                val made = try { dst.exists(part.path) } catch (_: IOException) { throw realName(part, e) }
+                if (made) { leaveNothing(dst, part.path, e); throw realName(part, e) }
+            }
+        }
+        if (dst.space(Paths.parent(part.path))?.free == 0L) throw realName(part, why!!)
+        return null
     }
 
     private fun free(dst: Vfs, target: String): String =
@@ -469,7 +504,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         val dst = part.dst
         // Twice: a connection that broke doesn't mean that nothing can be renamed there.
         repeat(2) {
-            try { renameOrLook(dst, part.path, to); return true } catch (_: IOException) {
+            try { renameOrLook(dst, part.path, to, file = true); return true } catch (_: IOException) {
                 if (dst.exists(to)) return !dst.exists(part.path)
             }
         }
@@ -559,7 +594,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         var created = false
         try {
             open().use { input ->
-                part.dst.openWrite(part.path).also { created = true }.use { out ->
+                open(part).also { created = true }.use { out ->
                     var lastUi = 0L
                     var pending = 0L
                     while (true) {
@@ -676,6 +711,68 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         try { v.delete(path, isDir) } catch (e: IOException) {
             val there = try { v.exists(path) } catch (_: IOException) { true }
             if (there) throw e
+        }
+    }
+
+    // ---------- A changed text ----------
+
+    /**
+     * Puts [bytes] in the place of the file [path]. The old one stays as it is until the new one is complete next to it. Written straight
+     * over it, as it always was, only where that can't be: a link, a file whose rights or owner the new one wouldn't have, or a place that
+     * refuses the new name or renaming.
+     */
+    suspend fun saveOver(v: Vfs, path: String, bytes: ByteArray) {
+        val old = try { v.stat(path) } catch (_: FileNotFoundException) { null }
+        if (old == null || old.isLink || old.isDir) return overwrite(v, path, bytes)
+        Parts.sweep(v, Paths.parent(path))
+        val part = begin(v, path)
+        try {
+            val out = openPart(part) ?: return overwrite(v, path, bytes)
+            try {
+                try { out.use { it.write(bytes) } } catch (e: OutcomeUnknownException) { if (!holds(v, part.path, bytes)) throw e }
+                if (notShort(Paths.name(path), bytes.size.toLong(), v, part.path) == null && !holds(v, part.path, bytes)) throw IOException(App.str(R.string.copy_unchecked, Paths.name(path)))
+                if (v.canChmod && old.mode != 0) try { v.chmod(part.path, old.mode and 0xFFF) } catch (_: IOException) {}
+            } catch (e: Throwable) {
+                leaveNothing(v, part.path, e)
+                throw realName(part, e)
+            }
+            val now = v.stat(part.path)
+            if (now.mode != old.mode || now.uid != old.uid || now.gid != old.gid) {
+                clear(v, part.path)
+                return overwrite(v, path, bytes)
+            }
+            if (v.replace(part.path, path)) return
+            // A name that is never cleared away, also when this is cut off between the two renames.
+            val tmp = Paths.join(Paths.parent(path), tempName(Paths.name(path)))
+            try { renameOrLook(v, part.path, tmp) } catch (e: IOException) {
+                clear(v, part.path)
+                if (!v.exists(path)) throw e
+                return overwrite(v, path, bytes)
+            }
+            val done = try { renameInto(v, v.stat(tmp), path, swap = true) } catch (e: IOException) {
+                // Put back: then it is as if nothing had happened. Else both are named.
+                if (!(try { v.exists(path) } catch (_: IOException) { false })) throw IOException(App.str(R.string.sync_kept_temporary, Paths.name(path), Paths.name(tmp)) + "\n" + e.message, e)
+                false
+            }
+            if (!done) {
+                try { overwrite(v, path, bytes) } catch (e: IOException) {
+                    throw IOException(e.message + "\n" + App.str(R.string.sync_kept_temporary, Paths.name(path), Paths.name(tmp)), e)
+                }
+                clear(v, tmp)
+            }
+        } finally { part.release() }
+    }
+
+    private fun holds(v: Vfs, path: String, bytes: ByteArray): Boolean = try { v.openRead(path).use { it.readBytes() }.contentEquals(bytes) } catch (_: IOException) { false }
+
+    private fun overwrite(v: Vfs, path: String, bytes: ByteArray) {
+        try {
+            v.openWrite(path).use { it.write(bytes) }
+            val stored = try { v.fileSize(path) } catch (_: IOException) { null }
+            if (stored != null && stored < bytes.size) throw IOException(App.str(R.string.copy_incomplete, Paths.name(path), stored, bytes.size.toLong()))
+        } catch (e: IOException) {
+            // The old text on the server may already be overwritten in part. What's on the screen is all there is.
+            throw if (v.isRemote) IOException(App.str(R.string.save_incomplete, e.message ?: App.str(R.string.save_failed)), e) else e
         }
     }
 

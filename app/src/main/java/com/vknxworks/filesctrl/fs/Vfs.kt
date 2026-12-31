@@ -71,6 +71,12 @@ interface Vfs {
     fun delete(path: String, isDir: Boolean)
     /** Renames/moves within this file system. */
     fun rename(from: String, to: String)
+    /** The same for what is known to be a file: some have to ask that first. */
+    fun renameFile(from: String, to: String) = rename(from, to)
+    /** Puts the file [from] in the place of the file [to], in one step. False where that can't be done; then nothing was changed. */
+    fun replace(from: String, to: String): Boolean = false
+    /** An upload that is refused is only told at its end, when all of it was sent. */
+    val refusesLate: Boolean get() = false
     fun setModified(path: String, time: Long) {}
     fun chmod(path: String, mode: Int) { throw UnsupportedOperationException(App.str(R.string.not_supported_here)) }
     fun space(path: String): Space?

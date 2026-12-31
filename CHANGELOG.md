@@ -12,7 +12,8 @@ CHECKED_LINE
 - **A copy that is cut off no longer leaves half a file that looks finished.** When FilesCtrl was ended in the middle of a copy, a move, an unpacking, or while making an archive or saving a file from another app (by Android, by "Force stop" or by an empty battery), the half file had the real name. Now a new file is called ".filesctrl-part-…" until it is whole, and gets its name then.
 - What an ended copy leaves behind is removed by the next one into that folder: only files that this FilesCtrl made itself, never those of another device.
 - When a file with the same name turns up in the folder while yours is still being copied, it isn't overwritten: yours gets the next free name, and FilesCtrl says so. If you chose "Replace", yours takes its place, as before.
-- A place where nothing can be renamed (a few servers) gets its files straight under their own names, as before.
+- **Saving a changed text no longer writes over the old one while it is being saved.** The new text is written next to it and takes its place when it is whole. When FilesCtrl is ended meanwhile, or there is no room, the old text is still there.
+- A server that refuses such a name, or renaming, gets its files straight under their own names, as before.
 
 ## 1.21.16 (2026-12-31)
 

@@ -172,6 +172,11 @@ class LocalVfs(private val context: Context) : Vfs {
         }
     }
 
+    override fun replace(from: String, to: String): Boolean = try {
+        if (viaShell(from) || viaShell(to)) ShellFiles.rename(from, to) else Os.rename(from, to)
+        true
+    } catch (_: ErrnoException) { false } catch (_: IOException) { false }
+
     override fun setModified(path: String, time: Long) {
         if (viaShell(path)) ShellFiles.setModified(path, time) else File(path).setLastModified(time)
     }

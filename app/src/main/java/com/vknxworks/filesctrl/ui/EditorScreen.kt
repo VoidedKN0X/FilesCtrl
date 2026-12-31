@@ -109,17 +109,7 @@ class VfsTextSource(private val loc: Location) : TextSource {
         return bytes
     }
 
-    override fun write(bytes: ByteArray) {
-        val vfs = App.vfs.get(loc.vfsId)
-        try {
-            vfs.openWrite(loc.path).use { it.write(bytes) }
-            val stored = try { vfs.fileSize(loc.path) } catch (_: IOException) { null }
-            if (stored != null && stored < bytes.size) throw IOException(App.str(R.string.copy_incomplete, name, stored, bytes.size.toLong()))
-        } catch (e: IOException) {
-            // The old text on the server may already be overwritten in part. What's on the screen is all there is.
-            throw if (vfs.isRemote) IOException(App.str(R.string.save_incomplete, e.message ?: App.str(R.string.save_failed)), e) else e
-        }
-    }
+    override fun write(bytes: ByteArray) = Ops.saveText(loc, bytes)
 
     // The browser refreshes the folder when the editor closes.
     override fun closed() = Ops.notifyChanged(Location(loc.vfsId, Paths.parent(loc.path)))

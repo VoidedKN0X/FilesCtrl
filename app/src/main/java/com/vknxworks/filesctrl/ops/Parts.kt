@@ -60,8 +60,14 @@ object Parts {
     }
 }
 
-/** A file on its way to [target], written to [path] until it is whole. The two are the same where nothing can be renamed. */
-class Part(val dst: Vfs, val path: String, val target: String) {
+/** A file on its way to [target], written to [path] until it is whole. The two are the same where such a name, or renaming, is refused. */
+class Part(val dst: Vfs, path: String, target: String) {
+    private val name = Paths.name(path)
+    var path = path
+        private set
+    var target = target
+        private set
     val straight: Boolean get() = path == target
-    fun release() = Parts.release(Paths.name(path))
+    fun straightTo(at: String) { path = at; target = at }
+    fun release() = Parts.release(name)
 }

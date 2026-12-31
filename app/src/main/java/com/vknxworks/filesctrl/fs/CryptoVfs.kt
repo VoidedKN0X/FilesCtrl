@@ -379,6 +379,14 @@ class CryptoVfs(override val id: String, private val innerSource: () -> Vfs, pri
         if (kind == Kind.Dir) forget(from)
     }
 
+    override fun replace(from: String, to: String): Boolean {
+        c()
+        val (_, src) = nodeOf(from)
+        val (_, dst) = nodeOf(to)
+        // (A long name is a folder of its own in there.)
+        return !src.shortened && !dst.shortened && kind(src)?.first == Kind.File && kind(dst)?.first == Kind.File && inner.replace(src.path, dst.path)
+    }
+
     override fun setModified(path: String, time: Long) {
         c()
         val (_, n) = nodeOf(path)
