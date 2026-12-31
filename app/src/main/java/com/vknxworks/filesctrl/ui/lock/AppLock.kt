@@ -498,11 +498,16 @@ fun disableLock(): Unit = synchronized(Sealing) {
     // Without the mark, a change that is cut off would never be finished.
     if (!App.lock.markSealAgain(true)) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
     try {
-        App.servers.unsealAll()
-        App.vaultPasswords.unsealAll()
-        if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
-        // Passwords in a list that was kept aside still need this lock's key.
-        if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
+        // In one go: a connection may have learned a server's key just now, or a password may be saved.
+        App.servers.alone {
+            App.vaultPasswords.alone {
+                App.servers.unsealAll()
+                App.vaultPasswords.unsealAll()
+                if (!App.vault.isOpen) throw com.vknxworks.filesctrl.data.lock.LockStillOnException()
+                // Passwords in a list that was kept aside still need this lock's key.
+                if (App.servers.hasAside()) App.locks.turnOffKeeping() else App.locks.turnOff()
+            }
+        }
     } catch (e: Exception) {
         // Still on: sealed again at once, or at the next unlock.
         runCatching { sealEverything() }

@@ -53,7 +53,11 @@ class VaultPasswords(context: Context, private val locks: Locks) {
         return pw.toCharArray()
     }
 
+    /** Nothing is saved while [block] runs, so the lock can go off: see [ServerStore.alone]. */
+    fun <T> alone(block: () -> T): T = synchronized(this, block)
+
     /** Saves [password] for [vaultId]. Throws IOException (and saves nothing) if it can't be encrypted. */
+    @Synchronized
     fun save(vaultId: String, password: CharArray) {
         val s = String(password)
         val sealed = if (vault.enabled) vault.seal(s) ?: throw IOException(App.str(R.string.filesctrl_is_locked_unlock_it_to)) else s
@@ -62,6 +66,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     }
 
     /** False: it couldn't be deleted from the phone, so it is still saved. */
+    @Synchronized
     fun forget(vaultId: String): Boolean {
         val k = key(vaultId)
         val gone = sp.goneOrAsBefore(k) { sp.edit().remove(k).commit() }
@@ -77,6 +82,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     }
 
     /** Deletes all of them, also what couldn't be read, with its copies. False: something is left on the phone. */
+    @Synchronized
     fun forgetAll(): Boolean {
         val gone = sp.goneOrAsBefore("") { sp.forget() }
         unreadable = sp.unreadable
@@ -95,6 +101,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
      * The app lock is being turned off (still unlocked): back to Keystore-only encryption. Each is read once, and all are
      * saved together. Throws, with nothing changed, when one can't be opened now or can't be saved: the lock's key would go.
      */
+    @Synchronized
     fun unsealAll() {
         if (unreadable) throw IOException(App.str(R.string.lock_off_not_now))
         val next = unsealed(sp.all, locks.aside.isNotEmpty(), ::decrypt, vault::open) ?: throw IOException(App.str(R.string.lock_off_not_now))
@@ -126,6 +133,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
      * Opens what only [old] (open now) opens and saves it with the lock that counts. Checked before it is written and
      * read back after; throws when it isn't there. True when there was something.
      */
+    @Synchronized
     fun openWith(old: LockVault): Boolean {
         val found = plains().filterValues { it != null && LockVault.isSealed(it) && vault.open(it) == null }
             .mapNotNull { (k, v) -> old.open(v!!)?.let { k to it } }.toMap()
@@ -143,6 +151,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
     private fun notSaved() = IOException(App.str(R.string.not_saved))
 
     /** Your choice: forgets the passwords only an older lock opens. */
+    @Synchronized
     fun forgetSealedByOther() {
         val edit = sp.edit()
         plains().filterValues { it != null && LockVault.isSealed(it) && vault.open(it) == null }.keys.forEach(edit::remove)
@@ -150,6 +159,7 @@ class VaultPasswords(context: Context, private val locks: Locks) {
         count = sp.all.size
     }
 
+    @Synchronized
     private fun rewrite(change: (String) -> String?): Boolean {
         val edit = sp.edit()
         for ((k, v) in sp.all) {

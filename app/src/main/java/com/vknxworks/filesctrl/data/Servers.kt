@@ -427,13 +427,22 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         return rest.run()
     }
 
-    /** The app lock is being turned off (still unlocked): save with the Keystore key only. */
-    fun unsealAll() {
+    /**
+     * Nothing else reads a sign-in to save it, or saves one, while [block] runs. For turning the lock off: what is saved
+     * after [unsealAll] would be sealed with the lock's key again, and lost with it. The app can't lock in between either.
+     */
+    fun <T> alone(block: () -> T): T {
         awaitLoaded()
+        return synchronized(this, block)
+    }
+
+    /** The app lock is being turned off (still unlocked, within [alone]): save with the Keystore key only. */
+    fun unsealAll() {
         // The lock's key goes away after this: not while anything is still encrypted with it. What belongs to a lock that
         // was set aside stays as it is.
         val mine = kept.values.any { it.stuck || it.sealed && locks.aside.isEmpty() }
-        if (unreadableNow || mine) throw java.io.IOException(App.str(R.string.lock_off_not_now))
+        // Locked just now: what looks like another lock's may be this one's.
+        if (unreadableNow || lockedNow || mine) throw java.io.IOException(App.str(R.string.lock_off_not_now))
         write(serialize(items, kept, plain = true))
     }
 
@@ -527,10 +536,9 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         awaitLoaded()
         // Nothing is saved next to (or over) a list that couldn't be opened.
         if (unreadableNow) throw java.io.IOException(App.str(R.string.unreadable_cant_save_server))
-        val i = all.indexOfFirst { it.id == s.id }
-        val next = all.toMutableList().apply { if (i >= 0) set(i, s) else add(s) }
-        write(serialize(next, kept))
         synchronized(this) {
+            val i = items.indexOfFirst { it.id == s.id }
+            write(serialize(items.toMutableList().apply { if (i >= 0) set(i, s) else add(s) }, kept))
             if (i >= 0) items[i] = s else items += s
             kept[s.id]?.after(s)?.let { if (it.none) kept.remove(s.id) else kept[s.id] = it }
             showAsking()
@@ -540,26 +548,35 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
 
     /** Stores a field learned while connecting (e.g. an upgraded host key) without dropping the connection. */
     fun remember(s: NetServer) {
-        val i = all.indexOfFirst { it.id == s.id }
-        if (i < 0) return
-        // Locked meanwhile: a running operation still had the password, but it doesn't come back in memory here.
-        all[i] = if (lockedNow) s.copy(password = "", privateKey = "") else s
-        try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
+        awaitLoaded()
+        synchronized(this) {
+            val i = items.indexOfFirst { it.id == s.id }
+            if (i < 0) return
+            // Locked meanwhile: a running operation still had the password, but it doesn't come back in memory here.
+            items[i] = if (lockedNow) s.copy(password = "", privateKey = "") else s
+            try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
+        }
     }
 
     /** Removes it for good. Throws [java.io.IOException] (and changes nothing) when that couldn't be saved. */
     fun remove(id: String) {
         awaitLoaded()
         if (unreadableNow) throw java.io.IOException(App.str(R.string.unreadable_cant_save_server))
-        try {
-            entry.write(serialize(all.filter { it.id != id }, kept - id))
-        } catch (e: java.io.IOException) {
-            throw java.io.IOException(App.str(R.string.not_removed), e)
+        synchronized(this) {
+            try {
+                entry.write(serialize(items.filter { it.id != id }, kept - id))
+            } catch (e: java.io.IOException) {
+                throw java.io.IOException(App.str(R.string.not_removed), e)
+            }
+            items.removeAll { it.id == id }
+            kept.remove(id)
+            showAsking()
         }
-        synchronized(this) { items.removeAll { it.id == id }; kept.remove(id); showAsking() }
         listeners.forEach { it(id) }
     }
 
+    /** Sealing and saving in one go, as everywhere here: in between, the lock may not go off (see [alone]). */
+    @Synchronized
     private fun persist() = write(serialize(items, kept))
 
     @Synchronized
