@@ -410,7 +410,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     }
                 }
                 CtrlTextField(
-                    value = port, onValueChange = { port = it.take(12) }, isError = numberWrong(port, PORTS),
+                    value = port, onValueChange = { port = it.take(12) }, isError = numberWrong(port, PORTS), supportingText = numberNote(port, PORTS),
                     label = { Text(stringResource(R.string.port)) },
                     placeholder = { Text(if (type == Proto.NFS) "auto" else type.port(secure).toString()) },
                     singleLine = true,
@@ -531,13 +531,13 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 Text(stringResource(R.string.auto_tries_nfsv3_first_then_nfsv4), style = hint, color = hintColor)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CtrlTextField(
-                        value = uid, onValueChange = { uid = it.take(12) }, isError = typedNumber(uid, IDS) == null,
+                        value = uid, onValueChange = { uid = it.take(12) }, isError = typedNumber(uid, IDS) == null, supportingText = numberNote(uid, IDS),
                         label = { Text(stringResource(R.string.user_id_uid)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
                     CtrlTextField(
-                        value = gid, onValueChange = { gid = it.take(12) }, isError = typedNumber(gid, IDS) == null,
+                        value = gid, onValueChange = { gid = it.take(12) }, isError = typedNumber(gid, IDS) == null, supportingText = numberNote(gid, IDS),
                         label = { Text(stringResource(R.string.group_id_gid)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -648,7 +648,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 }
                 if (type == Proto.NFS) {
                     CtrlTextField(
-                        value = mountPort, onValueChange = { mountPort = it.take(12) }, isError = numberWrong(mountPort, PORTS),
+                        value = mountPort, onValueChange = { mountPort = it.take(12) }, isError = numberWrong(mountPort, PORTS), supportingText = numberNote(mountPort, PORTS),
                         label = { Text(stringResource(R.string.mount_port_v3)) }, placeholder = { Text(stringResource(R.string.auto_lower)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.widthIn(max = 220.dp),
@@ -656,7 +656,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     Text(stringResource(R.string.set_the_port_above_and_this_one_for), style = hint, color = hintColor)
                 }
                 CtrlTextField(
-                    value = timeout, onValueChange = { timeout = it.take(12) }, isError = numberWrong(timeout, SECONDS),
+                    value = timeout, onValueChange = { timeout = it.take(12) }, isError = numberWrong(timeout, SECONDS), supportingText = numberNote(timeout, SECONDS),
                     label = { Text(stringResource(R.string.timeout_seconds)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.widthIn(max = 220.dp),

@@ -921,4 +921,7 @@
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
     <string name="copy_text_gone">Er is geen kopie opgeslagen. Android sloot FilesCtrl achter het bestandsscherm, en de gewijzigde tekst kon niet bewaard blijven.</string>
+    <string name="number_not_whole">Alleen hele getallen</string>
+    <string name="number_not_a_number">Geen getal</string>
+    <string name="number_from_to">Van %1$d tot %2$d</string>
 </resources>

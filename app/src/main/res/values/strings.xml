@@ -974,4 +974,7 @@
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
     <string name="copy_text_gone">No copy was saved. Android closed FilesCtrl behind its file page, and the changed text couldn\'t be kept.</string>
+    <string name="number_not_whole">Whole numbers only</string>
+    <string name="number_not_a_number">Not a number</string>
+    <string name="number_from_to">From %1$d to %2$d</string>
 </resources>

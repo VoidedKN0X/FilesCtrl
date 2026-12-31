@@ -968,4 +968,7 @@
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
     <string name="copy_text_gone">Es wurde keine Kopie gespeichert. Android hat FilesCtrl hinter der Dateiauswahl beendet, und der geänderte Text konnte nicht behalten werden.</string>
+    <string name="number_not_whole">Nur ganze Zahlen</string>
+    <string name="number_not_a_number">Keine Zahl</string>
+    <string name="number_from_to">Von %1$d bis %2$d</string>
 </resources>

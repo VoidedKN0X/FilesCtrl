@@ -968,4 +968,7 @@
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
     <string name="copy_text_gone">Aucune copie n\'a été enregistrée. Android a fermé FilesCtrl derrière le sélecteur de fichiers, et le texte modifié n\'a pas pu être gardé.</string>
+    <string name="number_not_whole">Nombres entiers uniquement</string>
+    <string name="number_not_a_number">Pas un nombre</string>
+    <string name="number_from_to">De %1$d à %2$d</string>
 </resources>

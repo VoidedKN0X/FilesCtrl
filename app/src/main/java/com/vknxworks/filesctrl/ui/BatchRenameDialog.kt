@@ -83,7 +83,7 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
                 )
                 Spacer(Modifier.height(6.dp))
                 CtrlTextField(
-                    start, { start = it.take(12) }, isError = numberWrong(start, COUNTS), label = { Text(stringResource(R.string.batch_start)) }, singleLine = true,
+                    start, { start = it.take(12) }, isError = numberWrong(start, COUNTS), supportingText = numberNote(start, COUNTS), label = { Text(stringResource(R.string.batch_start)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))

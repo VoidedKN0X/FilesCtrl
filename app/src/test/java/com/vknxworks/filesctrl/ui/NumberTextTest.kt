@@ -23,4 +23,15 @@ class NumberTextTest {
             assertFalse(numberWrong(t, 2..120))
         }
     }
+
+    @Test fun theReasonIsTold() {
+        assertEquals(NumberFault.NOT_WHOLE, numberFault("1.5", 2..120))
+        assertEquals(NumberFault.NOT_WHOLE, numberFault("12,75", 2..120))
+        assertEquals(NumberFault.NOT_A_NUMBER, numberFault("ten", 2..120))
+        assertEquals(NumberFault.NOT_A_NUMBER, numberFault(".", 2..120))
+        assertEquals(NumberFault.OUT_OF_RANGE, numberFault("1", 2..120))
+        assertEquals(NumberFault.OUT_OF_RANGE, numberFault("99999999999", 2..120))
+        assertNull(numberFault("", 2..120))
+        assertNull(numberFault("15", 2..120))
+    }
 }
