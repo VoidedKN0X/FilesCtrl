@@ -3,6 +3,8 @@ package com.vknxworks.filesctrl.ui
 import com.vknxworks.filesctrl.ui.components.textLines
 import com.vknxworks.filesctrl.ui.theme.pulseBackground
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -164,11 +166,11 @@ fun FolderPicker(
             val loc = current
             when {
                 loc == null -> PlacesList(start) { current = it }
-                error != null -> Column(Modifier.fillMaxWidth().padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                error != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptyBox(Icons.Outlined.CloudOff, stringResource(R.string.couldn_t_open_this_folder) + "\n" + error)
                     CtrlButton(onClick = { reload++ }) { Text(stringResource(R.string.retry)) }
                 }
-                folders.isEmpty() && !loading -> EmptyBox(Icons.Outlined.FolderOff, stringResource(R.string.picker_no_folders))
+                folders.isEmpty() && !loading -> EmptyBox(Icons.Outlined.FolderOff, stringResource(R.string.picker_no_folders), Modifier.verticalScroll(rememberScrollState()))
                 else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
                     items(folders, key = { it.path }) { f ->
                         PickerRow(leading = { FileIcon(f, 36.dp) }, title = f.name, meta = null) { current = f.location }
