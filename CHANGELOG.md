@@ -10,6 +10,7 @@ Not checked on a phone yet.
 
 ### Fixed
 - **Turning the app lock off can no longer cost you the passwords of your network locations.** If a connection learned a server's key in the very moment the lock was turned off, the passwords and private keys were saved again with the lock's key, which was about to be deleted. After that they couldn't be opened, and you had to type them again. That moment is very short. It was found by reading the code.
+- Also found by reading: when you saved a changed network location while a connection to it was still being made, that connection could put the old details back.
 
 ## 1.21.15 (2026-12-31)
 
