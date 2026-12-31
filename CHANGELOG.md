@@ -4,6 +4,13 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.16 (2026-12-31)
+
+Not checked on a phone yet.
+
+### Fixed
+- **Turning the app lock off can no longer cost you the passwords of your network locations.** If a connection learned a server's key in the very moment the lock was turned off, the passwords and private keys were saved again with the lock's key, which was about to be deleted. After that they couldn't be opened, and you had to type them again. That moment is very short. It was found by reading the code.
+
 ## 1.21.15 (2026-12-31)
 
 Checked before this release was published, with test copies that can't use the internet and made-up files, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** with copies shrunk like the released one: updated from 1.21.14 with the app lock on, where the PIN was kept; a new folder made, which was on the phone and in sight in the list; the text above a vault's files, whole; the app lock turned off and on again, each with a restart; pages at the largest text upright, and on their side at the largest and at the normal text. **On an Android emulator,** with copies that measure every page: German and French at the largest text upright, German on its side at the largest and at the normal text, with the menus, lists and questions open. **Not tried:** files on a real server or in the cloud, and a real finger.
