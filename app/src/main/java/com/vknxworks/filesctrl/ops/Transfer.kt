@@ -16,6 +16,7 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.text.Normalizer
 import java.util.UUID
 import kotlin.coroutines.coroutineContext
 
@@ -23,6 +24,8 @@ import kotlin.coroutines.coroutineContext
 interface Progress {
     /** Between steps: waits while paused. */
     suspend fun step()
+    /** How often it was paused. */
+    val pauses: Int get() = 0
     fun now(name: String)
     fun bytes(n: Long)
     fun file()
@@ -38,11 +41,11 @@ class TransferState {
     val arrived = HashMap<Location, Arrived>()
     /** Folders this paste made or was told to merge into. */
     val folders = HashMap<Location, String>()
-    /** Every target written, without upper and lower case (some storage doesn't tell them apart). */
+    /** Every target written, as [oneName]. */
     val written = HashSet<String>()
 
-    fun wrote(target: String) { written += target.lowercase() }
-    fun wroteBefore(target: String) = target.lowercase() in written
+    fun wrote(target: String) { written += oneName(target) }
+    fun wroteBefore(target: String) = oneName(target) in written
 
     /** What was written under [from] has been renamed to [to]. */
     fun renamed(vfsId: String, from: String, to: String) {
@@ -51,6 +54,16 @@ class TransferState {
                 arrived[k] = Arrived(Location(vfsId, to + a.target.path.removePrefix(from)), a.size, a.modified)
         }
         wrote(to)
+    }
+
+    companion object {
+        /**
+         * The same for names that some storage takes for one: in upper and lower case, with an accent as one sign or as two, and with
+         * points or spaces at their end.
+         */
+        fun oneName(path: String): String = path.split('/').joinToString("/") { part ->
+            Normalizer.normalize(Normalizer.normalize(part, Normalizer.Form.NFC).uppercase().lowercase(), Normalizer.Form.NFC).trimEnd('.', ' ').ifEmpty { part }
+        }
     }
 }
 
@@ -169,7 +182,19 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     private suspend fun step() {
         coroutineContext.ensureActive()
         p.step()
+        if (p.pauses != pauses) { pauses = p.pauses; ownFolders.clear() }
     }
+
+    private var pauses = p.pauses
+
+    /**
+     * Folders this run made itself, without a pause or a fault since, and the connection they were made on: nobody else has put
+     * anything in them. A retry ("Try again") is another run and knows none of them.
+     */
+    private val ownFolders = HashMap<Location, Int>()
+
+    /** This run has made the folder [path] itself. */
+    fun madeFolder(dst: Vfs, path: String) { ownFolders[Location(dst.id, path)] = dst.connection }
 
     suspend fun measure(v: Vfs, e: FileEntry): Pair<Long, Int> {
         if (!e.isDir || e.isLink) return e.size to 1
@@ -314,7 +339,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     }
 
     /** Copies [e] to [target]; true when every file in it is known to have arrived. [fresh]: nothing is there yet. */
-    private suspend fun copyTree(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean = false, inNew: Boolean = false): Boolean {
+    private suspend fun copyTree(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean = false): Boolean {
         step()
         if (e.isLink && e.isDir) {
             // Following folder links could loop or copy a whole other tree; leave them out.
@@ -323,7 +348,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             p.file()
             return true
         }
-        if (!e.isDir || e.isLink) return copyFile(from, e, dst, target, move, st, fresh, quiet, inNew)
+        if (!e.isDir || e.isLink) return copyFile(from, e, dst, target, move, st, fresh, quiet)
         var new = fresh
         if (!fresh && dst.exists(target)) {
             if (dst.stat(target).let { !it.isDir || it.isLink }) { skip(e); return true }
@@ -344,7 +369,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
             // Two names that only differ in upper and lower case, on storage that takes them for one.
             val mine = if (c.isDir) st.folders[c.location] == childTarget else st.arrived[c.location]?.target?.path == childTarget
             if (st.wroteBefore(childTarget) && !mine && dst.exists(childTarget)) { skip(c); continue }
-            if (!copyTree(from, c, dst, childTarget, move, st, new, quiet, inNew = new)) whole = false
+            if (!copyTree(from, c, dst, childTarget, move, st, new, quiet)) whole = false
         }
         dst.setModified(target, e.modified)
         return whole
@@ -352,13 +377,13 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
 
     /** Makes a folder. When the answer got lost, a folder that is there now is the one that was asked for. */
     private fun makeFolder(dst: Vfs, path: String) {
-        try { dst.mkdir(path) } catch (e: IOException) {
+        try { dst.mkdir(path); madeFolder(dst, path) } catch (e: IOException) {
             val made = try { dst.stat(path).isDir } catch (_: IOException) { false }
             if (!made) throw e
         }
     }
 
-    private suspend fun copyFile(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean, inNew: Boolean = false): Boolean {
+    private suspend fun copyFile(from: Vfs, e: FileEntry, dst: Vfs, target: String, move: Boolean, st: TransferState, fresh: Boolean, quiet: Boolean): Boolean {
         // (Under another name in the same folder when its own was taken.)
         st.arrived[e.location]?.let {
             if (it.target.vfsId == dst.id && Paths.parent(it.target.path) == Paths.parent(target) && stillThere(e, it)) { p.bytes(e.size); p.file(); return true }
@@ -374,7 +399,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         // What had to be replaced after all, because it came while this was being copied.
         var late = false
         suspend fun once(): String {
-            val part = begin(dst, target, inNew && !st.wroteBefore(target))
+            val part = begin(dst, target, unused = !st.wroteBefore(target))
             try {
                 read = 0
                 read = stream({ from.openRead(e.path) }, part, quiet, e.size)
@@ -402,6 +427,7 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         val at = try {
             val before = straight
             try { once() } catch (ex: FileNotFoundException) { throw ex } catch (ex: IOException) {
+                ownFolders.clear()
                 // Nothing can be renamed there, and the part file can't be read back either: once more, straight to its name.
                 if (before || !straight) throw ex
                 p.bytes(-read)
@@ -431,11 +457,16 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
     /** Nothing can be renamed at the destination: the rest of this job is written straight under its own names, as it always was before. */
     private var straight = false
 
-    /** Where to write what will be [target]. Give it back with [Part.release]. [free]: in a folder this job made, under a name it hasn't used. */
-    fun begin(dst: Vfs, target: String, free: Boolean = false): Part {
-        if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target, free)
+    /** Where to write what will be [target]. Give it back with [Part.release]. [unused]: this job has written nothing under that name. */
+    fun begin(dst: Vfs, target: String, unused: Boolean = false): Part {
+        if (!straight) return Part(dst, Paths.join(Paths.parent(target), Parts.take()), target, unused)
         return straightTarget(dst, target).let { Part(dst, it, it) }
     }
+
+    private val unpacked = HashSet<String>()
+
+    /** The same for a file out of an archive, where a name can be twice, also in other letters that the storage takes for the same. */
+    fun beginUnpacked(dst: Vfs, target: String): Part = begin(dst, target, unused = unpacked.add(TransferState.oneName(target)))
 
     /** [target], or the next free name when it is taken. */
     private fun straightTarget(dst: Vfs, target: String): String =
@@ -504,7 +535,10 @@ class Transfer(private val vfs: (String) -> Vfs, private val p: Progress, privat
         val dst = part.dst
         // Twice: a connection that broke doesn't mean that nothing can be renamed there.
         repeat(2) {
-            try { renameOrLook(dst, part.path, to, file = true, free = part.free && to == part.target); return true } catch (_: IOException) {
+            // In a folder made a moment ago, under a name that wasn't used, there is nothing to look for.
+            val free = part.unused && to == part.target && ownFolders[Location(dst.id, Paths.parent(to))] == dst.connection
+            try { renameOrLook(dst, part.path, to, file = true, free); return true } catch (_: IOException) {
+                ownFolders.clear()
                 if (dst.exists(to)) return !dst.exists(part.path)
             }
         }

@@ -89,9 +89,14 @@ class OpTask(val id: Int, val title: String, internal val uses: Set<String> = em
         pauseFlow.value = false
     }
 
+    /** How often the work has waited in [checkPause]. */
+    @Volatile internal var pauses = 0
+        private set
+
     /** Waits here while paused (and stops if cancelled meanwhile). Called by the work between steps. */
     internal suspend fun checkPause() {
         if (pauseFlow.value) {
+            pauses++
             val before = detail
             detail = App.str(R.string.transfer_paused)
             pauseFlow.first { !it }
@@ -203,6 +208,7 @@ object Ops {
 
     private fun transfer(t: OpTask) = Transfer({ App.vfs.get(it) }, object : Progress {
         override suspend fun step() = t.checkPause()
+        override val pauses get() = t.pauses
         override fun now(name: String) { t.detail = name }
         override fun bytes(n: Long) { t.bytesDone += n }
         override fun file() { t.filesDone++ }
@@ -543,10 +549,8 @@ object Ops {
             val made = HashSet<String>().apply { add(root) }
             val buf = ByteArray(256 * 1024)
             val tr = transfer(t)
-            if (single) Parts.sweep(dst, root)
+            if (single) Parts.sweep(dst, root) else tr.madeFolder(dst, root)
             val written = HashSet<String>()
-            // Also written in other upper and lower case: some servers take those for one.
-            val names = HashSet<String>()
             // An archive made to unpack without end must not fill the phone. Only bytes really written count
             // (see ExtractGuard). Not for a destination on a server: that would mean asking the server for its
             // free space over and over, which extracting never did.
@@ -564,12 +568,12 @@ object Ops {
                     for (part in dirs.removePrefix(root).trim('/').split('/').filter { it.isNotEmpty() }) {
                         d = Paths.join(d, part)
                         checkInside(dst, d, root)
-                        if (made.add(d) && !dst.exists(d)) dst.mkdir(d)
+                        if (made.add(d) && !dst.exists(d)) { dst.mkdir(d); tr.madeFolder(dst, d) }
                     }
                 }
                 if (input == null) return@forEachEntry
                 checkInside(dst, target, root, allowRoot = single)
-                val part = tr.begin(dst, target, free = !single && names.add(target.lowercase()))
+                val part = tr.beginUnpacked(dst, target)
                 try {
                     var size = 0L
                     try {

@@ -66,6 +66,9 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> U
 
     override val connected: Boolean get() = ssh?.isConnected == true && ssh?.isAuthenticated == true
 
+    @Volatile override var connection = 0
+        private set
+
     private fun client(): SFTPClient = synchronized(lock) {
         sftp?.takeIf { connected }?.let { return it }
         dropLocked()
@@ -104,7 +107,7 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> U
             authenticate(c, s)
             val f = c.newSFTPClient()
             if (home == null) home = try { f.canonicalize(".") } catch (_: Exception) { "/" }
-            ssh = c; sftp = f
+            ssh = c; sftp = f; connection++
             return f
         } catch (e: Exception) {
             try { c.disconnect() } catch (_: Exception) {}
@@ -291,8 +294,14 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> U
         c.rename(remote(from), remote(to))
     }
 
-    override fun renameFile(from: String, to: String, free: Boolean) =
-        if (free) call(App.str(R.string.renaming), from) { c -> c.rename(remote(from), remote(to)) } else rename(from, to)
+    override fun renameFile(from: String, to: String, free: Boolean) {
+        val before = connection
+        if (free) call(App.str(R.string.renaming), from) { c ->
+            // A new connection was made for this: look after all.
+            if (connection != before && c.statExistence(remote(to)) != null) throw IOException(App.str(R.string.already_exists, Paths.name(to)))
+            c.rename(remote(from), remote(to))
+        } else rename(from, to)
+    }
 
     override fun setModified(path: String, time: Long) {
         try {

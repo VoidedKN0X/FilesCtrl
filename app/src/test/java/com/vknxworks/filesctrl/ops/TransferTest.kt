@@ -75,6 +75,7 @@ class TransferTest {
         }
         override fun createFile(path: String) = dot(path).let { if (readOnlyServer) throw IOException("read only") else d.createFile(path) }
         override val isRemote = true
+        override var connection = 0
         override fun openWrite(path: String): OutputStream = if (readOnlyServer) throw IOException("read only") else object : FilterOutputStream(if (late && refusesDots && Paths.name(path).startsWith(".")) java.io.ByteArrayOutputStream() else dot(path).let { d.openWrite(path) }) {
             var n = 0L
             init { wrote += path }
@@ -105,8 +106,11 @@ class TransferTest {
     }
 
     private val warnings = ArrayList<String>()
+    private var pauseNow: () -> Boolean = { false }
+    private var whilePaused: () -> Unit = {}
     private val progress = object : Progress {
-        override suspend fun step() {}
+        override var pauses = 0
+        override suspend fun step() { if (pauseNow()) { pauseNow = { false }; pauses++; whilePaused() } }
         override fun now(name: String) {}
         override fun bytes(n: Long) {}
         override fun file() {}
@@ -567,13 +571,115 @@ class TransferTest {
 
     @Test fun onlyInAFolderThisJobMadeNobodyHasToLookForTheName() {
         put(aDir, "one"); put(aDir, "f/x"); put(aDir, "f/sub/y"); put(aDir, "g/z"); put(aDir, "g/new/w"); put(bDir, "g/there", "old".toByteArray())
-        paste("/one", "/f", "/g")
+        paste("/one", "/f", "/g", conflict = Conflict.Replace)
         assertEquals(setOf("/f/x", "/f/sub/y", "/g/new/w"), b.free.toSet())
         for (p in listOf("one", "f/x", "f/sub/y", "g/z", "g/new/w")) assertArrayEquals(p, data, File(bDir, p).readBytes())
         // A stranger's file that comes even there: the server refuses, and ours gets the next name.
         b.afterWrite = { if (it.startsWith("/h/")) { b.afterWrite = {}; put(bDir, "h/x", "stranger".toByteArray()) } }
         put(aDir, "h/x"); paste("/h")
         assertEquals("stranger", File(bDir, "h/x").readText()); assertArrayEquals(data, File(bDir, "h/x (1)").readBytes())
+    }
+
+    @Test fun afterAPauseOrANewConnectionTheNameIsLookedForAgain() {
+        put(aDir, "f/1/x"); put(aDir, "f/2/x"); put(aDir, "f/3/x"); put(aDir, "f/3/y")
+        // The first folder to get a file: paused right after its first file was begun, and somebody uses the pause.
+        whilePaused = { b.wrote.single().let { put(bDir, Paths.parent(it) + "/x", "stranger".toByteArray()); put(bDir, Paths.parent(it) + "/y", "stranger".toByteArray()) } }
+        pauseNow = { b.wrote.isNotEmpty() }
+        paste("/f", move = false)
+        val paused = Paths.parent(b.wrote.first())
+        assertTrue(b.free.toString(), b.free.none { Paths.parent(it) == paused })
+        assertEquals("stranger", File(bDir, "$paused/x").readText()); assertEquals("stranger", File(bDir, "$paused/y").readText())
+        for (f in File(aDir, paused).list()!!) assertArrayEquals(data, File(bDir, "$paused/$f (1)").readBytes())
+        // Folders made after the pause are known again.
+        assertTrue(b.free.toString(), b.free.map(Paths::parent).toSet() == setOf("/f/1", "/f/2", "/f/3") - paused)
+        // A new connection in the middle: the folder of before isn't trusted any more.
+        b.free.clear(); b.wrote.clear(); put(aDir, "g/x"); put(aDir, "g/y")
+        b.afterWrite = { if (b.wrote.size == 1) b.connection++ }
+        paste("/g", move = false)
+        assertEquals(emptyList<String>(), b.free); assertEquals(setOf("x", "y"), File(bDir, "g").list()!!.toSet())
+    }
+
+    @Test fun aRetryLooksForTheNamesInTheFolderOfBefore() {
+        put(aDir, "f/x"); put(aDir, "f/y"); b.breakAt = 10
+        failing { paste("/f") }
+        b.breakAt = -1; put(bDir, "f/x", "stranger".toByteArray())
+        paste("/f", resume = true)
+        assertEquals(emptyList<String>(), b.free); assertEquals("stranger", File(bDir, "f/x").readText())
+        for (n in listOf("x (1)", "y")) assertArrayEquals(data, File(bDir, "f/$n").readBytes())
+    }
+
+    /** Takes names in other letters for one, and writes over what is there on a rename that didn't look first, without a word. */
+    private class OneName(private val base: File, private val d: DirVfs = DirVfs(base)) : Vfs by d {
+        override val id = "net:one"
+        override val isRemote = true
+        val blind = ArrayList<String>()
+        private fun key(n: String) = java.text.Normalizer.normalize(n, java.text.Normalizer.Form.NFC).lowercase()
+        /** The path as it is there. */
+        private fun there(path: String): String = path.split('/').filter { it.isNotEmpty() }.fold("") { at, n ->
+            at + "/" + (File(base, at).list()?.firstOrNull { key(it) == key(n) } ?: n)
+        }.ifEmpty { "/" }
+        override fun list(dir: String) = d.list(there(dir)).map { it.copy(vfsId = id, path = Paths.join(dir, it.name)) }
+        override fun stat(path: String) = d.stat(there(path)).copy(vfsId = id, path = path)
+        override fun exists(path: String) = File(base, there(path)).exists()
+        override fun fileSize(path: String): Long? = stat(path).size
+        override fun openRead(path: String) = d.openRead(there(path))
+        override fun openWrite(path: String) = d.openWrite(there(path))
+        override fun mkdir(path: String) = d.mkdir(there(path))
+        override fun createFile(path: String) = d.createFile(there(path))
+        override fun delete(path: String, isDir: Boolean) = d.delete(there(path), isDir)
+        override fun rename(from: String, to: String) { if (exists(to)) throw IOException("exists: $to"); over(from, to) }
+        override fun renameFile(from: String, to: String, free: Boolean) { if (free) { blind += to; over(from, to) } else rename(from, to) }
+        private fun over(from: String, to: String) { Files.move(File(base, there(from)).toPath(), File(base, there(to)).toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING) }
+    }
+
+    private val composed = "caf\u00e9.txt"
+    private val apart = "cafe\u0301.txt"
+
+    @Test fun namesThatAServerTakesForOneNeverCostAFile() {
+        val names = listOf("Photo.txt", "photo.txt", "PHOTO.TXT", composed, apart, "CAF\u00c9.txt", "other.txt", "Sub/in.txt", "sub/in.txt", "sub/IN.txt", "Sub/only.txt")
+        // All of one length: a file in the place of another one isn't noticed by its size.
+        fun text(n: String) = "this is %02d".format(names.indexOf(n))
+        for (move in listOf(false, true)) for (conflict in listOf(Conflict.KeepBoth, Conflict.Replace, Conflict.Skip)) {
+            val from = Files.createTempDirectory("from").toFile(); val to = Files.createTempDirectory("to").toFile()
+            val src = Bad("net:src", from); val dst = OneName(to)
+            all[src.id] = src; all[dst.id] = dst
+            for (n in names) put(from, "f/$n", text(n).toByteArray())
+            runBlocking { transfer().paste(listOf(src.stat("/f")), Location(dst.id, "/"), move, conflict, TransferState(), false) }
+            val arrived = to.walk().filter { it.isFile }.map { it.readText() }.toList()
+            assertEquals("each at most once", arrived.size, arrived.toSet().size)
+            for (n in names) {
+                val whole = File(from, "f/$n").let { it.exists() && it.readText() == text(n) }
+                assertTrue("$n move=$move $conflict $arrived", whole || move && text(n) in arrived)
+            }
+            assertTrue("the short way was taken: ${dst.blind}", dst.blind.isNotEmpty())
+            assertEquals(dst.blind.size, dst.blind.map(TransferState::oneName).toSet().size)
+            assertEquals(emptyList<String>(), leftovers(to))
+        }
+    }
+
+    @Test fun namesTwiceInAnArchiveNeverCostAFile() {
+        for (names in listOf(listOf("Photo.txt", "photo.txt", "other.txt"), listOf(composed, apart, "other.txt"), listOf("other.txt", "D/$apart", "d/$composed"))) {
+            val to = Files.createTempDirectory("to").toFile(); val dst = OneName(to); all[dst.id] = dst
+            val t = transfer()
+            for (d in listOf("/u", "/u/d")) { dst.mkdir(d); t.madeFolder(dst, d) }
+            t.madeFolder(dst, "/u/D")
+            runBlocking {
+                for (n in names) {
+                    val part = t.beginUnpacked(dst, "/u/$n")
+                    t.open(part).use { it.write("this is $n".toByteArray()) }
+                    t.finish(part, null); part.release()
+                }
+            }
+            assertEquals(names.map { "this is $it" }.toSet(), File(to, "u").walk().filter { it.isFile }.map { it.readText() }.toSet())
+            // From the first refusal on it looks for every name.
+            assertEquals(names.take(if (names[0] == "other.txt") 2 else 1).map { "/u/$it" }, dst.blind)
+        }
+    }
+
+    @Test fun oneNameForWhatSomeStorageTakesForOne() {
+        for ((x, y) in listOf("/a/Photo" to "/A/photo", "/$composed" to "/$apart", "/\u00c9" to "/e\u0301", "/x." to "/X", "/STRASSE" to "/stra\u00dfe", "/\u0130" to "/i\u0307"))
+            assertEquals(x, TransferState.oneName(x), TransferState.oneName(y))
+        assertFalse(TransferState.oneName("/a/b") == TransferState.oneName("/ab")); assertFalse(TransferState.oneName("/e") == TransferState.oneName("/\u00e9"))
     }
 
     @Test fun savingWhatComesFromAnotherApp() {

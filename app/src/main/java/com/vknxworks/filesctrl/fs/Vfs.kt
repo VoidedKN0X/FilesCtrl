@@ -74,8 +74,11 @@ interface Vfs {
     /**
      * The same for what is known to be a file: some have to ask that first. [free]: the folder was made just now and nothing with
      * the new name was put in it, so nobody has to look for it once more. That is one answer to wait for less, for every file.
+     * Only SFTP makes use of it. FTP servers often write over a file on a rename without a word, so there it is always asked.
      */
     fun renameFile(from: String, to: String, free: Boolean = false) = rename(from, to)
+    /** Goes up with every new connection: what was known about the folders there may have changed in between. */
+    val connection: Int get() = 0
     /** Puts the file [from] in the place of the file [to], in one step. False where that can't be done; then nothing was changed. */
     fun replace(from: String, to: String): Boolean = false
     /** An upload that is refused is only told at its end, when all of it was sent. */
