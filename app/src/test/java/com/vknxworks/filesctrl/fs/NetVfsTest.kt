@@ -63,7 +63,7 @@ class NetVfsTest {
     @Test fun webdavRefusesUnacceptedHttp() {
         enabled()
         for (s in listOf(server(Proto.WEBDAV, 8080, "/"), server(Proto.WEBDAV, 8080, "/").copy(httpAcceptedHost = "nas.local"))) {
-            val v = RemoteVfs.create(s) {}
+            val v = RemoteVfs.create(s)
             try {
                 v.list("/")
                 fail("[WEBDAV] listed over HTTP without acceptance")
@@ -74,7 +74,7 @@ class NetVfsTest {
     }
 
     private fun exercise(s: NetServer, learned: (NetServer) -> Unit = {}) {
-        val v = RemoteVfs.create(s, learned)
+        val v = RemoteVfs.create(s) { l, _ -> learned(l) }
         val tag = "[${s.type}]"
         try {
             println("$tag root: ${v.list("/").map { it.name }}")

@@ -54,7 +54,7 @@ interface RemoteVfs : Vfs {
         const val PREFIX = "net:"
         fun idFor(serverId: String) = PREFIX + serverId
 
-        fun create(server: NetServer, onLearned: (NetServer) -> Unit = {}): RemoteVfs {
+        fun create(server: NetServer, onLearned: (NetServer, String) -> Unit = { _, _ -> }): RemoteVfs {
             // SFTP and SMB take their ciphers and hashes from the provider set up at the start of the app.
             App.awaitCrypto()
             return when (server.type) {

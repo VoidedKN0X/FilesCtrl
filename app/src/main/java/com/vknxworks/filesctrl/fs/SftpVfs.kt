@@ -49,7 +49,7 @@ object HostKeys {
  * SFTP (SSH file transfer). An unknown server fails with [HostKeyUnknownException] until the user confirms its
  * key; [onLearned] saves a remembered key upgraded from MD5 to SHA-256.
  */
-class SftpVfs(server: NetServer, private val onLearned: (NetServer) -> Unit = {}) : RemoteVfs {
+class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> Unit = { _, _ -> }) : RemoteVfs {
     @Volatile override var server: NetServer = server
         private set
     override val id = RemoteVfs.idFor(server.id)
@@ -85,7 +85,7 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer) -> Unit = {}
                     if (HostKeys.isLegacyMd5(known) && known.equals(SecurityUtils.getFingerprint(key), ignoreCase = true)) {
                         // Same key, remembered by an older version as MD5: store it as SHA-256 from now on.
                         server = server.copy(hostKey = fp)
-                        onLearned(server)
+                        onLearned(server, known)
                         return true
                     }
                     throw HostKeyChangedException(fp)

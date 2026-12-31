@@ -163,6 +163,10 @@ data class NetServer(
     }
 }
 
+/** This server with the host key that a connection with [s] learned in place of [was]; null when it isn't that server and key any more. */
+internal fun NetServer.withLearned(s: NetServer, was: String): NetServer? =
+    if (host != s.host || port != s.port || type != s.type || hostKey != was || hostKey == s.hostKey) null else copy(hostKey = s.hostKey)
+
 /**
  * Saved servers, observable from Compose. Passwords and keys are encrypted with an Android Keystore key and,
  * while the app lock is on, also with the lock's vault key: while the app is locked they aren't in memory and
@@ -546,14 +550,16 @@ class ServerStore(context: Context, private val locks: Locks, private val sealer
         listeners.forEach { it(s.id) }
     }
 
-    /** Stores a field learned while connecting (e.g. an upgraded host key) without dropping the connection. */
-    fun remember(s: NetServer) {
+    /**
+     * A connection with [s] learned a better form of its host key, which was [was]. Only that is taken over, without
+     * dropping the connection: you may have changed the server since, and a password doesn't come back in memory here.
+     */
+    fun remember(s: NetServer, was: String) {
         awaitLoaded()
         synchronized(this) {
             val i = items.indexOfFirst { it.id == s.id }
             if (i < 0) return
-            // Locked meanwhile: a running operation still had the password, but it doesn't come back in memory here.
-            items[i] = if (lockedNow) s.copy(password = "", privateKey = "") else s
+            items[i] = items[i].withLearned(s, was) ?: return
             try { persist() } catch (_: java.io.IOException) {} // Kept in memory; saved with the next change.
         }
     }

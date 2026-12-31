@@ -117,7 +117,7 @@ class VfsRegistry(context: Context, private val servers: ServerStore) {
         // Never tried without the password or key that is saved but can't be opened.
         if (servers.asksAgain(s)) throw IOException(App.str(R.string.server_asks_again, s.title))
         // Facts learned while connecting (an SFTP host key) are saved without dropping the connection.
-        return remotes.getOrPut(serverId) { RemoteVfs.create(s) { learned -> servers.remember(learned) } }
+        return remotes.getOrPut(serverId) { RemoteVfs.create(s) { learned, was -> servers.remember(learned, was) } }
     }
 
     /** The server's file system only if it's connected now (doesn't start a connection). */

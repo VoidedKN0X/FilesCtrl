@@ -257,7 +257,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
         scope.launch {
             test = withContext(Dispatchers.IO) {
                 var learned: NetServer? = null
-                val v = RemoteVfs.create(s) { learned = it }
+                val v = RemoteVfs.create(s) { l, _ -> learned = l }
                 try {
                     val items = v.list("/")
                     val space = v.space("/")
