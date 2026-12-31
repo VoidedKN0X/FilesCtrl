@@ -44,6 +44,8 @@ import com.vknxworks.filesctrl.ui.components.CtrlTextField
 import com.vknxworks.filesctrl.ui.theme.CtrlColors
 import com.vknxworks.filesctrl.ui.theme.CtrlType
 
+private val COUNTS = 0..999_999
+
 /**
  * Renames the selected items in one go: find and replace, a name template with a counter, and upper or lower case.
  * The preview shows every new name; names that can't be used are marked and stop the rename until they're fixed.
@@ -57,7 +59,7 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
     var template by remember { mutableStateOf(RenameRules.NAME) }
     var start by remember { mutableStateOf("1") }
     var case by remember { mutableStateOf(RenameCase.Keep) }
-    val rules = RenameRules(find, replace, matchCase, template, start.toIntOrNull()?.coerceIn(0, 999_999) ?: 1, case)
+    val rules = RenameRules(find, replace, matchCase, template, typedNumber(start, COUNTS) ?: 1, case)
     val plan = remember(items, taken, rules) {
         BatchRename.plan(items.map { it.name }, items.map { it.isDir }, rules, taken) { Paths.validName(it) == null && Paths.isSafeName(it) }
     }
@@ -81,7 +83,7 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
                 )
                 Spacer(Modifier.height(6.dp))
                 CtrlTextField(
-                    start, { v -> start = v.filter { it.isDigit() }.take(6) }, label = { Text(stringResource(R.string.batch_start)) }, singleLine = true,
+                    start, { start = it.take(12) }, isError = numberWrong(start, COUNTS), label = { Text(stringResource(R.string.batch_start)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(6.dp))
@@ -125,7 +127,7 @@ fun BatchRenameDialog(items: List<FileEntry>, taken: Set<String>, onDismiss: () 
             }
         },
         confirmButton = {
-            TextButton(onClick = { onConfirm(items.mapIndexed { i, e -> e to plan[i].first }) }, enabled = changes > 0 && problems == 0) {
+            TextButton(onClick = { onConfirm(items.mapIndexed { i, e -> e to plan[i].first }) }, enabled = changes > 0 && problems == 0 && !numberWrong(start, COUNTS)) {
                 Text(stringResource(R.string.batch_rename_confirm, changes))
             }
         },

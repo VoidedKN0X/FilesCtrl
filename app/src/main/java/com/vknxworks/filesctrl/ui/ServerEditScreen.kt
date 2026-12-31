@@ -98,6 +98,10 @@ import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
 import com.vknxworks.filesctrl.ui.components.CtrlTextField
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
+private val PORTS = 0..65535
+private val SECONDS = 2..120
+private val IDS = 0..Int.MAX_VALUE
+
 private sealed interface TestResult {
     data object Running : TestResult
     data class Ok(val text: String) : TestResult
@@ -186,7 +190,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
         type = type,
         name = name.trim(),
         host = host.trim(),
-        port = port.toIntOrNull()?.coerceIn(0, 65535) ?: 0,
+        port = typedNumber(port, PORTS) ?: 0,
         path = path.trim().let { if (type == Proto.NFS) it.ifEmpty { "/" } else it },
         username = username.trim(),
         password = password,
@@ -202,11 +206,11 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
         // Kept only while this is plain-HTTP WebDAV; turning HTTPS back on forgets it.
         httpAcceptedHost = if (type == Proto.WEBDAV && !secure) httpOkHost.trim() else "",
         readOnly = readOnly,
-        timeoutSec = timeout.toIntOrNull()?.coerceIn(2, 120) ?: 10,
+        timeoutSec = typedNumber(timeout, SECONDS) ?: 10,
         version = version,
-        uid = uid.toIntOrNull() ?: 1000,
-        gid = gid.toIntOrNull() ?: 1000,
-        mountPort = mountPort.toIntOrNull()?.coerceIn(0, 65535) ?: 0,
+        uid = typedNumber(uid, IDS) ?: 1000,
+        gid = typedNumber(gid, IDS) ?: 1000,
+        mountPort = typedNumber(mountPort, PORTS) ?: 0,
         jumpId = if (type == Proto.SFTP) jumpId else "",
     )
 
@@ -287,7 +291,8 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
         }
     }
 
-    val valid = host.isNotBlank() && (type != Proto.NFS || (uid.toIntOrNull() != null && gid.toIntOrNull() != null)) &&
+    val valid = host.isNotBlank() && !numberWrong(port, PORTS) && !numberWrong(timeout, SECONDS) &&
+        (type != Proto.NFS || (typedNumber(uid, IDS) != null && typedNumber(gid, IDS) != null && !numberWrong(mountPort, PORTS))) &&
         (type != Proto.SMB || guest || username.isNotBlank())
     val hint = MaterialTheme.typography.bodySmall
     val hintColor = CtrlColors.Muted
@@ -309,7 +314,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                         else IconButton(enabled = host.isNotBlank(), onClick = {
                             exportsBusy = true
                             scope.launch {
-                                val mp = mountPort.toIntOrNull() ?: 0
+                                val mp = typedNumber(mountPort, PORTS) ?: 0
                                 exports = withContext(Dispatchers.IO) {
                                     try { NfsNative.exports(host.trim(), mp, 5)?.toList() } catch (_: Throwable) { null }
                                 }
@@ -405,7 +410,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     }
                 }
                 CtrlTextField(
-                    value = port, onValueChange = { port = it.filter(Char::isDigit).take(5) },
+                    value = port, onValueChange = { port = it.take(12) }, isError = numberWrong(port, PORTS),
                     label = { Text(stringResource(R.string.port)) },
                     placeholder = { Text(if (type == Proto.NFS) "auto" else type.port(secure).toString()) },
                     singleLine = true,
@@ -526,13 +531,13 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 Text(stringResource(R.string.auto_tries_nfsv3_first_then_nfsv4), style = hint, color = hintColor)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     CtrlTextField(
-                        value = uid, onValueChange = { uid = it.filter(Char::isDigit) },
+                        value = uid, onValueChange = { uid = it.take(12) }, isError = typedNumber(uid, IDS) == null,
                         label = { Text(stringResource(R.string.user_id_uid)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
                     )
                     CtrlTextField(
-                        value = gid, onValueChange = { gid = it.filter(Char::isDigit) },
+                        value = gid, onValueChange = { gid = it.take(12) }, isError = typedNumber(gid, IDS) == null,
                         label = { Text(stringResource(R.string.group_id_gid)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f),
@@ -632,7 +637,8 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.advanced))
             }
-            if (advanced) {
+            // A number that can't be used is never out of sight while it keeps Save off.
+            if (advanced || numberWrong(timeout, SECONDS) || (type == Proto.NFS && numberWrong(mountPort, PORTS))) {
                 if (type == Proto.SMB) {
                     CtrlTextField(
                         value = domain, onValueChange = { domain = it },
@@ -642,7 +648,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                 }
                 if (type == Proto.NFS) {
                     CtrlTextField(
-                        value = mountPort, onValueChange = { mountPort = it.filter(Char::isDigit).take(5) },
+                        value = mountPort, onValueChange = { mountPort = it.take(12) }, isError = numberWrong(mountPort, PORTS),
                         label = { Text(stringResource(R.string.mount_port_v3)) }, placeholder = { Text(stringResource(R.string.auto_lower)) }, singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.widthIn(max = 220.dp),
@@ -650,7 +656,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
                     Text(stringResource(R.string.set_the_port_above_and_this_one_for), style = hint, color = hintColor)
                 }
                 CtrlTextField(
-                    value = timeout, onValueChange = { timeout = it.filter(Char::isDigit).take(3) },
+                    value = timeout, onValueChange = { timeout = it.take(12) }, isError = numberWrong(timeout, SECONDS),
                     label = { Text(stringResource(R.string.timeout_seconds)) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.widthIn(max = 220.dp),
