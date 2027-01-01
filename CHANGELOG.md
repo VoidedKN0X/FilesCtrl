@@ -4,6 +4,25 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## 1.21.18 (2027-01-01)
+
+CHECKED
+
+**This is a security update.** It brings newer versions of the libraries that FilesCtrl uses to talk to servers and to open archives, with repairs for known flaws.
+
+### Security
+- **NFS:** a malicious server, or someone pretending to be your server, could make FilesCtrl stop or write into memory it had already given back while a file was read (libnfs 8.1.0, with three later repairs for wrong answers of a server).
+- **SFTP:** a malicious server could fill the phone's memory before you were signed in (sshj 0.50.0). Older servers still work: today's ciphers and keys are offered first, the older ones after them. Keys of the ECDSA kind now work too, both for servers and for signing in.
+- **RAR:** a damaged archive, or one unpacked with a wrong password, could look complete while a file in it was cut off or wrong (junrar 8.1.2). Now there is an error, and no half file is left.
+
+### New
+- **RAR5 archives open,** the kind WinRAR makes by default since version 5, also with a password.
+- An address can be pasted as a URL for every kind of server, such as `sftp://alice@nas.example.org/photos`, `smb://…`, `ftp://…`, `nfs://…` or `\\nas\photos`. Until now only WebDAV addresses were taken apart.
+
+### Fixed
+- A pasted WebDAV address with "%20" or another such code in it opened a folder of the wrong name.
+- Of a RAR archive in several parts, only the files that start in the first part are unpacked. FilesCtrl now says so, instead of leaving the others out without a word.
+
 ## 1.21.17 (2027-01-01)
 
 Checked before this release was published, with made-up files and made-up servers on a computer, with builds shrunk like the released one, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** without internet permission: a copy of a file of 500 MB ended in the middle, as with "Force stop", in 1.21.16 and in this version: 1.21.16 left a part of it under its real name; this version left only a ".filesctrl-part-…" file, which the next copy removed, and that copy was the same byte for byte; a text changed, saved and opened again; updated from 1.21.16 with the app lock on, where the PIN was kept; the lock turned off and on again, each with a restart; three panels at the bottom with the phone on its side, at the normal and the largest text size. **On an Android emulator:**
