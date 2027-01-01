@@ -156,7 +156,7 @@ dependencies {
     // Archives: browse, extract and create zip, 7z, rar, tar and compressed files.
     implementation("org.apache.commons:commons-compress:1.27.1")
     implementation("org.tukaani:xz:1.10") // xz, lzma and 7z's LZMA/LZMA2
-    implementation("com.github.luben:zstd-jni:1.5.6-9@aar") // Zstandard (.zst)
+    implementation("com.github.luben:zstd-jni:1.6.0-2@aar") // Zstandard (.zst)
     implementation("org.brotli:dec:0.1.2") // Brotli (.br)
     implementation("net.lingala.zip4j:zip4j:2.11.5") // zip with ZipCrypto/AES passwords
     implementation("com.github.junrar:junrar:8.1.2") // RAR
