@@ -26,7 +26,7 @@ Checked before this release was published, with made-up files and made-up server
 - A server that refuses such a name, or renaming, gets its files straight under their own names, as before.
 - **Many small files take longer to a server,** because each one is first written under that other name, looked at, and only then given its own. With 500 small files and a slow made-up server, copying took about a quarter longer, unpacking half as long again to SFTP and two and a half times as long to WebDAV. One large file needs only these few extra questions.
 - **A number is kept as you type it.** In a network location's port, time limit and IDs, in "Count from" of "Rename all…" and in "Go to offset", a point or comma was left out: 1.5 became 15. A number that can't be used is now marked, with the reason, and saving or renaming waits until it is right.
-- With large text or the phone on its side, a panel at the bottom that is almost as tall as the screen could stop reacting to taps and Back. Panels keep a fixed distance from the top now.
+- Panels at the bottom keep a fixed distance from the top now. In another Ctrl app, one that was almost as tall as the screen stopped reacting to taps and Back; in FilesCtrl that wasn't seen.
 - With the phone on its side, large text and the keyboard open, "Go to offset" and the text editor now show what you type: the title makes room while the keyboard is open.
 - When a name exists already, a tap on the words "Replace", "Keep both" or "Skip these" chooses it. Only the small circle did.
 
