@@ -6,7 +6,17 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## 1.21.17 (2027-01-01)
 
-CHECKED_LINE
+Checked before this release was published, with made-up files and made-up servers on a computer, with builds shrunk like the released one, and without a crash of FilesCtrl. **On a Samsung Galaxy S9,** without internet permission: a copy of a file of 500 MB ended in the middle, as with "Force stop", in 1.21.16 and in this version: 1.21.16 left a part of it under its real name; this version left only a ".filesctrl-part-…" file, which the next copy removed, and that copy was the same byte for byte; a text changed, saved and opened again; updated from 1.21.16 with the app lock on, where the PIN was kept; the lock turned off and on again, each with a restart; three panels at the bottom with the phone on its side, at the normal and the largest text size. **On an Android emulator:**
+- ended in the middle: a copy of a file and of a folder, a move to a made-up memory card, making a ZIP and a 7z file, and unpacking; then each of them again, whole, with the contents compared; also a TAR.GZ and a TAR.ZST file, read on a computer;
+- a made-up memory card that was full: a copy and a changed text were refused with a message, nothing was left behind and the old text was whole; with room again the text was saved;
+- a file with the same name put into the folder during a copy: it stayed as it was, and the copy got the next free name;
+- a text saved and opened again on the phone, in a vault, and on SFTP, WebDAV and SMB servers; ended in the middle of a slow save to SFTP and to WebDAV: the old text was whole; on SFTP a file kept its rights; a file in a folder where nothing new may be made was saved straight;
+- SFTP and WebDAV servers that refuse names that start with a dot: a copy, an unpacking and a changed text, all the same as the original;
+- 500 files of 2 to 3 KB, a server that waits 30 ms before each answer, three runs each, 1.21.16 and this version in turns, in seconds: copying to SFTP 78.5, 79.2 and 79.1 before, 94.4, 96.5 and 96.4 now; unpacking to SFTP 63.5, 63.4 and 63.8 before, 94.2, 95.9 and 95.5 now; copying to WebDAV 40.2, 39.2 and 39.5 before, 50.9, 49.0 and 49.4 now; unpacking to WebDAV 20.1, 20.1 and 19.7 before, 51.7, 50.7 and 50.3 now;
+- numbers with a point or a comma, too large ones, words and empty fields typed key by key in a network location and in "Rename all…", in 1.21.16 and in this version, saved and still right after a restart;
+- every field with the keyboard open, in English upright and on its side, and in German with the largest text on its side.
+
+**Not tried:** NFS, a cloud, a real server, storage that is really full, and a real finger.
 
 ### Fixed
 - **A copy that is cut off no longer leaves half a file that looks finished.** When FilesCtrl was ended in the middle of a copy, a move, an unpacking, or while making an archive or saving a file from another app (by Android, by "Force stop" or by an empty battery), the half file had the real name. Now a new file is called ".filesctrl-part-…" until it is whole, and gets its name then.
@@ -14,7 +24,7 @@ CHECKED_LINE
 - When a file with the same name turns up in the folder while yours is still being copied, it isn't overwritten: yours gets the next free name, and FilesCtrl says so. If you chose "Replace", yours takes its place, as before.
 - **Saving a changed text no longer writes over the old one while it is being saved.** The new text is written next to it and takes its place when it is whole. When FilesCtrl is ended meanwhile, or there is no room, the old text is still there.
 - A server that refuses such a name, or renaming, gets its files straight under their own names, as before.
-- Copying or unpacking many small files to an SFTP server takes somewhat longer, because each file is first written under that other name and only shown when it is whole.
+- **Many small files take longer to a server,** because each one is first written under that other name, looked at, and only then given its own. With 500 small files and a slow made-up server, copying took about a quarter longer, unpacking half as long again to SFTP and two and a half times as long to WebDAV. One large file needs only these few extra questions.
 - **A number is kept as you type it.** In a network location's port, time limit and IDs, in "Count from" of "Rename all…" and in "Go to offset", a point or comma was left out: 1.5 became 15. A number that can't be used is now marked, with the reason, and saving or renaming waits until it is right.
 - With large text or the phone on its side, a panel at the bottom that is almost as tall as the screen could stop reacting to taps and Back. Panels keep a fixed distance from the top now.
 - With the phone on its side, large text and the keyboard open, "Go to offset" and the text editor now show what you type: the title makes room while the keyboard is open.
