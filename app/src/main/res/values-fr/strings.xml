@@ -73,7 +73,10 @@
     <string name="wrong_password_for_this_archive">Mot de passe incorrect pour cette archive</string>
     <string name="this_archive_is_password_protected">Cette archive est protégée par mot de passe</string>
     <string name="compressed_file">Fichier compressé %1$s</string>
-    <string name="rar5_archives_can_t_be_opened_yet">Les archives RAR5 ne peuvent pas encore être ouvertes. Seules les anciennes archives RAR (RAR4) sont prises en charge.</string>
+    <string name="rar_damaged">Cette archive RAR est endommagée, ou il en manque une partie</string>
+    <string name="rar_damaged_some_missing">Cette archive RAR est endommagée : des fichiers peuvent manquer ou avoir un mauvais nom. Le contenu des fichiers extraits est correct.</string>
+    <string name="rar_in_parts">Seuls les fichiers qui commencent dans la première partie de cette archive RAR ont été extraits. FilesCtrl ne peut pas extraire ceux qui commencent dans les autres parties.</string>
+    <string name="rar_needs_more_memory">L\'extraction de ce fichier demande plus de mémoire que le téléphone n\'en a pour cela</string>
     <string name="isn_t_an_archive_filesctrl_can_open">%1$s n\'est pas une archive que FilesCtrl peut ouvrir</string>
     <string name="couldn_t_read_the_zip">Impossible de lire le zip : %1$s</string>
     <string name="this_rar_archive_uses_encryption">Cette archive RAR utilise un chiffrement que FilesCtrl ne peut pas lire</string>

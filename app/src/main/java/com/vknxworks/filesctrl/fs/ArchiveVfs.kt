@@ -1,8 +1,10 @@
 package com.vknxworks.filesctrl.fs
 
 import com.github.junrar.Archive
+import com.github.junrar.ArchiveOptions
 import com.github.junrar.exception.UnsupportedRarEncryptedException
-import com.github.junrar.exception.UnsupportedRarV5Exception
+import com.github.junrar.exception.WrongPasswordException
+import com.github.junrar.rarfile.FileHeader
 import org.apache.commons.compress.PasswordRequiredException
 import org.apache.commons.compress.archivers.ArchiveEntry
 import org.apache.commons.compress.archivers.ArchiveInputStream
@@ -36,7 +38,7 @@ interface ArchiveSource {
 }
 
 /**
- * Any archive as a read-only folder tree: zip (with ZipCrypto/AES passwords), 7z (with passwords), rar (RAR4),
+ * Any archive as a read-only folder tree: zip (with ZipCrypto/AES passwords), 7z (with passwords), rar,
  * tar, cpio and ar, plain or compressed with gzip, bzip2, xz, lzma, zstd, lz4, brotli, snappy or Unix compress,
  * and single compressed files (.gz, .xz, ... of something that isn't an archive), which show as one file inside.
  *
@@ -142,9 +144,12 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
                     }
                 }
                 Format.RAR -> withRar { r ->
+                    // A damaged archive of which nothing can be read must not look like an empty one.
+                    if (r.fileHeaders.isEmpty() && !headersRight(r)) throw damagedRar()
                     if (r.isPasswordProtected && password == null) throw ArchivePasswordException(false)
                     for (h in r.fileHeaders) {
-                        add(h.fileName, h.isDirectory, h.fullUnpackSize, h.mTime?.time ?: 0, if (h.isDirectory) 0x41ED else 0x81A4)
+                        add(h.fileName, h.isDirectory, if (h.isUnpSizeUnknown) 0 else h.fullUnpackSize, h.mTime?.time ?: 0,
+                            if (h.isDirectory) 0x41ED else if (h.redirection != null) 0xA1A4 else 0x81A4, isLink = h.redirection != null)
                     }
                 }
                 Format.STREAM -> streamEntries { e, _ ->
@@ -179,7 +184,6 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
             when {
                 starts(0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C) -> { format = Format.SEVENZ; return }
                 starts(0x52, 0x61, 0x72, 0x21, 0x1A, 0x07) -> {
-                    if (n >= 7 && head[6] == 0x01.toByte()) throw IOException(App.str(R.string.rar5_archives_can_t_be_opened_yet))
                     format = Format.RAR; return
                 }
                 starts(0x50, 0x4B, 0x03, 0x04) || starts(0x50, 0x4B, 0x05, 0x06) || starts(0x50, 0x4B, 0x07, 0x08) -> { format = Format.ZIP; return }
@@ -285,20 +289,76 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
     }
 
     private fun openRar(): Archive = try {
-        Archive(source.localFile(), password?.let { String(it) })
-    } catch (e: UnsupportedRarV5Exception) {
-        throw IOException(App.str(R.string.rar5_archives_can_t_be_opened_yet))
+        // What unpacking may keep in memory: the archive itself says how much it wants, up to gigabytes.
+        val options = ArchiveOptions.builder().maxDictionarySize(Runtime.getRuntime().maxMemory() / 2)
+        password?.let { options.password(it) }
+        Archive(source.localFile(), options.build())
     } catch (e: UnsupportedRarEncryptedException) {
         throw IOException(App.str(R.string.this_rar_archive_uses_encryption))
     } catch (e: com.github.junrar.exception.RarException) {
         val m = e.message.orEmpty()
-        throw if (m.contains("password", true) || m.contains("crypt", true)) ArchivePasswordException(password != null)
-        else IOException(App.str(R.string.couldn_t_read_the_rar_archive, m.ifBlank { e.javaClass.simpleName }))
+        throw if (e is WrongPasswordException || m.contains("password", true) || m.contains("crypt", true)) ArchivePasswordException(password != null)
+        else IOException(App.str(R.string.couldn_t_read_the_rar_archive, m.ifBlank { e.javaClass.simpleName }), e)
     }
 
     private inline fun <T> withRar(block: (Archive) -> T): T {
         val r = openRar()
-        try { return block(r) } finally { try { r.close() } catch (_: Exception) {} }
+        try { return block(r) } catch (e: com.github.junrar.exception.RarException) { throw damagedRar(e) } finally { try { r.close() } catch (_: Exception) {} }
+    }
+
+    private fun damagedRar(cause: Throwable? = null) = IOException(App.str(R.string.rar_damaged), cause)
+
+    /**
+     * False when the list of files in this RAR can't be trusted: a header (the name, size and place of a file) is damaged, or a
+     * RAR5 stops without the block that ends each one, so it was cut off. junrar 8.1.2 works the checksum of a RAR5 header out, but
+     * doesn't pass a wrong one on for the header of a file, so a file would come out with a wrong name and no word about it.
+     */
+    private fun headersRight(r: Archive): Boolean {
+        if (r.hasBrokenHeaders()) return false
+        if (r.format != com.github.junrar.RarFormat.RAR50) return true
+        if (r.headers.none { it is com.github.junrar.rarfile.rar5.Rar5BaseBlock && it.rar5Type == com.github.junrar.rarfile.rar5.Rar5BlockType.ENDARC }) return false
+        if (r.isEncrypted) return true // Their headers are checked by junrar.
+        java.io.RandomAccessFile(source.localFile(), "r").use { f ->
+            for (h in r.headers) {
+                f.seek(h.positionInFile)
+                val start = ByteArray(7)
+                f.readFully(start)
+                var size = 0
+                var n = 4
+                while (n < 7) { val b = start[n].toInt(); size = size or ((b and 0x7F) shl (7 * (n - 4))); n++; if (b and 0x80 == 0) break }
+                val body = ByteArray(n - 4 + size)
+                f.seek(h.positionInFile + 4)
+                f.readFully(body)
+                val sum = java.util.zip.CRC32().apply { update(body) }.value.toInt()
+                if (sum != java.nio.ByteBuffer.wrap(start, 0, 4).order(java.nio.ByteOrder.LITTLE_ENDIAN).int) return false
+            }
+        }
+        return true
+    }
+
+    /** True when the part that is open says that another part follows. */
+    private fun goesOn(r: Archive) = r.headers.any {
+        (it is com.github.junrar.rarfile.rar5.Rar5MainHeader && it.isNextVolume) ||
+            (it is com.github.junrar.rarfile.EndArcHeader && it.flags.toInt() and 1 != 0)
+    }
+
+    /**
+     * The data of one file in a RAR. Its checksum is only known to be right at the very end, so an error there means that
+     * everything read so far can't be trusted: it is passed on, and whoever writes the file gives it up.
+     */
+    private fun rarStream(r: Archive, h: FileHeader): InputStream = object : FilterInputStream(r.getInputStream(h)) {
+        private fun why(e: IOException): IOException {
+            var c: Throwable? = e.cause ?: return e
+            while (c != null) {
+                if (c is WrongPasswordException) return ArchivePasswordException(password != null)
+                if (c is com.github.junrar.exception.UnsupportedDictionarySizeException || c is OutOfMemoryError) return IOException(App.str(R.string.rar_needs_more_memory), e)
+                c = c.cause
+            }
+            // A wrong password that the archive itself doesn't notice unpacks to garbage, which the checksum finds.
+            return if (h.isEncrypted) ArchivePasswordException(password != null) else damagedRar(e)
+        }
+        override fun read(): Int = try { super.read() } catch (e: IOException) { throw why(e) }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = try { super.read(b, off, len) } catch (e: IOException) { throw why(e) }
     }
 
     /** One pass over a stream archive; [block] returns false to stop. */
@@ -368,7 +428,7 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
                 val r = openRar()
                 try {
                     val h = r.fileHeaders.firstOrNull { it.fileName == key } ?: throw FileNotFoundException(App.str(R.string.not_found, path))
-                    val s = r.getInputStream(h)
+                    val s = rarStream(r, h)
                     object : FilterInputStream(s) {
                         override fun close() { try { super.close() } finally { r.close() } }
                     }
@@ -439,11 +499,17 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
                 }
             }
             Format.RAR -> withRar { r ->
+                val right = headersRight(r)
                 for (h in r.fileHeaders) {
                     val n = nodeFor(h.fileName) ?: continue
+                    if (h.redirection != null) { skippedLinks++; continue } // As in a tar: a link isn't recreated.
                     if (n.isDir) { block(entry(n), null); continue }
-                    r.getInputStream(h).use { s -> block(entry(n), s) }
+                    rarStream(r, h).use { s -> block(entry(n), s) }
                 }
+                // What could be unpacked is good and stays, but the archive must not look complete when it isn't.
+                if (!right || r.hasBrokenHeaders()) throw IOException(App.str(R.string.rar_damaged_some_missing))
+                // The last file can go on in the next part, which is then the one open now.
+                if (r.fileHeaders.any { !it.isSplitBefore && it.fileName !in byKey } || goesOn(r)) throw IOException(App.str(R.string.rar_in_parts))
             }
             Format.STREAM -> streamEntries { e, ais ->
                 val n = nodeFor(e.name)

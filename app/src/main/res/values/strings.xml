@@ -123,7 +123,10 @@
     <string name="wrong_password_for_this_archive">Wrong password for this archive</string>
     <string name="this_archive_is_password_protected">This archive is password-protected</string>
     <string name="compressed_file">%1$s compressed file</string>
-    <string name="rar5_archives_can_t_be_opened_yet">RAR5 archives can\'t be opened yet. Only older RAR (RAR4) archives are supported.</string>
+    <string name="rar_damaged">This RAR archive is damaged, or a part of it is missing</string>
+    <string name="rar_damaged_some_missing">This RAR archive is damaged: files can be missing from it or have a wrong name. What the unpacked files hold is right.</string>
+    <string name="rar_in_parts">Only files that start in the first part of this RAR archive were unpacked. FilesCtrl can\'t unpack the files that start in its other parts.</string>
+    <string name="rar_needs_more_memory">Unpacking this file needs more memory than the phone has for it</string>
     <string name="isn_t_an_archive_filesctrl_can_open">%1$s isn\'t an archive FilesCtrl can open</string>
     <string name="couldn_t_read_the_zip">Couldn\'t read the zip: %1$s</string>
     <string name="this_rar_archive_uses_encryption">This RAR archive uses encryption FilesCtrl can\'t read</string>

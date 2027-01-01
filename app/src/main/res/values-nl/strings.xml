@@ -112,7 +112,10 @@
     <string name="wrong_password_for_this_archive">Verkeerd wachtwoord voor dit archief</string>
     <string name="this_archive_is_password_protected">Dit archief is beveiligd met een wachtwoord</string>
     <string name="compressed_file">%1$s-gecomprimeerd bestand</string>
-    <string name="rar5_archives_can_t_be_opened_yet">RAR5-archieven kunnen nog niet geopend worden. Alleen oudere RAR-archieven (RAR4) worden ondersteund.</string>
+    <string name="rar_damaged">Dit RAR-archief is beschadigd, of er ontbreekt een deel van</string>
+    <string name="rar_damaged_some_missing">Dit RAR-archief is beschadigd: er kunnen bestanden ontbreken of een verkeerde naam hebben. De inhoud van de uitgepakte bestanden klopt.</string>
+    <string name="rar_in_parts">Alleen bestanden die in het eerste deel van dit RAR-archief beginnen, zijn uitgepakt. Bestanden die in de andere delen beginnen, kan FilesCtrl niet uitpakken.</string>
+    <string name="rar_needs_more_memory">Om dit bestand uit te pakken is meer geheugen nodig dan de telefoon ervoor heeft</string>
     <string name="isn_t_an_archive_filesctrl_can_open">%1$s is geen archief dat FilesCtrl kan openen</string>
     <string name="couldn_t_read_the_zip">De zip kon niet gelezen worden: %1$s</string>
     <string name="this_rar_archive_uses_encryption">Dit RAR-archief gebruikt versleuteling die FilesCtrl niet kan lezen</string>

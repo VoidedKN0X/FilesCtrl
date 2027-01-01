@@ -156,12 +156,88 @@ class ArchiveTest {
         println("rar4: ${v.formatLabel} OK")
     }
 
-    @Test fun rar5IsReportedClearly() {
-        val f = File(dir, "rar5.rar")
-        javaClass.getResourceAsStream("/archives/rar5-solid.rar")!!.use { i -> f.outputStream().use { i.copyTo(it) } }
-        try { vfs(f).list("/"); fail("RAR5 opened") } catch (e: java.io.IOException) {
-            assertTrue(e.message, e.message.orEmpty().contains("RAR5"))
+    /** What [v] holds, read the way extracting does it. */
+    private fun unpacked(v: ArchiveVfs) = LinkedHashMap<String, String>().also { m -> v.forEachEntry { e, s -> if (s != null) m[e.path] = s.readBytes().decodeToString() } }
+    private fun sha(b: ByteArray) = java.security.MessageDigest.getInstance("SHA-256").digest(b).joinToString("") { "%02x".format(it) }
+    private fun refused(what: () -> Unit): java.io.IOException = try { what(); throw AssertionError("not refused") } catch (e: java.io.IOException) { e }
+    private val nine = (1..9).associate { "/file$it.txt" to "file$it\n" }
+
+    @Test fun rarSolid() {
+        for (name in listOf("rar4-solid.rar", "rar5-solid.rar")) {
+            val v = vfs(sample(name))
+            assertEquals(name, nine, unpacked(v))
+            // One file out of the middle, and then an earlier one.
+            assertEquals("file7\n", v.openRead("/file7.txt").use { it.readBytes() }.decodeToString())
+            assertEquals("file2\n", v.openRead("/file2.txt").use { it.readBytes() }.decodeToString())
         }
+    }
+
+    @Test fun rarPasswords() {
+        for (name in listOf("rar4-password.rar", "rar5-password.rar", "rar5-hidden-names.rar")) {
+            val f = sample(name)
+            assertFalse(name, (refused { vfs(f).list("/") } as ArchivePasswordException).wrong)
+            val wrong = refused { vfs(f, "wrong").let { v -> v.openRead(v.list("/").single().path).use { it.readBytes() } } }
+            assertTrue("$name: $wrong", (wrong as ArchivePasswordException).wrong)
+            assertTrue("$name, all", (refused { unpacked(vfs(f, "wrong")) } as ArchivePasswordException).wrong)
+            val v = vfs(f, "junrar")
+            val data = v.openRead(v.list("/").single().path).use { it.readBytes() }
+            if (name.startsWith("rar4")) assertEquals("file1\n", data.decodeToString())
+            else assertEquals(name, "ae9df0480568cad2c176c7a0cb228a0676ce927a3fbc7df80ae324edc7bf24b0", sha(data))
+        }
+    }
+
+    /**
+     * Each byte of an archive changed once, and the archive cut off at each length: either everything in it is read, and is
+     * right, or there is an error. It never looks complete when it isn't, and no file with other contents is handed over whole.
+     */
+    @Test fun damagedRarNeverLooksComplete() {
+        val quiet = ArrayList<String>()
+        for (name in listOf("rar4-solid.rar", "rar5-solid.rar")) {
+            val good = sample(name).readBytes()
+            val f = File(dir, "damaged-$name")
+            fun look(what: String, bytes: ByteArray) {
+                f.writeBytes(bytes)
+                val got = LinkedHashMap<String, String>()
+                val error = try { vfs(f).forEachEntry { e, s -> if (s != null) got[e.path] = s.readBytes().decodeToString() }; null } catch (e: java.io.IOException) { e }
+                for ((path, t) in got) if (path in nine && nine[path] != t) quiet += "$name $what: $path is \"$t\""
+                if (error == null && got != nine) quiet += "$name $what: no error, ${got.size} files ${got.keys - nine.keys}"
+            }
+            for (i in good.indices) look("byte $i", good.clone().also { it[i] = (it[i].toInt() xor 0x55).toByte() })
+            for (n in good.indices) look("cut at $n", good.copyOf(n))
+        }
+        // An older RAR cut off exactly between two files is a whole archive with fewer files: nothing in it says more should follow,
+        // and unrar calls it good as well.
+        val between = quiet.filter { Regex("rar4-solid.rar cut at \\d+: no error, [0-8] files \\[]").matches(it) }
+        assertEquals(between.joinToString("\n"), 9, between.size)
+        assertEquals((quiet - between.toSet()).joinToString("\n"), 9, quiet.size)
+    }
+
+    @Test fun rarLinksAreLeftOut() {
+        val v = vfs(sample("rar5-links.rar"))
+        val got = unpacked(v)
+        assertEquals(setOf("/file.txt", "/sub/inner.txt", "/copy-a.bin"), got.keys)
+        assertTrue("${v.skippedLinks}", v.skippedLinks >= 3)
+        assertTrue(v.stat("/link-flat").isLink)
+    }
+
+    @Test fun rarInParts() {
+        val one = sample("parts.part1.rar")
+        // Only the first part is there: what goes on in the next one isn't handed over as if it were whole.
+        val got = ArrayList<String>()
+        val e1 = refused { vfs(one).forEachEntry { e, s -> if (s != null) { s.readBytes(); got += e.name } } }
+        assertFalse("$got: $e1", e1 is ArchivePasswordException)
+        sample("parts.part2.rar"); sample("parts.part3.rar")
+        got.clear()
+        val v = vfs(one)
+        val e2 = refused { v.forEachEntry { e, s -> if (s != null) { assertEquals(e.name, e.size, s.readBytes().size.toLong()); got += e.name } } }
+        assertEquals(v.list("/").map { it.name }.toSet(), got.toSet())
+        assertTrue("$got: $e2", got.size >= 4)
+    }
+
+    @Test fun rarThatWantsTooMuchMemory() {
+        val v = vfs(sample("rar5-1gb-claim.rar"))
+        val e = refused { v.openRead(v.list("/").single().path).use { it.readBytes() } }
+        assertTrue("$e / ${e.cause?.cause}", generateSequence<Throwable>(e) { it.cause }.any { it is com.github.junrar.exception.UnsupportedDictionarySizeException })
     }
 
     private fun sample(name: String) = File(dir, name).also { f -> javaClass.getResourceAsStream("/archives/$name")!!.use { i -> f.outputStream().use { i.copyTo(it) } } }
