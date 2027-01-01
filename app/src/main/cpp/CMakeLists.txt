@@ -6,13 +6,15 @@ include(FetchContent)
 FetchContent_Declare(
     libnfs
     GIT_REPOSITORY https://github.com/sahlberg/libnfs.git
-    # Pinned to an exact commit (a tag can be moved). This is libnfs 8.0.0 plus the upstream fix that makes
-    # the XDR decoder enforce size limits ("ZDR: enforce the maxsize bound"); without it a malicious server
-    # could overflow fixed-size buffers such as NFSv4 file handles.
-    GIT_TAG 7613236464317bee2d9636f087f995148de4db27
+    # Pinned to an exact commit (a tag can be moved): libnfs 8.1.0. A server can no longer write into freed memory
+    # or past the end of a buffer through a READ reply. Not 8.0.1: its branch lacks "ZDR: enforce the maxsize
+    # bound", without which a malicious server could overflow fixed-size buffers such as NFSv4 file handles.
+    GIT_TAG 5c48d277783073a1be5aa3ce8ff1ca9a690c20a0
 )
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(ENABLE_TLS OFF CACHE STRING "" FORCE)
+set(ENABLE_KRB5 OFF CACHE STRING "" FORCE)
+set(ENABLE_RDMA OFF CACHE STRING "" FORCE)
 set(ENABLE_TESTS OFF CACHE BOOL "" FORCE)
 set(ENABLE_UTILS OFF CACHE BOOL "" FORCE)
 set(ENABLE_EXAMPLES OFF CACHE BOOL "" FORCE)
