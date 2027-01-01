@@ -1,6 +1,7 @@
 package com.vknxworks.filesctrl.ui.components
 import android.view.WindowManager
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
@@ -873,6 +874,12 @@ fun ExposedDropdownMenuBoxScope.CtrlExposedDropdownMenu(
         content = content,
     )
 }
+
+/** The keyboard is open on a phone on its side: there is room for a page's title or for the field under it, not for both. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun keyboardOnItsSide(): Boolean =
+    WindowInsets.isImeVisible && with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp() < 480.dp }
 
 /**
  * The room above a panel. Without it, a panel pads its own top by how near it is to the edge, which changes its height,

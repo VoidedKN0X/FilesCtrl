@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -86,6 +87,7 @@ import com.vknxworks.filesctrl.ui.Fmt
 import com.vknxworks.filesctrl.ui.components.CtrlBackBar
 import com.vknxworks.filesctrl.ui.components.CtrlSquareButton
 import com.vknxworks.filesctrl.ui.components.CtrlTextField
+import com.vknxworks.filesctrl.ui.components.keyboardOnItsSide
 import com.vknxworks.filesctrl.ui.contentUri
 import com.vknxworks.filesctrl.ui.theme.CtrlColors
 import com.vknxworks.filesctrl.ui.theme.CtrlType
@@ -134,7 +136,8 @@ private fun rememberEntry(loc: Location): Pair<FileEntry?, String?> {
 @Composable
 private fun ViewerFrame(title: String, subtitle: String?, onBack: () -> Unit, content: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) {
     Column(Modifier.fillMaxSize().pulseBackground()) {
-        CtrlBackBar(title, onBack = onBack, backDescription = stringResource(R.string.back), subtitle = subtitle)
+        if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding())
+        else CtrlBackBar(title, onBack = onBack, backDescription = stringResource(R.string.back), subtitle = subtitle)
         Box(Modifier.weight(1f).fillMaxWidth(), content = content)
     }
 }

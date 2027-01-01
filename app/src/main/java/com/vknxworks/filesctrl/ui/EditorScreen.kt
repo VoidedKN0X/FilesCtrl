@@ -11,6 +11,10 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
+import com.vknxworks.filesctrl.ui.components.keyboardOnItsSide
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -307,7 +311,9 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
         containerColor = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground,
         modifier = Modifier.pulseBackground(),
         topBar = {
-            CtrlBackBar(
+            // On its side with the keyboard open the title would leave no room for the text; it comes back with the keyboard closed.
+            if (keyboardOnItsSide()) Spacer(Modifier.statusBarsPadding())
+            else CtrlBackBar(
                 title = (if (dirty) "• " else "") + source.name,
                 subtitle = listOf(source.subtitle, if (text != null) encoding.label else "").filter { it.isNotBlank() }.joinToString(App.str(R.string.list_separator)),
                 onBack = { if (dirty) askDiscard = true else onBack() },
@@ -334,7 +340,7 @@ fun EditorScreen(source: TextSource, onBack: () -> Unit) {
             )
         },
     ) { pad ->
-        Box(Modifier.padding(pad).fillMaxSize().imePadding()) {
+        Box(Modifier.padding(pad).consumeWindowInsets(pad).fillMaxSize().imePadding()) {
             val t = text
             when {
                 error != null -> Text(

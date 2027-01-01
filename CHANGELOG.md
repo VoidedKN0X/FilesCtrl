@@ -17,6 +17,7 @@ CHECKED_LINE
 - Copying or unpacking many small files to an SFTP server takes somewhat longer, because each file is first written under that other name and only shown when it is whole.
 - **A number is kept as you type it.** In a network location's port, time limit and IDs, in "Count from" of "Rename all…" and in "Go to offset", a point or comma was left out: 1.5 became 15. A number that can't be used is now marked, with the reason, and saving or renaming waits until it is right.
 - With large text or the phone on its side, a panel at the bottom that is almost as tall as the screen could stop reacting to taps and Back. Panels keep a fixed distance from the top now.
+- With the phone on its side, large text and the keyboard open, "Go to offset" and the text editor now show what you type: the title makes room while the keyboard is open.
 - When a name exists already, a tap on the words "Replace", "Keep both" or "Skip these" chooses it. Only the small circle did.
 
 ## 1.21.16 (2026-12-31)
