@@ -20,8 +20,10 @@ CHECKED
 - An address can be pasted as a URL for every kind of server, such as `sftp://alice@nas.example.org/photos`, `smb://…`, `ftp://…`, `nfs://…` or `\\nas\photos`. Until now only WebDAV addresses were taken apart.
 
 ### Fixed
+- **A folder with a link that leads back to itself opens on NFS 4 servers.** FilesCtrl kept waiting there without end. Now the folder is shown, and such a link says what is wrong with it when you open it.
 - A pasted WebDAV address with "%20" or another such code in it opened a folder of the wrong name.
 - Of a RAR archive in several parts, only the files that start in the first part are unpacked. FilesCtrl now says so, instead of leaving the others out without a word.
+- A cpio archive with a name such as "Grüße" in it opens. Until now it ended in an error.
 
 ## 1.21.17 (2027-01-01)
 

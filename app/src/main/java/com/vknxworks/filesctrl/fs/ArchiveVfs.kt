@@ -361,11 +361,15 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
         override fun read(b: ByteArray, off: Int, len: Int): Int = try { super.read(b, off, len) } catch (e: IOException) { throw why(e) }
     }
 
+    /** Names in a cpio archive are read as UTF-8, like those in a tar file; the library expects plain ASCII and fails at the first "ü". */
+    private fun entriesIn(raw: InputStream): ArchiveInputStream<out ArchiveEntry> =
+        ArchiveStreamFactory(if (archiver == ArchiveStreamFactory.CPIO) "UTF-8" else null).createArchiveInputStream(archiver!!, raw)
+
     /** One pass over a stream archive; [block] returns false to stop. */
     private fun streamEntries(block: (ArchiveEntry, ArchiveInputStream<out ArchiveEntry>) -> Boolean) {
         val outer = BufferedInputStream(source.openStream(), 64 * 1024)
         val raw: InputStream = compressor?.let { BufferedInputStream(CompressorStreamFactory().createCompressorInputStream(it, outer, true), 64 * 1024) } ?: outer
-        val ais = ArchiveStreamFactory().createArchiveInputStream<ArchiveInputStream<out ArchiveEntry>>(archiver!!, raw)
+        val ais = entriesIn(raw)
         ais.use {
             while (true) {
                 val e = ais.nextEntry ?: break
@@ -438,7 +442,7 @@ class ArchiveVfs(override val id: String, private val source: ArchiveSource) : V
                 // Stream formats have no index on disk: read up to the entry and hand out its data.
                 val outer = BufferedInputStream(source.openStream(), 64 * 1024)
                 val raw: InputStream = compressor?.let { BufferedInputStream(CompressorStreamFactory().createCompressorInputStream(it, outer, true), 64 * 1024) } ?: outer
-                val ais = ArchiveStreamFactory().createArchiveInputStream<ArchiveInputStream<out ArchiveEntry>>(archiver!!, raw)
+                val ais = entriesIn(raw)
                 try {
                     while (true) {
                         val e = ais.nextEntry ?: throw FileNotFoundException(App.str(R.string.not_found, path))

@@ -112,6 +112,17 @@ class ArchiveTest {
         checkTree(vfs(f), "tar.bz2")
     }
 
+    @Test fun cpioWithNamesBeyondAscii() {
+        val f = File(dir, "names.cpio")
+        org.apache.commons.compress.archivers.cpio.CpioArchiveOutputStream(f.outputStream(), "UTF-8").use { o ->
+            for ((n, t) in listOf("plain.txt" to "one", "Grüße/日本.txt" to "two")) {
+                o.putArchiveEntry(org.apache.commons.compress.archivers.cpio.CpioArchiveEntry(n).also { it.size = t.length.toLong(); it.mode = 0x81A4 })
+                o.write(t.toByteArray()); o.closeArchiveEntry()
+            }
+        }
+        assertEquals(mapOf("/plain.txt" to "one", "/Grüße/日本.txt" to "two"), unpacked(vfs(f)).toMap())
+    }
+
     @Test fun misnamedArchiveIsDetectedByContent() {
         val f = File(dir, "really-a-zip.dat"); write(ZipSink(f.outputStream())); checkTree(vfs(f), "misnamed zip")
     }
