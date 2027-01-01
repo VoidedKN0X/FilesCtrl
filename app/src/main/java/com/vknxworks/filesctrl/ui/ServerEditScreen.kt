@@ -96,7 +96,6 @@ import com.vknxworks.filesctrl.ui.theme.CtrlFonts
 import com.vknxworks.filesctrl.ui.theme.CtrlShapes
 import com.vknxworks.filesctrl.ui.components.CtrlAlertDialog
 import com.vknxworks.filesctrl.ui.components.CtrlTextField
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 private val PORTS = 0..65535
 private val SECONDS = 2..120
@@ -215,20 +214,16 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     )
 
     /**
-     * WebDAV: an address typed or pasted as a URL ("http://nas:8080/dav") sets HTTPS on or off, the port and
-     * the path from it. Without a scheme nothing changes (new WebDAV servers use HTTPS).
+     * An address typed or pasted as a URL ("http://nas:8080/dav", "sftp://alice@nas", "\\nas\photos") fills in the other
+     * fields from it: HTTPS on or off and the port always, the folder and the username only where nothing was typed.
      */
     fun normalizeAddress() {
-        if (type != Proto.WEBDAV) return
-        val raw = host.trim()
-        val lower = raw.lowercase()
-        if (!lower.startsWith("http://") && !lower.startsWith("https://")) return
-        val u = raw.toHttpUrlOrNull() ?: return
-        secure = u.isHttps
-        host = u.host
-        val explicitPort = Regex("^[a-zA-Z]+://[^/?#]*:(\\d+)").find(raw) != null
-        if (explicitPort) port = u.port.toString()
-        if (u.encodedPath != "/" && path.isBlank()) path = u.encodedPath.trimEnd('/')
+        val a = com.vknxworks.filesctrl.fs.TypedAddress.of(host, type) ?: return
+        host = a.host
+        a.secure?.let { secure = it }
+        if (a.port > 0) port = a.port.toString()
+        if (path.isBlank()) path = a.path
+        if (username.isBlank()) username = a.username
     }
 
     /**
@@ -312,6 +307,7 @@ fun ServerEditScreen(serverId: String?, onDone: (openId: String?) -> Unit) {
     val exportTrailing: (@Composable () -> Unit)? = if (type != Proto.NFS) null else { {
                         if (exportsBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         else IconButton(enabled = host.isNotBlank(), onClick = {
+                            normalizeAddress()
                             exportsBusy = true
                             scope.launch {
                                 val mp = typedNumber(mountPort, PORTS) ?: 0
