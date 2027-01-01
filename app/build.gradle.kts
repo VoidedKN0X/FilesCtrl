@@ -147,11 +147,11 @@ dependencies {
     // Network file systems (NFS is native, via libnfs).
     implementation("com.hierynomus:smbj:0.13.0")
     implementation("com.rapid7.client:dcerpc:0.12.13") // SMB share listing
-    implementation("com.hierynomus:sshj:0.40.0")
+    implementation("com.hierynomus:sshj:0.50.0")
     implementation("commons-net:commons-net:3.11.1")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("org.bouncycastle:bcprov-jdk18on:1.86")
-    implementation("org.bouncycastle:bcpkix-jdk18on:1.86")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.87")
+    implementation("org.bouncycastle:bcpkix-jdk18on:1.87")
 
     // Archives: browse, extract and create zip, 7z, rar (RAR4), tar and compressed files.
     implementation("org.apache.commons:commons-compress:1.27.1")

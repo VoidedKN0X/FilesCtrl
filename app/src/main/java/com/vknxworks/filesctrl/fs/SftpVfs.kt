@@ -2,9 +2,12 @@ package com.vknxworks.filesctrl.fs
 
 import com.vknxworks.filesctrl.data.NetServer
 import com.vknxworks.filesctrl.data.Proto
+import com.hierynomus.sshj.key.KeyAlgorithms
 import net.schmizz.sshj.DefaultConfig
 import net.schmizz.sshj.SSHClient
+import net.schmizz.sshj.SecurityProfile
 import net.schmizz.sshj.common.Buffer
+import net.schmizz.sshj.common.Factory
 import net.schmizz.sshj.common.SecurityUtils
 import net.schmizz.sshj.sftp.FileAttributes
 import net.schmizz.sshj.sftp.FileMode
@@ -46,6 +49,33 @@ object HostKeys {
 }
 
 /**
+ * What FilesCtrl offers an SSH server: today's algorithms first, and after them the older ones, which sshj by itself no
+ * longer offers, so that an old NAS or router can still be reached. The server's key and the order of the lists, which
+ * nobody in between can change unseen, decide which are used.
+ */
+internal class SftpConfig : DefaultConfig(SecurityProfile.DEFAULT) {
+    override fun initKeyExchangeFactories() { keyExchangeFactories = both { it.keyExchangeFactories } }
+    override fun getDefaultCipherFactories() = both { it.cipherFactories }
+    override fun initMACFactories() { macFactories = both { it.macFactories } }
+
+    /**
+     * A server with several keys shows the first kind from this list that it has. Ed25519, RSA and DSA keep the place
+     * they always had, so that a server whose key was confirmed earlier doesn't suddenly come with another one.
+     */
+    override fun initKeyAlgorithms() {
+        keyAlgorithms = listOf(
+            KeyAlgorithms.EdDSA25519(),
+            KeyAlgorithms.RSASHA512(), KeyAlgorithms.RSASHA256(), KeyAlgorithms.SSHRSA(),
+            KeyAlgorithms.SSHDSA(),
+            KeyAlgorithms.ECDSASHANistp256(), KeyAlgorithms.ECDSASHANistp384(), KeyAlgorithms.ECDSASHANistp521(),
+        )
+    }
+
+    private fun <T> both(list: (SecurityProfile) -> List<Factory.Named<T>>): List<Factory.Named<T>> =
+        (list(SecurityProfile.DEFAULT) + list(SecurityProfile.LEGACY)).distinctBy { it.name }
+}
+
+/**
  * SFTP (SSH file transfer). An unknown server fails with [HostKeyUnknownException] until the user confirms its
  * key; [onLearned] saves a remembered key upgraded from MD5 to SHA-256.
  */
@@ -73,7 +103,7 @@ class SftpVfs(server: NetServer, private val onLearned: (NetServer, String) -> U
         sftp?.takeIf { connected }?.let { return it }
         dropLocked()
         val s = server
-        val cfg = if (System.getProperty("java.vendor").orEmpty().contains("Android", true)) net.schmizz.sshj.AndroidConfig() else DefaultConfig()
+        val cfg = SftpConfig()
         val c = SSHClient(cfg)
         try {
             c.connectTimeout = s.timeoutSec.coerceIn(2, 120) * 1000
