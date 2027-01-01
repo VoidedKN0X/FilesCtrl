@@ -10,6 +10,15 @@ FetchContent_Declare(
     # or past the end of a buffer through a READ reply. Not 8.0.1: its branch lacks "ZDR: enforce the maxsize
     # bound", without which a malicious server could overflow fixed-size buffers such as NFSv4 file handles.
     GIT_TAG 5c48d277783073a1be5aa3ce8ff1ca9a690c20a0
+    # Three later upstream repairs for answers of a malicious or broken server; each file names its commit. The files of
+    # libnfs are put back first, so that this also works a second time. A patch that doesn't apply fails the build.
+    # Left for the next libnfs release: 4530914 (a pending connect isn't cancelled on closing), d213ffa (a leak when a
+    # folder is listed) and 9888a18 (one refused nested export makes the whole mount fail).
+    PATCH_COMMAND git checkout -q -- .
+    COMMAND git apply
+        ${CMAKE_CURRENT_SOURCE_DIR}/patches/1-empty-file-handle.patch
+        ${CMAKE_CURRENT_SOURCE_DIR}/patches/2-wrong-free-after-create.patch
+        ${CMAKE_CURRENT_SOURCE_DIR}/patches/3-check-nfs4-operation-status.patch
 )
 set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
 set(ENABLE_TLS OFF CACHE STRING "" FORCE)

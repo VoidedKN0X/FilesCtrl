@@ -1,0 +1,30 @@
+libnfs e02d82f2e584a34b18e742e377eb2ec8d1c8e4ea, only its lib/ part (not in libnfs 8.1.0):
+nfs_v4, nfs_v3: fix use-after-free in nfs4_write_append_cb and wrong free helper in nfs3_create_continue_internal
+
+diff --git a/lib/nfs_v3.c b/lib/nfs_v3.c
+index 103e817..55a4c47 100644
+--- a/lib/nfs_v3.c
++++ b/lib/nfs_v3.c
+@@ -5037,7 +5037,7 @@ nfs3_create_continue_internal(struct nfs_context *nfs,
+                               "call for %s/%s", data->path, str);
+ 		data->cb(-ENOMEM, nfs, nfs_get_error(nfs),
+                          data->private_data);
+-		free_open_cb_data(data);
++		free_nfs_cb_data(data);
+ 		return -1;
+ 	}
+ 	return 0;
+diff --git a/lib/nfs_v4.c b/lib/nfs_v4.c
+index 45d04f7..f43d8c5 100644
+--- a/lib/nfs_v4.c
++++ b/lib/nfs_v4.c
+@@ -4380,8 +4380,8 @@ nfs4_write_append_cb(struct rpc_context *rpc, int status, void *command_data,
+         if (nfs4_pwrite_async_internal(nfs, nfsfh,
+                                        buf, (size_t)count, offset,
+                                        data->cb, data->private_data, 1) < 0) {
+-                free_nfs4_cb_data(data);
+                 data->cb(-ENOMEM, nfs, nfs_get_error(nfs), data->private_data);
++                free_nfs4_cb_data(data);
+                 return;
+         }
+ 
