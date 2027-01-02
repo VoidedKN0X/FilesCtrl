@@ -4,9 +4,22 @@ What changed in each FilesCtrl version. Every release on the [Releases page](htt
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## 1.21.18 (2027-01-01)
+## 1.21.18 (2027-01-02)
 
-CHECKED
+Checked before this release was published, with made-up files and made-up servers on a computer, with builds shrunk like the released one. **On a Samsung Galaxy S9,** mostly with test commands that use FilesCtrl's own network and archive code:
+
+- updated from 1.21.17 with the app lock on: the PIN was kept, and 14 SFTP servers that 1.21.17 had remembered, with a password or an Ed25519 or RSA key and with every kind of server key it knew, opened in this version without a new question, also after the lock was turned off and on again;
+- 13 kinds of SFTP server, from today's to ones that only know the oldest ciphers, and 11 private keys, with and without a passphrase; a wrong password, a wrong passphrase and a server whose key had changed were refused;
+- NFS 3, 4.0 and 4.2 on a Linux server: names with %, #, ?, umlauts and Japanese letters, 300 new files, writing, reading, renaming, dates and deleting; a file left open for 25 seconds; the server restarted in the middle, where NFS 3 went on and NFS 4 gave an error, as in 1.21.17; and an NFS 3 server that leaves out part of its answer when a file is made;
+- SMB 2.1, 3.0.2 and 3.1.1, with signing and with encryption demanded by a Linux server, FTP and WebDAV: names, 40 files, writing, reading, renaming, deleting and a wrong password, the same as in 1.21.17;
+- an NFS server that was silent for 35 seconds: FilesCtrl waited and went on once it answered again;
+- 30 archives, ZIP, 7z, TAR with every kind of compression, CPIO, single files and RAR from version 2 to 5, unpacked and compared with the originals: 29 were right, and a 7z file made with PPMd can't be opened, as before; nine more, damaged or with links: each damaged one was refused with an error, where 1.21.17 showed two damaged RAR files as if they were whole; RAR5 files that need up to 64 MB of memory opened, and ones that need 128 MB or more were refused with a message;
+- the time to unpack each kind, three runs each in turns with 1.21.17: the same;
+- a file of 60 MB read from five kinds of SFTP server, three runs each in turns with 1.21.17: 3.0 to 3.6 seconds before and 3.1 to 3.6 now; from an NFS server, 15 runs each: about 2.4 seconds before and 2.7 now with NFS 3, 2.6 before and 2.2 now with NFS 4, with single runs between 2.1 and 4.4.
+
+**On an Android emulator,** with taps: an NFS server added with its address pasted as a URL; folders and a text with %, #, ?, spaces and umlauts in their names opened; files copied from and to the server and compared; a copy of 200 MB ended in the middle, as with "Force stop", and made again, whole and without a leftover; a file on the server replaced; a new folder; a server switched off during a copy and before its folder was opened, with a message within two seconds; RAR archives unpacked, with a password, with hidden names, in several parts, damaged, and ones made to write outside their folder, which wrote nothing there.
+
+**Not tried:** a real server, a cloud, and a real finger.
 
 **This is a security update.** It brings newer versions of the libraries that FilesCtrl uses to talk to servers and to open archives, with repairs for known flaws.
 
